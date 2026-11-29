@@ -8902,9 +8902,12 @@
                         </div>
                     </div>
                     <div class="form-group"><label class="form-label">Booking Notes</label><textarea id="dbNotes" class="form-textarea">${notesVal}</textarea></div>
-                    <button type="submit" class="btn btn-primary w-full">Save Booking</button>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">${prefillData.convertedFromInquiryId ? 'Confirm &amp; Convert to Booking' : 'Save Booking'}</button>
+                    </div>
                 </form>`;
-                const m = Modal.show('New Booking', html);
+                const m = Modal.show(prefillData.convertedFromInquiryId ? 'Confirm &amp; Convert to Booking' : 'New Booking', html);
                 MyBookings.syncPayForm('dbPayStatus', 'dbPartialBlock', 'dbPartialRows', 'dbPaidBlock');
                 document.getElementById('directBookForm').onsubmit = e => {
                     e.preventDefault();
@@ -9173,54 +9176,45 @@
                 const inq = Storage.getInquiries().find(i => i.id === inqId);
                 if (!inq) return Utils.showToast('Not Found', 'Inquiry record not found.', 'error');
 
-                inq.status = 'converted';
-                inq.isConverted = true;
-                inq.convertedAt = new Date().toISOString();
-                Storage.saveInquiry(inq);
-
-                Utils.showToast('Inquiry Converted', 'Moved to Bookings. Opening booking confirmation form...', 'info');
-                Router.navigate('my-bookings');
-                setTimeout(() => {
-                    const resolvedNet = Number(inq.totalNet ?? inq.purchaseCost ?? inq.netFare ?? inq.amount ?? 0) || 0;
-                    const resolvedSales = Number(inq.totalFareQuoted ?? inq.quotePrice ?? inq.salesAmount ?? 0) || 0;
-                    MyBookings.add({
-                        convertedFromInquiryId: inq.id,
-                        clientName: inq.clientName || '',
-                        contactNumber: inq.contactNumber || inq.phone || '',
-                        email: inq.email || '',
-                        fromLocation: inq.fromLocation || '',
-                        destination: inq.destination || '',
-                        travelDate: inq.travelDate || '',
-                        returnDate: inq.returnDate || '',
-                        returnFrom: inq.returnFrom || '',
-                        returnTo: inq.returnTo || '',
-                        tripType: inq.tripType || (inq.returnDate ? 'Round Trip' : (inq.segments && inq.segments.length ? 'Multi-City' : 'One Way')),
-                        segments: Array.isArray(inq.segments) ? [...inq.segments] : [],
-                        inquiryFor: inq.inquiryFor || 'Tickets',
-                        amount: resolvedNet,
-                        salesAmount: resolvedSales,
-                        passengers: inq.passengers || '',
-                        adultCount: inq.adultCount ?? 1,
-                        youthCount: inq.youthCount ?? 0,
-                        childCount: inq.childCount ?? 0,
-                        infantCount: inq.infantCount ?? 0,
-                        netFareAdult: inq.netFareAdult ?? 0,
-                        netFareYouth: inq.netFareYouth ?? 0,
-                        netFareChild: inq.netFareChild ?? 0,
-                        netFareInfant: inq.netFareInfant ?? 0,
-                        clientFareAdult: inq.clientFareAdult ?? 0,
-                        clientFareYouth: inq.clientFareYouth ?? 0,
-                        clientFareChild: inq.clientFareChild ?? 0,
-                        clientFareInfant: inq.clientFareInfant ?? 0,
-                        totalNet: resolvedNet,
-                        totalFareQuoted: resolvedSales,
-                        profit: inq.profit ?? (resolvedSales - resolvedNet),
-                        receivedPayment: inq.receivedPayment ?? 0,
-                        documents: Array.isArray(inq.documents) ? [...inq.documents] : [],
-                        supplier: inq.supplier || '',
-                        bookingDetails: inq.description || inq.notes || ''
-                    });
-                }, 150);
+                const resolvedNet = Number(inq.totalNet ?? inq.purchaseCost ?? inq.netFare ?? inq.amount ?? 0) || 0;
+                const resolvedSales = Number(inq.totalFareQuoted ?? inq.quotePrice ?? inq.salesAmount ?? 0) || 0;
+                MyBookings.add({
+                    convertedFromInquiryId: inq.id,
+                    clientName: inq.clientName || '',
+                    contactNumber: inq.contactNumber || inq.phone || '',
+                    email: inq.email || '',
+                    fromLocation: inq.fromLocation || '',
+                    destination: inq.destination || '',
+                    travelDate: inq.travelDate || '',
+                    returnDate: inq.returnDate || '',
+                    returnFrom: inq.returnFrom || '',
+                    returnTo: inq.returnTo || '',
+                    tripType: inq.tripType || (inq.returnDate ? 'Round Trip' : (inq.segments && inq.segments.length ? 'Multi-City' : 'One Way')),
+                    segments: Array.isArray(inq.segments) ? [...inq.segments] : [],
+                    inquiryFor: inq.inquiryFor || 'Tickets',
+                    amount: resolvedNet,
+                    salesAmount: resolvedSales,
+                    passengers: inq.passengers || '',
+                    adultCount: inq.adultCount ?? 1,
+                    youthCount: inq.youthCount ?? 0,
+                    childCount: inq.childCount ?? 0,
+                    infantCount: inq.infantCount ?? 0,
+                    netFareAdult: inq.netFareAdult ?? 0,
+                    netFareYouth: inq.netFareYouth ?? 0,
+                    netFareChild: inq.netFareChild ?? 0,
+                    netFareInfant: inq.netFareInfant ?? 0,
+                    clientFareAdult: inq.clientFareAdult ?? 0,
+                    clientFareYouth: inq.clientFareYouth ?? 0,
+                    clientFareChild: inq.clientFareChild ?? 0,
+                    clientFareInfant: inq.clientFareInfant ?? 0,
+                    totalNet: resolvedNet,
+                    totalFareQuoted: resolvedSales,
+                    profit: inq.profit ?? (resolvedSales - resolvedNet),
+                    receivedPayment: inq.receivedPayment ?? 0,
+                    documents: Array.isArray(inq.documents) ? [...inq.documents] : [],
+                    supplier: inq.supplier || '',
+                    bookingDetails: inq.description || inq.notes || ''
+                });
             },
 
             getFiltered() {
@@ -9232,8 +9226,14 @@
                     ? (staffFilter === 'all' ? all : all.filter(i => (i.employeeId === staffFilter || i.createdBy === staffFilter)))
                     : all.filter(i => i.employeeId === u.id || i.createdBy === u.id);
 
-                // Exclude converted inquiries from active Inquiries list
-                base = base.filter(i => i.status !== 'converted' && !i.isConverted);
+                // Exclude converted inquiries only once conversion is saved into a booking
+                const linkedBookingInqIds = new Set(
+                    Storage.getBookings().flatMap(b => [b.convertedFromInquiryId, b.inquiryId].filter(Boolean))
+                );
+                base = base.filter(i => {
+                    if (i.status !== 'converted' && !i.isConverted) return true;
+                    return !i.convertedBookingId && !linkedBookingInqIds.has(i.id);
+                });
 
                 const fromEl = document.getElementById('inqDateFrom');
                 const toEl = document.getElementById('inqDateTo');
