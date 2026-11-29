@@ -6882,7 +6882,7 @@
                 el.value = v;
                 this.calcFaresForm();
             },
-            calcFaresForm() {
+            calcFaresForm(fromQuoteField = false, fromNetField = false) {
                 const getVal = id => parseFloat(document.getElementById(id)?.value) || 0;
                 const aCount = getVal('fAdultCount'), yCount = getVal('fYouthCount'), cCount = getVal('fChildCount'), iCount = getVal('fInfantCount');
                 const aNet = getVal('fNetAdult'), yNet = getVal('fNetYouth'), cNet = getVal('fNetChild'), iNet = getVal('fNetInfant');
@@ -6892,15 +6892,28 @@
                 const netEl = document.getElementById('fTotalNet');
                 const quoteEl = document.getElementById('fTotalQuoted');
                 const profitEl = document.getElementById('fProfit');
-                if (netEl) netEl.value = totalNet.toFixed(2);
+                if (fromNetField && netEl) delete netEl.dataset.manual;
+                if (fromQuoteField && quoteEl) delete quoteEl.dataset.manual;
+                if (netEl && !netEl.dataset.manual) netEl.value = totalNet.toFixed(2);
                 if (quoteEl && !quoteEl.dataset.manual) quoteEl.value = totalQuoted.toFixed(2);
-                const currentQuote = parseFloat(quoteEl?.value) || totalQuoted;
-                if (profitEl) profitEl.value = (currentQuote - totalNet).toFixed(2);
+                const currentNet = parseFloat(netEl?.value) || 0;
+                const currentQuote = parseFloat(quoteEl?.value) || 0;
+                if (profitEl) profitEl.value = (currentQuote - currentNet).toFixed(2);
 
                 const amt = document.getElementById('amt') || document.getElementById('ebAmt') || document.getElementById('dbAmt');
                 const sales = document.getElementById('salesAmt') || document.getElementById('ebSales') || document.getElementById('dbSalesAmt');
-                if (amt && totalNet > 0) amt.value = totalNet.toFixed(2);
-                if (sales && currentQuote > 0) sales.value = currentQuote.toFixed(2);
+                if (amt && (!netEl?.dataset?.manual || fromNetField)) amt.value = currentNet.toFixed(2);
+                if (sales && (!quoteEl?.dataset?.manual || fromQuoteField)) sales.value = currentQuote.toFixed(2);
+            },
+            calcNetManual() {
+                const netEl = document.getElementById('fTotalNet');
+                if (netEl) netEl.dataset.manual = 'true';
+                const net = parseFloat(netEl?.value) || 0;
+                const quote = parseFloat(document.getElementById('fTotalQuoted')?.value) || 0;
+                const profitEl = document.getElementById('fProfit');
+                if (profitEl) profitEl.value = (quote - net).toFixed(2);
+                const amt = document.getElementById('amt') || document.getElementById('ebAmt') || document.getElementById('dbAmt');
+                if (amt) amt.value = net.toFixed(2);
             },
             calcProfitManual() {
                 const quoteEl = document.getElementById('fTotalQuoted');
@@ -6910,9 +6923,34 @@
                 const profitEl = document.getElementById('fProfit');
                 if (profitEl) profitEl.value = (quote - net).toFixed(2);
                 const sales = document.getElementById('salesAmt') || document.getElementById('ebSales') || document.getElementById('dbSalesAmt');
-                if (sales && quote > 0) sales.value = quote.toFixed(2);
+                if (sales) sales.value = quote.toFixed(2);
+            },
+            syncTopAmountsToBreakdown() {
+                const amt = document.getElementById('amt') || document.getElementById('ebAmt') || document.getElementById('dbAmt');
+                const sales = document.getElementById('salesAmt') || document.getElementById('ebSales') || document.getElementById('dbSalesAmt');
+                const netEl = document.getElementById('fTotalNet');
+                const quoteEl = document.getElementById('fTotalQuoted');
+                const profitEl = document.getElementById('fProfit');
+                if (amt && netEl) {
+                    netEl.dataset.manual = 'true';
+                    netEl.value = amt.value;
+                }
+                if (sales && quoteEl) {
+                    quoteEl.dataset.manual = 'true';
+                    quoteEl.value = sales.value;
+                }
+                const net = parseFloat(netEl?.value ?? amt?.value) || 0;
+                const quote = parseFloat(quoteEl?.value ?? sales?.value) || 0;
+                if (profitEl) profitEl.value = (quote - net).toFixed(2);
             },
             fareBreakdownHtml(data = {}) {
+                const paxNetSum = (Number(data.adultCount ?? 1) * Number(data.netFareAdult ?? 0)) + (Number(data.youthCount ?? 0) * Number(data.netFareYouth ?? 0)) + (Number(data.childCount ?? 0) * Number(data.netFareChild ?? 0)) + (Number(data.infantCount ?? 0) * Number(data.netFareInfant ?? 0));
+                const paxQuoteSum = (Number(data.adultCount ?? 1) * Number(data.clientFareAdult ?? 0)) + (Number(data.youthCount ?? 0) * Number(data.clientFareYouth ?? 0)) + (Number(data.childCount ?? 0) * Number(data.clientFareChild ?? 0)) + (Number(data.infantCount ?? 0) * Number(data.clientFareInfant ?? 0));
+                const initTotalNet = Number(data.totalNet ?? data.amount ?? paxNetSum ?? 0) || 0;
+                const initTotalQuoted = Number(data.totalFareQuoted ?? data.salesAmount ?? paxQuoteSum ?? 0) || 0;
+                const initProfit = data.profit !== undefined ? Number(data.profit) : (initTotalQuoted - initTotalNet);
+                const netManualAttr = (initTotalNet > 0 && paxNetSum === 0) ? 'data-manual="true"' : '';
+                const quoteManualAttr = (initTotalQuoted > 0 && paxQuoteSum === 0) ? 'data-manual="true"' : '';
                 return `
                 <div class="form-section-box" style="padding:14px;background:var(--muted);border:1px solid var(--border);border-radius:10px;margin-top:10px">
                     <div style="font-weight:700;font-size:13px;margin-bottom:8px;color:var(--foreground);display:flex;align-items:center;justify-content:space-between">
@@ -6937,11 +6975,11 @@
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Net Fare</label>
-                                <input type="number" id="fNetAdult" class="form-input" min="0" step="0.01" value="${data.netFareAdult ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fNetAdult" class="form-input" min="0" step="0.01" value="${data.netFareAdult ?? 0}" oninput="Utils.calcFaresForm(false, true)">
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Quoted Fare</label>
-                                <input type="number" id="fQuoteAdult" class="form-input" min="0" step="0.01" value="${data.clientFareAdult ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fQuoteAdult" class="form-input" min="0" step="0.01" value="${data.clientFareAdult ?? 0}" oninput="Utils.calcFaresForm(true, false)">
                             </div>
                         </div>
                         <!-- Youth -->
@@ -6957,11 +6995,11 @@
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Net Fare</label>
-                                <input type="number" id="fNetYouth" class="form-input" min="0" step="0.01" value="${data.netFareYouth ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fNetYouth" class="form-input" min="0" step="0.01" value="${data.netFareYouth ?? 0}" oninput="Utils.calcFaresForm(false, true)">
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Quoted Fare</label>
-                                <input type="number" id="fQuoteYouth" class="form-input" min="0" step="0.01" value="${data.clientFareYouth ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fQuoteYouth" class="form-input" min="0" step="0.01" value="${data.clientFareYouth ?? 0}" oninput="Utils.calcFaresForm(true, false)">
                             </div>
                         </div>
                         <!-- Child -->
@@ -6977,11 +7015,11 @@
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Net Fare</label>
-                                <input type="number" id="fNetChild" class="form-input" min="0" step="0.01" value="${data.netFareChild ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fNetChild" class="form-input" min="0" step="0.01" value="${data.netFareChild ?? 0}" oninput="Utils.calcFaresForm(false, true)">
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Quoted Fare</label>
-                                <input type="number" id="fQuoteChild" class="form-input" min="0" step="0.01" value="${data.clientFareChild ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fQuoteChild" class="form-input" min="0" step="0.01" value="${data.clientFareChild ?? 0}" oninput="Utils.calcFaresForm(true, false)">
                             </div>
                         </div>
                         <!-- Infant -->
@@ -6997,26 +7035,26 @@
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Net Fare</label>
-                                <input type="number" id="fNetInfant" class="form-input" min="0" step="0.01" value="${data.netFareInfant ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fNetInfant" class="form-input" min="0" step="0.01" value="${data.netFareInfant ?? 0}" oninput="Utils.calcFaresForm(false, true)">
                             </div>
                             <div>
                                 <label style="font-size:11px;font-weight:600">Quoted Fare</label>
-                                <input type="number" id="fQuoteInfant" class="form-input" min="0" step="0.01" value="${data.clientFareInfant ?? 0}" oninput="Utils.calcFaresForm()">
+                                <input type="number" id="fQuoteInfant" class="form-input" min="0" step="0.01" value="${data.clientFareInfant ?? 0}" oninput="Utils.calcFaresForm(true, false)">
                             </div>
                         </div>
                     </div>
                     <div class="total-grid" style="margin-top:12px">
                         <div>
                             <label class="form-label" style="font-size:11px">Total Net Cost</label>
-                            <input type="number" id="fTotalNet" class="form-input" readonly value="${data.totalNet ?? data.amount ?? 0}">
+                            <input type="number" id="fTotalNet" class="form-input" step="0.01" ${netManualAttr} value="${initTotalNet}" oninput="Utils.calcNetManual()">
                         </div>
                         <div>
                             <label class="form-label" style="font-size:11px">Total Quoted / Sales</label>
-                            <input type="number" id="fTotalQuoted" class="form-input font-bold" value="${data.totalFareQuoted ?? data.salesAmount ?? 0}" oninput="Utils.calcProfitManual()">
+                            <input type="number" id="fTotalQuoted" class="form-input font-bold" step="0.01" ${quoteManualAttr} value="${initTotalQuoted}" oninput="Utils.calcProfitManual()">
                         </div>
                         <div>
                             <label class="form-label" style="font-size:11px">Profit</label>
-                            <input type="number" id="fProfit" class="form-input font-bold" readonly value="${data.profit ?? ((data.salesAmount || 0) - (data.amount || 0))}" style="color:var(--success)">
+                            <input type="number" id="fProfit" class="form-input font-bold" readonly value="${initProfit}" style="color:var(--success)">
                         </div>
                         <div>
                             <label class="form-label" style="font-size:11px">Received Payment</label>
@@ -7212,7 +7250,7 @@
                     const h = (headers[c] || '').toLowerCase();
                     if (h === 'sr. no.' || h === 'sr no' || h === 'sr.') continue;
                     const isFinancialHeader = /amount|fare|net|sales|profit|total|salary|payable|bonus|deduction|expense|price|paid|cost/.test(h);
-                    const isNonFinancialHeader = /id|pnr|phone|date|day|time|hour|contact|invoice|ref|status|code|notes|remarks|email|rank|role|name/.test(h);
+                    const isNonFinancialHeader = /id|pnr|phone|date|day|time|hour|contact|invoice|ref|status|code|notes|remarks|email|rank|role|name|travel|from|dest|details|clock|login|logout/.test(h);
 
                     if (isNonFinancialHeader && !isFinancialHeader) continue;
 
@@ -7225,8 +7263,10 @@
                                 sum += cell;
                                 numCount++;
                             } else if (typeof cell === 'string') {
+                                // Skip date-like strings: ISO dates, formatted dates like "15 Nov 2026", "Wed", time like "09:00"
+                                if (cell.match(/^\d{4}-\d{2}-\d{2}$/) || cell.match(/\d{1,2}\s+[A-Za-z]{3}\s+\d{4}/) || cell.match(/^[A-Za-z]{2,4}$/) || cell.match(/^\d{1,2}:\d{2}/) || cell.includes('@') || cell.includes('/')) return;
                                 const clean = cell.replace(/[^0-9.-]/g, '');
-                                if (clean && !isNaN(clean) && !cell.includes('@') && !cell.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                                if (clean && !isNaN(clean)) {
                                     sum += parseFloat(clean);
                                     numCount++;
                                 }
@@ -7246,7 +7286,8 @@
                 return totalRow;
             },
 
-            downloadExcel(sheetName, headers, rows, monthGroups) {
+            downloadExcel(sheetName, headers, rows, monthGroups, options) {
+                const noTotals = options && options.noTotals;
                 // Universally enforce Sr. No. as first column across all Excel exports
                 if (Array.isArray(headers) && headers.length > 0 && headers[0] !== 'Sr. No.' && headers[0] !== 'Sr No') {
                     headers = ['Sr. No.', ...headers];
@@ -7277,15 +7318,13 @@
                         if (g.profitLabel) aoa.push(['Total Profit', g.profitValue ?? '']);
                         aoa.push(headers);
                         (g.rows || []).forEach(r => aoa.push(r));
-                        const tot = this.buildTotalRow(headers, g.rows);
-                        if (tot) aoa.push(tot);
+                        if (!noTotals) { const tot = this.buildTotalRow(headers, g.rows); if (tot) aoa.push(tot); }
                         aoa.push([]);
                     });
                 } else if (hasRows) {
                     aoa.push(headers);
                     rows.forEach(r => aoa.push(r));
-                    const tot = this.buildTotalRow(headers, rows);
-                    if (tot) aoa.push(tot);
+                    if (!noTotals) { const tot = this.buildTotalRow(headers, rows); if (tot) aoa.push(tot); }
                 } else {
                     aoa.push(headers);
                     aoa.push(['No records found for the selected period.']);
@@ -7304,10 +7343,28 @@
                 XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
                 XLSX.writeFile(wb, `${sheetName.replace(/\s+/g, '_')}.xlsx`);
             },
-            downloadPDF(title, headers, rows, monthGroups) {
-                return this.downloadPdf(title, headers, rows, monthGroups);
+            sanitizePdfText(val) {
+                if (val == null) return '';
+                if (typeof val === 'number') return val;
+                let s = String(val);
+                s = s
+                    .replace(/[\u2794\u2192\u279C\u27A1]/g, ' -> ')
+                    .replace(/\u21C4/g, ' <-> ')
+                    .replace(/[\u2013\u2014]/g, '-')
+                    .replace(/\u20B9/g, 'Rs.')
+                    .replace(/\u2713|\u2714/g, 'OK')
+                    .replace(/\u2715|\u2716/g, 'X')
+                    .replace(/\u26A0\uFE0F?/g, '!')
+                    .replace(/\u23F3/g, '...')
+                    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '')
+                    .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, ' ');
+                return s.replace(/\s{2,}/g, ' ').trim();
             },
-            downloadPdf(title, headers, rows, monthGroups) {
+            downloadPDF(title, headers, rows, monthGroups, options) {
+                return this.downloadPdf(title, headers, rows, monthGroups, options);
+            },
+            downloadPdf(title, headers, rows, monthGroups, options) {
+                const noTotals = options && options.noTotals;
                 // Universally enforce Sr. No. as first column across all PDF exports
                 if (Array.isArray(headers) && headers.length > 0 && headers[0] !== 'Sr. No.' && headers[0] !== 'Sr No') {
                     headers = ['Sr. No.', ...headers];
@@ -7326,6 +7383,7 @@
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF({ orientation: headers.length > 6 ? 'landscape' : 'portrait' });
                 const pageWidth = doc.internal.pageSize.getWidth();
+                const marginX = 14;
 
                 // Branded Banner
                 doc.setFillColor(22, 119, 232);
@@ -7333,44 +7391,57 @@
                 doc.setTextColor(255, 255, 255);
                 doc.setFontSize(13);
                 doc.setFont('helvetica', 'bold');
-                doc.text('AJ Tours & Travels', 14, 10);
+                doc.text('AJ Tours & Travels', marginX, 10);
                 doc.setFontSize(8.5);
                 doc.setFont('helvetica', 'normal');
-                doc.text('World Wide Flight & Package Specialists · Official Portal Report', 14, 16);
+                doc.text('World Wide Flight & Package Specialists · Official Portal Report', marginX, 16);
 
                 // Title
                 doc.setTextColor(15, 23, 42);
                 doc.setFontSize(15);
                 doc.setFont('helvetica', 'bold');
-                doc.text(title.replace(/_/g, ' '), 14, 32);
+                doc.text(this.sanitizePdfText(title.replace(/_/g, ' ')), marginX, 32);
 
                 doc.setFontSize(8.5);
                 doc.setFont('helvetica', 'normal');
                 doc.setTextColor(100, 116, 139);
-                doc.text(`Generated: ${new Date().toLocaleString('en-GB')}  |  Author: ${Auth.getUser()?.name || 'Staff User'}`, 14, 38);
+                doc.text(this.sanitizePdfText(`Generated: ${new Date().toLocaleString('en-GB')}  |  Author: ${Auth.getUser()?.name || 'Staff User'}`), marginX, 38);
 
                 let startY = 44;
+                const colStyles = (headers[0] === 'Sr. No.' || headers[0] === 'Sr No')
+                    ? { 0: { cellWidth: 13, halign: 'center' } }
+                    : {};
                 const addTable = (head, body) => {
-                    const totalRow = this.buildTotalRow(head, body);
-                    const foot = totalRow ? [totalRow] : undefined;
+                    const cleanHead = head.map(h => this.sanitizePdfText(h));
+                    const totalRow = noTotals ? null : this.buildTotalRow(head, body);
+                    const rawBody = body && body.length ? body : [['No records available for the selected period.']];
+                    const cleanBody = rawBody.map(r => r.map(c => this.sanitizePdfText(c)));
+                    const cleanFoot = totalRow ? [totalRow.map(c => this.sanitizePdfText(c))] : undefined;
                     doc.autoTable({
-                        head: [head],
-                        body: body && body.length ? body : [['No records available for the selected period.']],
-                        foot: foot,
+                        head: [cleanHead],
+                        body: cleanBody,
+                        foot: cleanFoot,
                         startY,
+                        margin: { left: marginX, right: marginX },
+                        tableWidth: pageWidth - (marginX * 2),
                         theme: 'grid',
                         styles: {
-                            fontSize: 7.5,
-                            cellPadding: 2.5,
+                            fontSize: cleanHead.length > 10 ? 6.8 : 7.5,
+                            cellPadding: cleanHead.length > 10 ? 2 : 2.5,
+                            overflow: 'linebreak',
+                            valign: 'middle',
                             lineColor: [100, 116, 139],
                             lineWidth: 0.6,
                             textColor: [15, 23, 42]
                         },
+                        columnStyles: colStyles,
                         headStyles: {
                             fillColor: [22, 119, 232],
                             textColor: [255, 255, 255],
                             fontStyle: 'bold',
-                            fontSize: 8.5,
+                            fontSize: cleanHead.length > 10 ? 7.5 : 8.5,
+                            overflow: 'linebreak',
+                            valign: 'middle',
                             lineColor: [30, 41, 59],
                             lineWidth: 0.8
                         },
@@ -7378,7 +7449,9 @@
                             fillColor: [226, 232, 240],
                             textColor: [15, 23, 42],
                             fontStyle: 'bold',
-                            fontSize: 8.5,
+                            fontSize: cleanHead.length > 10 ? 7.5 : 8.5,
+                            overflow: 'linebreak',
+                            valign: 'middle',
                             lineColor: [71, 85, 105],
                             lineWidth: 0.8
                         },
@@ -7400,21 +7473,23 @@
                             doc.addPage();
                             startY = 16;
                         }
+                        const cleanLabel = this.sanitizePdfText(g.label);
+                        const cleanProfit = g.profitLabel ? this.sanitizePdfText(g.profitLabel) : '';
                         doc.setFillColor(240, 247, 255);
                         doc.setDrawColor(186, 230, 253);
-                        doc.roundedRect(14, startY - 5, pageWidth - 28, 8, 2, 2, 'FD');
+                        doc.roundedRect(marginX, startY - 5, pageWidth - (marginX * 2), 8, 2, 2, 'FD');
                         doc.setTextColor(3, 105, 161);
                         doc.setFontSize(9.5);
                         doc.setFont('helvetica', 'bold');
-                        doc.text(g.label, 18, startY);
+                        doc.text(cleanLabel, 18, startY);
 
-                        if (g.profitLabel) {
+                        if (cleanProfit) {
                             doc.setFillColor(236, 253, 245);
                             doc.setDrawColor(167, 243, 208);
-                            const pw = doc.getTextWidth(g.profitLabel) + 8;
-                            doc.roundedRect(pageWidth - 14 - pw, startY - 5, pw, 7, 2, 2, 'FD');
+                            const pw = doc.getTextWidth(cleanProfit) + 8;
+                            doc.roundedRect(pageWidth - marginX - pw, startY - 5, pw, 7, 2, 2, 'FD');
                             doc.setTextColor(4, 120, 87);
-                            doc.text(g.profitLabel, pageWidth - 14 - pw + 4, startY);
+                            doc.text(cleanProfit, pageWidth - marginX - pw + 4, startY);
                         }
                         startY += 8;
                         addTable(headers, g.rows);
@@ -8661,8 +8736,8 @@
             </div>
             <div class="form-group"><label class="form-label">Details</label><textarea id="ebDet" class="form-textarea">${Utils.escapeHtml(b.bookingDetails || '')}</textarea></div>
             <div class="grid grid-cols-2 gap-4">
-                <div class="form-group"><label class="form-label">Issued / Cost Amount</label><input type="number" id="ebAmt" class="form-input" value="${b.amount}" required></div>
-                <div class="form-group"><label class="form-label">Sales / Quoted Amount</label><input type="number" id="ebSales" class="form-input" value="${b.salesAmount ?? b.amount}"></div>
+                <div class="form-group"><label class="form-label">Issued / Cost Amount</label><input type="number" id="ebAmt" class="form-input" step="0.01" value="${b.amount}" required oninput="Utils.syncTopAmountsToBreakdown()"></div>
+                <div class="form-group"><label class="form-label">Sales / Quoted Amount</label><input type="number" id="ebSales" class="form-input" step="0.01" value="${b.salesAmount ?? b.amount}" oninput="Utils.syncTopAmountsToBreakdown()"></div>
             </div>
             ${Utils.fareBreakdownHtml(b)}
             <div class="form-group"><label class="form-label">Payment Status *</label>
@@ -8750,7 +8825,7 @@
                 Router.navigate('my-bookings');
             },
             add(prefillData = {}) {
-                MyBookings._uploadedDocs = [];
+                MyBookings._uploadedDocs = Array.isArray(prefillData.documents) ? [...prefillData.documents] : [];
                 const today = new Date().toISOString().split('T')[0];
                 const modeOpts = ['Cash', 'Card', 'Online-Bank Transfer', 'Others'].map(m => `<option>${m}</option>`).join('');
                 const clientVal = Utils.escapeHtml(prefillData.clientName || '');
@@ -8761,8 +8836,8 @@
                 const destVal = Utils.escapeHtml(prefillData.destination || '');
                 const travelDateVal = prefillData.travelDate || '';
                 const issuedDateVal = prefillData.issuedDate || today;
-                const amtVal = prefillData.amount ?? (prefillData.salesPrice || prefillData.purchaseCost || '');
-                const salesVal = prefillData.salesAmount ?? (prefillData.salesPrice || '');
+                const amtVal = prefillData.amount ?? prefillData.totalNet ?? prefillData.purchaseCost ?? prefillData.netFare ?? '';
+                const salesVal = prefillData.salesAmount ?? prefillData.totalFareQuoted ?? prefillData.quotePrice ?? prefillData.salesPrice ?? '';
                 const notesVal = Utils.escapeHtml(prefillData.bookingDetails || prefillData.description || prefillData.notes || '');
 
                 const html = `<form id="directBookForm" class="space-y-4">
@@ -8793,8 +8868,8 @@
                         <div class="form-group"><label class="form-label">Airline PNR</label><input type="text" id="dbApnr" class="form-input" value="${Utils.escapeHtml(prefillData.airlinePNR || '')}"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
-                        <div class="form-group"><label class="form-label">Issued / Cost Amount *</label><input type="number" id="dbAmt" class="form-input" value="${amtVal}" required></div>
-                        <div class="form-group"><label class="form-label">Sales / Quoted Amount *</label><input type="number" id="dbSalesAmt" class="form-input" value="${salesVal}" required></div>
+                        <div class="form-group"><label class="form-label">Issued / Cost Amount *</label><input type="number" id="dbAmt" class="form-input" step="0.01" value="${amtVal}" required oninput="Utils.syncTopAmountsToBreakdown()"></div>
+                        <div class="form-group"><label class="form-label">Sales / Quoted Amount *</label><input type="number" id="dbSalesAmt" class="form-input" step="0.01" value="${salesVal}" required oninput="Utils.syncTopAmountsToBreakdown()"></div>
                     </div>
                     ${Utils.fareBreakdownHtml(prefillData)}
                     <div class="form-group"><label class="form-label">Payment Status *</label>
@@ -8817,7 +8892,14 @@
                     <div class="form-group">
                         <label class="form-label">Attach Documents (Tickets, Vouchers, Invoices)</label>
                         <input type="file" id="dbDocs" class="form-input" multiple onchange="MyBookings.handleFiles(event)">
-                        <div id="bDocList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+                        <div id="bDocList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+                            ${MyBookings._uploadedDocs.map((d, idx) => `
+                                <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
+                                    📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
+                                    <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="MyBookings.removeDoc(${idx})">✕</button>
+                                </span>
+                            `).join('')}
+                        </div>
                     </div>
                     <div class="form-group"><label class="form-label">Booking Notes</label><textarea id="dbNotes" class="form-textarea">${notesVal}</textarea></div>
                     <button type="submit" class="btn btn-primary w-full">Save Booking</button>
@@ -9099,6 +9181,8 @@
                 Utils.showToast('Inquiry Converted', 'Moved to Bookings. Opening booking confirmation form...', 'info');
                 Router.navigate('my-bookings');
                 setTimeout(() => {
+                    const resolvedNet = Number(inq.totalNet ?? inq.purchaseCost ?? inq.netFare ?? inq.amount ?? 0) || 0;
+                    const resolvedSales = Number(inq.totalFareQuoted ?? inq.quotePrice ?? inq.salesAmount ?? 0) || 0;
                     MyBookings.add({
                         convertedFromInquiryId: inq.id,
                         clientName: inq.clientName || '',
@@ -9111,10 +9195,28 @@
                         returnFrom: inq.returnFrom || '',
                         returnTo: inq.returnTo || '',
                         tripType: inq.tripType || (inq.returnDate ? 'Round Trip' : (inq.segments && inq.segments.length ? 'Multi-City' : 'One Way')),
-                        segments: inq.segments || [],
+                        segments: Array.isArray(inq.segments) ? [...inq.segments] : [],
                         inquiryFor: inq.inquiryFor || 'Tickets',
-                        amount: inq.purchaseCost || inq.netFare || inq.totalNet || 0,
-                        salesAmount: inq.quotePrice || inq.salesAmount || inq.totalFareQuoted || 0,
+                        amount: resolvedNet,
+                        salesAmount: resolvedSales,
+                        passengers: inq.passengers || '',
+                        adultCount: inq.adultCount ?? 1,
+                        youthCount: inq.youthCount ?? 0,
+                        childCount: inq.childCount ?? 0,
+                        infantCount: inq.infantCount ?? 0,
+                        netFareAdult: inq.netFareAdult ?? 0,
+                        netFareYouth: inq.netFareYouth ?? 0,
+                        netFareChild: inq.netFareChild ?? 0,
+                        netFareInfant: inq.netFareInfant ?? 0,
+                        clientFareAdult: inq.clientFareAdult ?? 0,
+                        clientFareYouth: inq.clientFareYouth ?? 0,
+                        clientFareChild: inq.clientFareChild ?? 0,
+                        clientFareInfant: inq.clientFareInfant ?? 0,
+                        totalNet: resolvedNet,
+                        totalFareQuoted: resolvedSales,
+                        profit: inq.profit ?? (resolvedSales - resolvedNet),
+                        receivedPayment: inq.receivedPayment ?? 0,
+                        documents: Array.isArray(inq.documents) ? [...inq.documents] : [],
                         supplier: inq.supplier || '',
                         bookingDetails: inq.description || inq.notes || ''
                     });
@@ -9451,10 +9553,10 @@
                 <div class="form-group"><label class="form-label">Airline PNR</label><input type="text" id="aPNR" class="form-input"></div>
                 <div class="form-group"><label class="form-label">GDS PNR</label><input type="text" id="gPNR" class="form-input"></div>
             </div>
-            <div class="form-group"><label class="form-label">Details</label><textarea id="details" class="form-textarea"></textarea></div>
+            <div class="form-group"><label class="form-label">Details</label><textarea id="details" class="form-textarea">${Utils.escapeHtml(inq.description || inq.notes || '')}</textarea></div>
             <div class="grid grid-cols-2 gap-4">
-                <div class="form-group"><label class="form-label">Issued Amount *</label><input type="number" id="amt" class="form-input" required></div>
-                <div class="form-group"><label class="form-label">Sales Amount *</label><input type="number" id="salesAmt" class="form-input" required></div>
+                <div class="form-group"><label class="form-label">Issued Amount *</label><input type="number" id="amt" class="form-input" step="0.01" value="${inq.totalNet ?? inq.purchaseCost ?? inq.netFare ?? inq.amount ?? ''}" required></div>
+                <div class="form-group"><label class="form-label">Sales Amount *</label><input type="number" id="salesAmt" class="form-input" step="0.01" value="${inq.totalFareQuoted ?? inq.quotePrice ?? inq.salesAmount ?? ''}" required></div>
             </div>
             <div class="form-group"><label class="form-label">Payment Status *</label>
                 <select id="payStatus" class="form-select" onchange="Inquiries.syncPayForm()">
@@ -9721,22 +9823,27 @@
             exportRow(b, sr) {
                 return [sr, b.invoiceNumber, b.clientName, b.contactNumber || '', b.fromLocation || '', b.destination, Utils.formatDate(b.travelDate), `${b.airlinePNR || ''} / ${b.gdsPNR || ''}`, b.bookingDetails || '', b.amount, b.salesAmount ?? b.amount, b.paymentStatus];
             },
-            exportPdf() {
-                const list = this.lastFiltered || this.filtered();
-                const title = this.tab === 'upcoming' ? 'Upcoming_Travel' : 'Completed_Travel';
-                const headers = ['Sr. No.', 'Invoice', 'Client', 'Contact', 'From', 'Dest', 'Travel', 'PNR/GDS', 'Details', 'Issued', 'Sales', 'Payment'];
+            _buildExportGroups(list) {
                 const map = new Map();
                 list.forEach(b => { const k = Utils.monthKey(b.travelDate); if (!map.has(k)) map.set(k, []); map.get(k).push(b); });
-                const groups = Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([k, items]) => { let s = 0; return { label: Utils.monthLabel(k), rows: items.map(b => this.exportRow(b, ++s)) }; });
+                return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([k, items]) => { let s = 0; return { label: Utils.monthLabel(k), rows: items.map(b => this.exportRow(b, ++s)) }; });
+            },
+            exportPdf() {
+                const u = Auth.getUser();
+                const isAdmin = u && u.role === 'admin';
+                const list = this.lastFiltered || this.filtered();
+                const title = this.tab === 'upcoming' ? 'Upcoming_Travel' : 'Completed_Travel';
+                const headers = ['Sr. No.', 'Invoice', 'Client', 'Contact', 'From', 'Dest', 'Travel Date', 'PNR/GDS', 'Details', 'Issued Amt', 'Sales Amt', 'Payment'];
+                const groups = this._buildExportGroups(list);
                 ExportUtil.downloadPdf(title, headers, [], groups);
             },
             exportExcel() {
+                const u = Auth.getUser();
+                const isAdmin = u && u.role === 'admin';
                 const list = this.lastFiltered || this.filtered();
                 const title = this.tab === 'upcoming' ? 'Upcoming_Travel' : 'Completed_Travel';
-                const headers = ['Sr. No.', 'Invoice', 'Client', 'Contact', 'From', 'Dest', 'Travel', 'PNR/GDS', 'Details', 'Issued', 'Sales', 'Payment'];
-                const map = new Map();
-                list.forEach(b => { const k = Utils.monthKey(b.travelDate); if (!map.has(k)) map.set(k, []); map.get(k).push(b); });
-                const groups = Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([k, items]) => { let s = 0; return { label: Utils.monthLabel(k), rows: items.map(b => this.exportRow(b, ++s)) }; });
+                const headers = ['Sr. No.', 'Invoice', 'Client', 'Contact', 'From', 'Dest', 'Travel Date', 'PNR/GDS', 'Details', 'Issued Amt', 'Sales Amt', 'Payment'];
+                const groups = this._buildExportGroups(list);
                 ExportUtil.downloadExcel(title, headers, [], groups);
             }
         };
@@ -10888,13 +10995,27 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${displayMyAttendance.length ? displayMyAttendance.map((a, idx) => {
-                    const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
-                    const badgeClass = a.status === 'Present' ? 'badge-success' : a.status === 'Late' ? 'badge-warning' : a.status === 'On Leave' ? 'badge-secondary' : 'badge-primary';
-                    const lateText = a.status === 'Late' ? `⚠️ Late (>${graceDisplay})` : (a.clockIn && a.clockIn !== '—' ? '✓ On-Time' : '—');
-                    const earlyText = (a.durationMinutes && a.durationMinutes < 420 && a.status !== 'On Leave') ? '⚠️ Early Leave' : (a.clockOut && a.clockOut !== '—' ? '✓ Standard' : '—');
-                    return `
-                                                <tr>
+                                        ${(() => {
+                    if (!displayMyAttendance.length) return `<tr><td colspan="10" class="text-center text-muted py-6">No attendance logs found for this period. Click "Clock In" to begin your shift!</td></tr>`;
+                    // Group by month for month-wise display
+                    const monthMap = new Map();
+                    displayMyAttendance.forEach(a => {
+                        const mk = (a.date || '').slice(0, 7);
+                        if (!monthMap.has(mk)) monthMap.set(mk, []);
+                        monthMap.get(mk).push(a);
+                    });
+                    const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
+                    let globalIdx = 0;
+                    return sortedMonths.map(mk => {
+                        const records = monthMap.get(mk);
+                        const monthHeaderHtml = `<tr class="month-row" style="background:linear-gradient(90deg,#eff6ff 0%,#f0f7ff 100%);cursor:default;"><td colspan="10" class="month-header-cell" style="font-weight:700;color:var(--primary);padding:9px 16px;font-size:13px;border-bottom:2px solid #bfdbfe;letter-spacing:0.03em;"><span style="margin-right:8px;">📅</span>${Utils.monthLabel(mk)} <span style="font-weight:400;color:#64748b;font-size:11.5px;">(${records.length} record${records.length !== 1 ? 's' : ''})</span></td></tr>`;
+                        const rowsHtml = records.map(a => {
+                            const idx = globalIdx++;
+                            const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
+                            const badgeClass = a.status === 'Present' ? 'badge-success' : a.status === 'Late' ? 'badge-warning' : a.status === 'On Leave' ? 'badge-secondary' : 'badge-primary';
+                            const lateText = a.status === 'Late' ? `⚠️ Late (>${graceDisplay})` : (a.clockIn && a.clockIn !== '—' ? '✓ On-Time' : '—');
+                            const earlyText = (a.durationMinutes && a.durationMinutes < 420 && a.status !== 'On Leave') ? '⚠️ Early Leave' : (a.clockOut && a.clockOut !== '—' ? '✓ Standard' : '—');
+                            return `<tr>
                                                     <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
                                                     <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' })})</small></td>
                                                     <td><strong>${a.clockIn || '—'}</strong></td>
@@ -10910,11 +11031,11 @@
                                                             <button class="btn-action btn-action-delete" onclick="Attendance.deleteRecord('${a.id}')"><i class="uil uil-trash-alt"></i> Delete</button>
                                                         </div>
                                                     </td>
-                                                </tr>
-                                            `;
-                }).join('') : `
-                                            <tr><td colspan="9" class="text-center text-muted py-6">No attendance logs found for this period. Click "Clock In" to begin your shift!</td></tr>
-                                        `}
+                                                </tr>`;
+                        }).join('');
+                        return monthHeaderHtml + rowsHtml;
+                    }).join('');
+                })()}
                                     </tbody>
                                 </table>
                             </div>
@@ -11060,12 +11181,27 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${filteredAdminList.length ? filteredAdminList.map((a, idx) => {
-                    const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
-                    const badgeClass = a.status === 'Present' ? 'badge-success' : a.status === 'Late' ? 'badge-warning' : a.status === 'On Leave' ? 'badge-secondary' : 'badge-primary';
-                    const lateText = a.status === 'Late' ? '⚠️ Late' : (a.clockIn && a.clockIn !== '—' ? 'On-Time' : '—');
-                    const earlyText = (a.durationMinutes && a.durationMinutes < 420 && a.status !== 'On Leave') ? '⚠️ Early' : (a.clockOut && a.clockOut !== '—' ? 'Standard' : '—');
-                    return `
+                                    ${(() => {
+                    if (!filteredAdminList.length) return `<tr><td colspan="11" class="text-center text-muted py-6">No attendance records found for this period.</td></tr>`;
+                    const monthMap = new Map();
+                    filteredAdminList.forEach(a => {
+                        const mk = (a.date || '').slice(0, 7) || 'unknown';
+                        if (!monthMap.has(mk)) monthMap.set(mk, []);
+                        monthMap.get(mk).push(a);
+                    });
+                    const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
+                    let globalIdx = 0;
+                    return sortedMonths.map(mk => {
+                        const records = monthMap.get(mk);
+                        const monthLabel = mk === 'unknown' ? 'Undated' : Utils.monthLabel(mk);
+                        const monthHeaderHtml = `<tr class="month-row" style="background:linear-gradient(90deg,#eff6ff 0%,#f0f7ff 100%);cursor:default;"><td colspan="11" class="month-header-cell" style="font-weight:700;color:var(--primary);padding:9px 16px;font-size:13px;border-bottom:2px solid #bfdbfe;letter-spacing:0.03em;"><span style="margin-right:8px;">📅</span>${monthLabel} <span style="font-weight:400;color:#64748b;font-size:11.5px;">(${records.length} record${records.length !== 1 ? 's' : ''})</span></td></tr>`;
+                        const rowsHtml = records.map(a => {
+                            const idx = globalIdx++;
+                            const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
+                            const badgeClass = a.status === 'Present' ? 'badge-success' : a.status === 'Late' ? 'badge-warning' : a.status === 'On Leave' ? 'badge-secondary' : 'badge-primary';
+                            const lateText = a.status === 'Late' ? '⚠️ Late' : (a.clockIn && a.clockIn !== '—' ? 'On-Time' : '—');
+                            const earlyText = (a.durationMinutes && a.durationMinutes < 420 && a.status !== 'On Leave') ? '⚠️ Early' : (a.clockOut && a.clockOut !== '—' ? 'Standard' : '—');
+                            return `
                                             <tr>
                                                 <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
                                                 <td>
@@ -11073,7 +11209,7 @@
                                                         ${Utils.escapeHtml(a.employeeName || 'Staff')}
                                                     </a>
                                                 </td>
-                                                <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' })})</small></td>
+                                                <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—'})</small></td>
                                                 <td>${a.clockIn || '—'}</td>
                                                 <td>${a.clockOut || '—'}</td>
                                                 <td>${lateText}</td>
@@ -11089,7 +11225,10 @@
                                                 </td>
                                             </tr>
                                         `;
-                }).join('') : `<tr><td colspan="11" class="text-center text-muted py-6">No attendance records found for this period.</td></tr>`}
+                        }).join('');
+                        return monthHeaderHtml + rowsHtml;
+                    }).join('');
+                })()}
                                 </tbody>
                             </table>
                         </div>
@@ -11696,12 +11835,16 @@
 
                 doc.autoTable({
                     head: [headers],
-                    body: rows,
+                    body: rows.map(r => r.map(c => ExportUtil.sanitizePdfText(c))),
                     startY: 56,
+                    margin: { left: 14, right: 14 },
+                    tableWidth: pageWidth - 28,
                     theme: 'grid',
                     styles: {
                         fontSize: 8.5,
                         cellPadding: 3.5,
+                        overflow: 'linebreak',
+                        valign: 'middle',
                         lineColor: [100, 116, 139],
                         lineWidth: 0.6,
                         textColor: [15, 23, 42]
@@ -11711,6 +11854,7 @@
                         textColor: [255, 255, 255],
                         fontStyle: 'bold',
                         fontSize: 9,
+                        overflow: 'linebreak',
                         lineColor: [30, 41, 59],
                         lineWidth: 0.8
                     },
@@ -12295,17 +12439,41 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${filtered.length > 0 ? filtered.map(l => {
-                    const isPending = l.status === 'Pending';
-                    const isApproved = l.status === 'Approved';
-                    const badgeStyle = isPending ? 'background:#fef3c7;color:#b45309;border:1px solid #fde68a;' : isApproved ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;' : 'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;';
-                    const statusIcon = isPending ? '⏳' : isApproved ? '✓' : '✕';
-                    const dateRangeStr = `${Utils.formatDate(l.startDate)} ${l.startDate !== l.endDate ? `– ${Utils.formatDate(l.endDate)}` : ''}`;
-                    const daysStr = `${l.daysCount || 1} day${(l.daysCount || 1) > 1 ? 's' : ''}`;
-                    const appliedStr = l.appliedAt ? new Date(l.appliedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-                    const remarks = l.actionNotes ? Utils.escapeHtml(l.actionNotes) : (isApproved && l.actionBy ? `Approved by ${Utils.escapeHtml(l.actionBy)}` : '—');
+                                        ${(() => {
+                    if (filtered.length === 0) {
+                        return `
+                                            <tr>
+                                                <td colspan="${isAdmin ? 8 : 7}" class="text-center text-muted py-8">
+                                                    <i class="uil uil-plane-arrival" style="font-size:32px;color:#94a3b8;display:block;margin-bottom:8px;"></i>
+                                                    <div>No leave requests found for this filter.</div>
+                                                    <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Click "${isAdmin ? 'Record Leave for Staff' : 'Request Time Off'}" to submit a new leave application.</div>
+                                                </td>
+                                            </tr>
+                                        `;
+                    }
+                    const leaveCols = isAdmin ? 8 : 7;
+                    const monthMap = new Map();
+                    filtered.forEach(l => {
+                        const mk = (l.startDate || l.appliedAt || '').slice(0, 7) || 'unknown';
+                        if (!monthMap.has(mk)) monthMap.set(mk, []);
+                        monthMap.get(mk).push(l);
+                    });
+                    const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
+                    return sortedMonths.map(mk => {
+                        const items = monthMap.get(mk);
+                        const monthLabel = mk === 'unknown' ? 'Undated' : Utils.monthLabel(mk);
+                        const monthHeaderHtml = `<tr class="month-row" style="background:linear-gradient(90deg,#eff6ff 0%,#f0f7ff 100%);cursor:default;"><td colspan="${leaveCols}" class="month-header-cell" style="font-weight:700;color:var(--primary);padding:9px 16px;font-size:13px;border-bottom:2px solid #bfdbfe;letter-spacing:0.03em;"><span style="margin-right:8px;">📅</span>${monthLabel} <span style="font-weight:400;color:#64748b;font-size:11.5px;">(${items.length} request${items.length !== 1 ? 's' : ''})</span></td></tr>`;
+                        const rowsHtml = items.map(l => {
+                            const isPending = l.status === 'Pending';
+                            const isApproved = l.status === 'Approved';
+                            const badgeStyle = isPending ? 'background:#fef3c7;color:#b45309;border:1px solid #fde68a;' : isApproved ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;' : 'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;';
+                            const statusIcon = isPending ? '⏳' : isApproved ? '✓' : '✕';
+                            const dateRangeStr = `${Utils.formatDate(l.startDate)} ${l.startDate !== l.endDate ? `– ${Utils.formatDate(l.endDate)}` : ''}`;
+                            const daysStr = `${l.daysCount || 1} day${(l.daysCount || 1) > 1 ? 's' : ''}`;
+                            const appliedStr = l.appliedAt ? new Date(l.appliedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+                            const remarks = l.actionNotes ? Utils.escapeHtml(l.actionNotes) : (isApproved && l.actionBy ? `Approved by ${Utils.escapeHtml(l.actionBy)}` : '—');
 
-                    return `
+                            return `
                                             <tr>
                                                 ${isAdmin ? `
                                                 <td>
@@ -12358,15 +12526,10 @@
                                                 </td>
                                             </tr>
                                             `;
-                }).join('') : `
-                                            <tr>
-                                                <td colspan="${isAdmin ? 8 : 7}" class="text-center text-muted py-8">
-                                                    <i class="uil uil-plane-arrival" style="font-size:32px;color:#94a3b8;display:block;margin-bottom:8px;"></i>
-                                                    <div>No leave requests found for this filter.</div>
-                                                    <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Click "${isAdmin ? 'Record Leave for Staff' : 'Request Time Off'}" to submit a new leave application.</div>
-                                                </td>
-                                            </tr>
-                                        `}
+                        }).join('');
+                        return monthHeaderHtml + rowsHtml;
+                    }).join('');
+                })()}
                                     </tbody>
                                 </table>
                             </div>
@@ -12936,38 +13099,45 @@
                 Router.navigate('attendance');
             },
 
-            exportPdf() {
-                const list = Storage.getAttendance();
-                const headers = ['Sr. No.', 'Employee', 'Date', 'Day', 'Clock In', 'Clock Out', 'Status', 'Notes'];
+            _buildAttendanceExportGroups() {
+                const raw = Storage.getAttendance().filter(a => {
+                    if (this.selectedMonth && this.selectedMonth !== 'all' && !(a.date || '').startsWith(this.selectedMonth)) return false;
+                    return true;
+                }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                const map = new Map();
+                raw.forEach(a => {
+                    const mk = (a.date || '').slice(0, 7) || 'unknown';
+                    if (!map.has(mk)) map.set(mk, []);
+                    map.get(mk).push(a);
+                });
                 let sr = 0;
-                const rows = list.map(a => [
-                    ++sr,
-                    a.employeeName || '',
-                    Utils.formatDate(a.date),
-                    a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—',
-                    a.clockIn || '—',
-                    a.clockOut || '—',
-                    a.status || 'Present',
-                    a.notes || ''
-                ]);
-                ExportUtil.downloadPdf('Attendance_Report', headers, rows, []);
+                return Array.from(map.entries())
+                    .sort((a, b) => b[0].localeCompare(a[0]))
+                    .map(([mk, items]) => ({
+                        label: mk === 'unknown' ? 'Undated' : Utils.monthLabel(mk),
+                        rows: items.map(a => [
+                            ++sr,
+                            a.employeeName || '',
+                            Utils.formatDate(a.date),
+                            a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—',
+                            a.clockIn || '—',
+                            a.clockOut || '—',
+                            a.status || 'Present',
+                            a.notes || ''
+                        ])
+                    }));
+            },
+
+            exportPdf() {
+                const headers = ['Sr. No.', 'Employee', 'Date', 'Day', 'Clock In', 'Clock Out', 'Status', 'Notes'];
+                const groups = this._buildAttendanceExportGroups();
+                ExportUtil.downloadPdf('Attendance_Report', headers, [], groups, { noTotals: true });
             },
 
             exportExcel() {
-                const list = Storage.getAttendance();
                 const headers = ['Sr. No.', 'Employee', 'Date', 'Day', 'Clock In', 'Clock Out', 'Status', 'Notes'];
-                let sr = 0;
-                const rows = list.map(a => [
-                    ++sr,
-                    a.employeeName || '',
-                    Utils.formatDate(a.date),
-                    a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—',
-                    a.clockIn || '—',
-                    a.clockOut || '—',
-                    a.status || 'Present',
-                    a.notes || ''
-                ]);
-                ExportUtil.downloadExcel('Attendance_Report', headers, rows, []);
+                const groups = this._buildAttendanceExportGroups();
+                ExportUtil.downloadExcel('Attendance_Report', headers, [], groups, { noTotals: true });
             }
         };
 
@@ -13670,6 +13840,7 @@
 
                 doc.autoTable({
                     startY: 46,
+                    margin: { left: 14, right: 14 },
                     head: [['Sr. No.', 'Category', 'Summary Value', 'Status']],
                     body: [
                         [1, 'Assigned Bookings', `${bks.length} Confirmed Files`, 'Active in CRM'],
@@ -13677,7 +13848,8 @@
                         [3, 'Attendance Records', `${att.length} Duty Days Tracked`, 'Synced']
                     ],
                     theme: 'grid',
-                    headStyles: { fillColor: [22, 119, 232], textColor: 255 }
+                    styles: { overflow: 'linebreak', valign: 'middle' },
+                    headStyles: { fillColor: [22, 119, 232], textColor: 255, overflow: 'linebreak' }
                 });
 
                 doc.save(`AJ_Travels_Personal_Dossier_${(u.name || 'User').replace(/\s+/g, '_')}.pdf`);
@@ -15202,12 +15374,15 @@
 
                 doc.autoTable({
                     startY: 80,
+                    margin: { left: 28, right: 28 },
+                    tableWidth: doc.internal.pageSize.getWidth() - 56,
                     head: [['Sr. No.', 'UID', 'Name', 'Email Address', 'Contact', 'Joined Date', 'Rank / Title', 'Role', 'Monthly Salary', 'Shift', 'Status']],
-                    body: body,
+                    body: body.map(r => r.map(c => ExportUtil.sanitizePdfText(c))),
                     theme: 'grid',
                     styles: {
-                        fontSize: 8.5,
-                        cellPadding: 6,
+                        fontSize: 8,
+                        cellPadding: 4,
+                        overflow: 'linebreak',
                         lineWidth: 0.5,
                         lineColor: [203, 213, 225],
                         valign: 'middle'
@@ -15216,6 +15391,7 @@
                         fillColor: [22, 119, 232],
                         textColor: [255, 255, 255],
                         fontStyle: 'bold',
+                        overflow: 'linebreak',
                         lineWidth: 0.5,
                         lineColor: [15, 90, 180]
                     },
@@ -16984,12 +17160,27 @@
                 });
             }
         });
-        window.addEventListener('storage-synced', () => {
-            if (document.querySelector('.modal-overlay')) return;
-            const cur = window.location.hash.slice(1) || 'dashboard';
-            if (['dashboard', 'employees', 'attendance', 'inquiries', 'my-bookings', 'expenses', 'calendar', 'details', 'reports', 'audit-logs', 'settings'].includes(cur)) {
-                Router.navigate(cur);
-            }
+        let _syncDebounceTimer = null;
+        let _lastSyncHash = '';
+        window.addEventListener('storage-synced', (e) => {
+            if (_syncDebounceTimer) clearTimeout(_syncDebounceTimer);
+            _syncDebounceTimer = setTimeout(() => {
+                _syncDebounceTimer = null;
+                // Skip if any modal is open
+                if (document.querySelector('.modal-overlay')) return;
+                // Skip if user is actively typing in an input/textarea
+                const ae = document.activeElement;
+                if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+                // Skip if data payload is unchanged (avoid flicker when nothing changed)
+                const detail = e && e.detail ? e.detail : {};
+                const payloadStr = JSON.stringify(detail);
+                const h = payloadStr.length + '|' + payloadStr.slice(0, 300);
+                if (h === _lastSyncHash) return;
+                _lastSyncHash = h;
+                const cur = window.location.hash.slice(1) || 'dashboard';
+                const refreshable = ['dashboard', 'employees', 'attendance', 'inquiries', 'my-bookings', 'expenses', 'calendar', 'details', 'reports', 'audit-logs', 'settings'];
+                if (refreshable.includes(cur)) Router.navigate(cur);
+            }, 800);
         });
     </script>
 </body>
