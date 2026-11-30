@@ -855,6 +855,49 @@
             border-right: none;
         }
 
+        .cell-trunc-wrap {
+            min-width: 175px;
+            max-width: 280px;
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            line-height: 1.45;
+            font-size: 12.5px;
+        }
+
+        .cell-trunc-text {
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .cell-trunc-wrap.is-expanded .cell-trunc-text {
+            display: block;
+            -webkit-line-clamp: unset;
+            overflow: visible;
+        }
+
+        .read-more-btn {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 1px 7px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #1677e8;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 6px;
+            cursor: pointer;
+            line-height: 1.4;
+        }
+
+        .read-more-btn:hover {
+            background: #dbeafe;
+        }
+
         .table tbody tr:last-child td {
             border-bottom: none;
         }
@@ -5327,11 +5370,18 @@
                 FirestoreSync.saveDoc('inquiries', i.id, i);
                 Audit.log(isNew ? 'create_inquiry' : 'update_inquiry', i.id, { client: i.name || i.clientName, status: i.status });
             },
+            _deleteRecord(col, arr, id) {
+                const matches = arr.filter(x => x.id === id || x._fsDocId === id);
+                const fsDocIds = matches.map(m => m._fsDocId || m.id).filter(Boolean);
+                const next = arr.filter(x => x.id !== id && x._fsDocId !== id);
+                if (typeof FirestoreSync !== 'undefined' && FirestoreSync.deleteDoc) {
+                    FirestoreSync.deleteDoc(col, id, fsDocIds);
+                }
+                return next;
+            },
             deleteInquiry(id) {
-                let a = this._ensureInquiries();
-                a = a.filter(x => x.id !== id);
-                this._writeInquiries(a);
-                FirestoreSync.deleteDoc('inquiries', id);
+                const next = this._deleteRecord('inquiries', this._ensureInquiries(), id);
+                this._writeInquiries(next);
                 Audit.log('delete_inquiry', id);
             },
 
@@ -5379,10 +5429,8 @@
                 Audit.log(isNew ? 'create_booking' : 'update_booking', b.id, { client: b.clientName, pnr: b.airlinePnr });
             },
             deleteBooking(id) {
-                let a = this._ensureBookings();
-                a = a.filter(x => x.id !== id);
-                this._writeBookings(a);
-                FirestoreSync.deleteDoc('bookings', id);
+                const next = this._deleteRecord('bookings', this._ensureBookings(), id);
+                this._writeBookings(next);
                 Audit.log('delete_booking', id);
             },
             async reassign(type, recordId, newEmpId, newEmpName) {
@@ -5450,11 +5498,10 @@
                 }
             },
             permanentDeleteEmployee(id) {
-                let a = this._ensureEmployees();
-                const emp = a.find(x => x.id === id);
-                a = a.filter(x => x.id !== id);
-                this._writeEmployees(a);
-                FirestoreSync.deleteDoc('users', id);
+                const a = this._ensureEmployees();
+                const emp = a.find(x => x.id === id || x._fsDocId === id);
+                const next = this._deleteRecord('users', a, id);
+                this._writeEmployees(next);
                 Audit.log('permanent_delete_employee', id, { name: emp?.name || id });
             },
             saveEmployee(e) {
@@ -5603,10 +5650,9 @@
             },
             deleteAttendanceRecord(id) {
                 const a = this._ensureAttendance();
-                const rec = a.find(x => x.id === id);
-                this._attendance = a.filter(x => x.id !== id);
+                const rec = a.find(x => x.id === id || x._fsDocId === id);
+                this._attendance = this._deleteRecord('attendance', a, id);
                 this._writeAttendance(this._attendance);
-                FirestoreSync.deleteDoc('attendance', id);
                 Audit.log('delete_attendance', id, { date: rec?.date, employee: rec?.employeeName });
             },
 
@@ -5639,11 +5685,8 @@
                 }
             },
             deleteLeave(id) {
-                this._leaves = (this._leaves || []).filter(x => x.id !== id);
+                this._leaves = this._deleteRecord('leave_requests', this._leaves || [], id);
                 this._writeLeaves(this._leaves);
-                if (typeof FirestoreSync !== 'undefined' && FirestoreSync.deleteDoc) {
-                    FirestoreSync.deleteDoc('leave_requests', id);
-                }
                 if (typeof Audit !== 'undefined' && Audit.log) {
                     Audit.log('delete_leave_request', id);
                 }
@@ -5670,11 +5713,9 @@
                 Audit.log(isNew ? 'add_expense' : 'edit_expense', exp.id, { title: exp.title, amount: exp.amount, category: exp.category });
             },
             deleteExpense(id) {
-                let a = this.getExpenses();
-                const exp = a.find(x => x.id === id);
-                a = a.filter(x => x.id !== id);
-                this._writeExpenses(a);
-                FirestoreSync.deleteDoc('expenses', id);
+                const a = this.getExpenses();
+                const exp = a.find(x => x.id === id || x._fsDocId === id);
+                this._writeExpenses(this._deleteRecord('expenses', a, id));
                 Audit.log('delete_expense', id, { title: exp?.title || id, amount: exp?.amount });
             },
 
@@ -5699,11 +5740,9 @@
                 Audit.log('save_calendar_event', ev.id, { title: ev.title, date: ev.date, type: ev.type });
             },
             deleteCalendarEvent(id) {
-                let a = this.getCalendarEvents();
-                const ev = a.find(x => x.id === id);
-                a = a.filter(x => x.id !== id);
-                this._writeCalendarEvents(a);
-                FirestoreSync.deleteDoc('calendar_events', id);
+                const a = this.getCalendarEvents();
+                const ev = a.find(x => x.id === id || x._fsDocId === id);
+                this._writeCalendarEvents(this._deleteRecord('calendar_events', a, id));
                 Audit.log('delete_calendar_event', id, { title: ev?.title });
             },
 
@@ -5734,11 +5773,9 @@
                 Audit.log('save_holiday', h.id, { name: h.name, date: h.date });
             },
             deleteHoliday(id) {
-                let a = this.getHolidays();
-                const h = a.find(x => x.id === id);
-                a = a.filter(x => x.id !== id);
-                this._writeHolidays(a);
-                FirestoreSync.deleteDoc('holidays', id);
+                const a = this.getHolidays();
+                const h = a.find(x => x.id === id || x._fsDocId === id);
+                this._writeHolidays(this._deleteRecord('holidays', a, id));
                 Audit.log('delete_holiday', id, { name: h?.name });
             },
 
@@ -5931,6 +5968,29 @@
             _syncTimer: null,
             _listenersAttached: false,
             _inFlightFetch: null,
+            _deletedTombstones: new Map(),
+
+            _markDeleted(col, ids) {
+                const exp = Date.now() + 120000;
+                (Array.isArray(ids) ? ids : [ids]).forEach(id => {
+                    if (id != null && id !== '') this._deletedTombstones.set(`${col}:${String(id)}`, exp);
+                });
+            },
+            _clearTombstone(col, id) {
+                if (id != null && id !== '') this._deletedTombstones.delete(`${col}:${String(id)}`);
+            },
+            _filterDeleted(col, list) {
+                if (!Array.isArray(list) || !this._deletedTombstones.size) return list || [];
+                const now = Date.now();
+                for (const [k, exp] of this._deletedTombstones.entries()) {
+                    if (exp <= now) this._deletedTombstones.delete(k);
+                }
+                return list.filter(doc => {
+                    const k1 = `${col}:${String(doc.id || '')}`;
+                    const k2 = doc._fsDocId ? `${col}:${String(doc._fsDocId)}` : '';
+                    return !this._deletedTombstones.has(k1) && (!k2 || !this._deletedTombstones.has(k2));
+                });
+            },
 
             async init() {
                 if (!window.Firebase?.db) return;
@@ -5996,8 +6056,9 @@
                         const [results, userSettingsRes] = await Promise.all([
                             Promise.allSettled(cols.map(item =>
                                 F.getDocs(F.collection(F.db, item.col)).then(snap => ({
+                                    col: item.col,
                                     key: item.key,
-                                    data: snap ? snap.docs.map(d => ({ id: d.id, ...d.data() })) : []
+                                    data: snap ? this._filterDeleted(item.col, snap.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id }))) : []
                                 }))
                             )),
                             F.getDoc(F.doc(F.db, 'user_settings', fbUid)).catch(() => null)
@@ -6015,18 +6076,18 @@
                         }
                     } else {
                         // Active employee: strictly scoped Firestore queries matching server-side firestore.rules
-                        const mergeSnaps = (snaps) => {
+                        const mergeSnaps = (col, snaps) => {
                             const map = new Map();
                             let anySuccess = false;
                             snaps.forEach(r => {
                                 if (r.status === 'fulfilled' && r.value) {
                                     anySuccess = true;
                                     if (!r.value.empty) {
-                                        r.value.docs.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+                                        r.value.docs.forEach(d => map.set(d.id, { id: d.id, ...d.data(), _fsDocId: d.id }));
                                     }
                                 }
                             });
-                            return anySuccess ? Array.from(map.values()) : null;
+                            return anySuccess ? this._filterDeleted(col, Array.from(map.values())) : null;
                         };
 
                         const [
@@ -6067,20 +6128,20 @@
                             F.getDocs(F.collection(F.db, 'company_settings')).catch(() => null)
                         ]);
 
-                        const inqs = mergeSnaps(inqRes);
+                        const inqs = mergeSnaps('inquiries', inqRes);
                         if (inqs !== null) updatePayload.inquiries = inqs;
-                        const bks = mergeSnaps(bkRes);
+                        const bks = mergeSnaps('bookings', bkRes);
                         if (bks !== null) updatePayload.bookings = bks;
-                        const atts = mergeSnaps(attRes);
+                        const atts = mergeSnaps('attendance', attRes);
                         if (atts !== null) updatePayload.attendance = atts;
-                        const lvs = mergeSnaps(leaveRes);
+                        const lvs = mergeSnaps('leave_requests', leaveRes);
                         if (lvs !== null) updatePayload.leaves = lvs;
-                        if (userDocRes && userDocRes.exists()) updatePayload.employees = [{ id: userDocRes.id, ...userDocRes.data() }];
-                        if (salDocRes && salDocRes.exists()) updatePayload.salary_settings = [{ id: salDocRes.id, ...salDocRes.data() }];
+                        if (userDocRes && userDocRes.exists()) updatePayload.employees = [{ id: userDocRes.id, ...userDocRes.data(), _fsDocId: userDocRes.id }];
+                        if (salDocRes && salDocRes.exists()) updatePayload.salary_settings = [{ id: salDocRes.id, ...salDocRes.data(), _fsDocId: salDocRes.id }];
                         if (userSetRes && userSetRes.exists()) updatePayload.user_settings = { uid: fbUid, data: userSetRes.data() };
-                        if (calRes) updatePayload.calendar_events = calRes.docs.map(d => ({ id: d.id, ...d.data() }));
-                        if (holRes) updatePayload.holidays = holRes.docs.map(d => ({ id: d.id, ...d.data() }));
-                        if (compRes) updatePayload.company_settings = compRes.docs.map(d => ({ id: d.id, ...d.data() }));
+                        if (calRes) updatePayload.calendar_events = this._filterDeleted('calendar_events', calRes.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id })));
+                        if (holRes) updatePayload.holidays = this._filterDeleted('holidays', holRes.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id })));
+                        if (compRes) updatePayload.company_settings = compRes.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id }));
                     }
 
                     if (Object.keys(updatePayload).length > 0) {
@@ -6112,14 +6173,18 @@
                     return false;
                 }
                 try {
+                    this._clearTombstone(col, id);
+                    if (data && data._fsDocId) this._clearTombstone(col, data._fsDocId);
                     const clean = JSON.parse(JSON.stringify(data));
+                    const targetDocId = String(clean._fsDocId || id);
+                    delete clean._fsDocId;
                     clean.updatedAt = clean.updatedAt || new Date().toISOString();
                     const payloadBytes = new Blob([JSON.stringify(clean)]).size;
                     if (payloadBytes > 980000) {
                         Utils.showToast('Cloud Save Error', 'Record + attachments exceed Firestore 1 MB limit. Please upload smaller files.', 'error');
                         return false;
                     }
-                    await F.setDoc(F.doc(F.db, col, String(id)), clean, { merge: true });
+                    await F.setDoc(F.doc(F.db, col, targetDocId), clean, { merge: true });
                     return true;
                 } catch (e) {
                     console.error('Firestore saveDoc failed:', col, id, e);
@@ -6131,12 +6196,30 @@
                 }
             },
 
-            async deleteDoc(col, id) {
+            async deleteDoc(col, id, extraDocIds = []) {
+                const candidateIds = Array.from(new Set([id, ...(Array.isArray(extraDocIds) ? extraDocIds : [extraDocIds])].filter(x => x != null && x !== '').map(String)));
+                this._markDeleted(col, candidateIds);
                 if (!this.enabled || !window.Firebase?.db) return false;
                 const F = window.Firebase;
-                if (!F.auth?.currentUser) return false;
+                if (!F.auth?.currentUser) {
+                    Utils.showToast('Session Expired', 'Please sign in again so deletions sync to Cloud Firestore.', 'error');
+                    return false;
+                }
                 try {
-                    await F.deleteDoc(F.doc(F.db, col, String(id)));
+                    const ops = candidateIds.map(docId => F.deleteDoc(F.doc(F.db, col, docId)));
+                    // Fallback: also remove any Firestore doc whose `id` field matches even if auto-ID was used
+                    if (F.query && F.where && id != null && id !== '') {
+                        try {
+                            const snap = await F.getDocs(F.query(F.collection(F.db, col), F.where('id', '==', String(id))));
+                            if (snap && !snap.empty) {
+                                snap.docs.forEach(d => {
+                                    this._markDeleted(col, d.id);
+                                    if (!candidateIds.includes(d.id)) ops.push(F.deleteDoc(d.ref));
+                                });
+                            }
+                        } catch (_) { }
+                    }
+                    await Promise.all(ops);
                     return true;
                 } catch (e) {
                     console.error('Firestore deleteDoc failed:', col, id, e);
@@ -6782,6 +6865,23 @@
                 return `${h12}:${String(m).padStart(2, '0')} ${period}`;
             },
             escape(s) { return this.escapeHtml(s); },
+            truncCellHtml(text, lines = 4) {
+                const raw = text == null ? '' : String(text).trim();
+                if (!raw || raw === '—') return '<span class="text-muted">—</span>';
+                const lineBreaks = (raw.match(/\n/g) || []).length;
+                const needsToggle = raw.length > 105 || lineBreaks >= 3;
+                const escaped = this.escapeHtml(raw);
+                if (!needsToggle) {
+                    return `<div class="cell-trunc-wrap" style="min-width:130px;">${escaped.replace(/\n/g, '<br>')}</div>`;
+                }
+                return `<div class="cell-trunc-wrap"><div class="cell-trunc-text" style="-webkit-line-clamp:${lines};">${escaped}</div><button type="button" class="read-more-btn" onclick="event.stopPropagation(); Utils.toggleReadMore(this);">Read more</button></div>`;
+            },
+            toggleReadMore(btn) {
+                const wrap = btn?.closest('.cell-trunc-wrap');
+                if (!wrap) return;
+                const expanded = wrap.classList.toggle('is-expanded');
+                btn.textContent = expanded ? 'Show less' : 'Read more';
+            },
             escapeHtml(s) {
                 if (s == null) return '';
                 return String(s)
@@ -7904,9 +8004,10 @@
                 const totalHandled = inqs.length + bks.length;
                 const convRate = totalHandled > 0 ? Math.round((succ / totalHandled) * 100) : 0;
 
-                // Follow-up reminders
+                // Follow-up reminders (exclude converted/closed inquiries)
                 const todayStr = new Date().toISOString().slice(0, 10);
-                const followUps = inqs.filter(i => i.followUpDate && i.status !== 'Successful' && i.status !== 'Fail' && i.status !== 'lost');
+                const activeInqs = inqs.filter(i => i.status !== 'converted' && !i.isConverted);
+                const followUps = activeInqs.filter(i => i.followUpDate && i.status !== 'Successful' && i.status !== 'Fail' && i.status !== 'lost');
                 const overdue = followUps.filter(i => i.followUpDate < todayStr);
                 const dueToday = followUps.filter(i => i.followUpDate === todayStr);
                 const upcomingFollow = followUps.filter(i => i.followUpDate > todayStr);
@@ -8166,11 +8267,11 @@
                 <div class="card"><div class="card-header"><div class="card-title">Recent Inquiries</div></div>
                     <div class="card-content"><div class="page-split" id="dashPreviewWrap">
                     <div><div class="table-container"><table class="table">
-                        <thead><tr><th>ID</th><th>Client</th><th>Dest</th><th>Date</th><th>Status</th><th>View</th></tr></thead>
-                        <tbody>${inqs.slice(0, 5).map(i => `
+                        <thead><tr><th>ID</th><th>Client</th><th>Dest</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>${activeInqs.length ? activeInqs.slice(0, 5).map(i => `
                             <tr><td class="font-mono">${Utils.escapeHtml(i.id)}</td><td>${Utils.escapeHtml(i.clientName)}</td><td>${Utils.escapeHtml(i.destination)}</td><td>${Utils.formatDate(i.travelDate)}</td>
                             <td><span class="badge ${Utils.getStatusBadgeClass(i.status)}">${Utils.escapeHtml(i.status)}</span></td>
-                            <td><button class="btn-action btn-action-view" onclick="Dashboard.viewInquiry('${Utils.escapeHtml(i.id)}')"><i class="uil uil-eye"></i> View</button></td></tr>`).join('')}
+                            <td><div style="display:flex;gap:6px;align-items:center;"><button class="btn-action btn-action-view" onclick="Dashboard.viewInquiry('${Utils.escapeHtml(i.id)}')"><i class="uil uil-eye"></i> View</button><button class="btn-action btn-action-delete" onclick="Dashboard.deleteRecentInquiry('${Utils.escapeHtml(i.id)}')"><i class="uil uil-trash-alt"></i> Delete</button></div></td></tr>`).join('') : `<tr><td colspan="6" class="text-center text-muted py-4">No active inquiries</td></tr>`}
                         </tbody></table></div></div>
                     </div></div></div>
                 </div>
@@ -8271,6 +8372,12 @@
 
             viewInquiry(id) {
                 Router.navigate('inquiries');
+            },
+            deleteRecentInquiry(id) {
+                if (!confirm('Permanently delete this inquiry? This cannot be undone.')) return;
+                Storage.deleteInquiry(id);
+                Utils.showToast('Deleted', 'Inquiry permanently removed');
+                Router.navigate('dashboard');
             },
 
             showAddEmployee() {
@@ -8434,7 +8541,11 @@
 
                 if (hasSegments) {
                     const segStr = item.segments.map(s => `${s.from || '?'}➔${s.to || '?'}`).join(', ');
-                    return `<div style="font-weight:700;color:#0f172a;">${Utils.escapeHtml(from)} ➔ ${Utils.escapeHtml(to)}</div><div style="font-size:11px;color:#0284c7;font-weight:600;"><i class="uil uil-bring-forward"></i> Multi-City (${item.segments.length} stops: ${Utils.escapeHtml(segStr)})</div>`;
+                    const segLabel = `Multi-City (${item.segments.length} stops: ${segStr})`;
+                    if (segLabel.length > 60) {
+                        return `<div style="font-weight:700;color:#0f172a;">${Utils.escapeHtml(from)} ➔ ${Utils.escapeHtml(to)}</div><div class="cell-trunc-wrap" style="min-width:150px;max-width:240px;font-size:11px;color:#0284c7;font-weight:600;"><div class="cell-trunc-text" style="-webkit-line-clamp:3;"><i class="uil uil-bring-forward"></i> ${Utils.escapeHtml(segLabel)}</div><button type="button" class="read-more-btn" onclick="event.stopPropagation(); Utils.toggleReadMore(this);">Read more</button></div>`;
+                    }
+                    return `<div style="font-weight:700;color:#0f172a;">${Utils.escapeHtml(from)} ➔ ${Utils.escapeHtml(to)}</div><div style="font-size:11px;color:#0284c7;font-weight:600;white-space:normal;word-break:break-word;max-width:240px;"><i class="uil uil-bring-forward"></i> ${Utils.escapeHtml(segLabel)}</div>`;
                 }
                 if (isRound) {
                     const retDate = item.returnDate ? ` · Ret: ${Utils.formatDate(item.returnDate)}` : '';
@@ -8657,9 +8768,9 @@
             },
             tableHtml(bks) {
                 if (!bks.length) return '<p class="text-center" style="padding:24px;color:var(--muted-foreground)">No bookings</p>';
-                const cols = this.HEADERS.length + 1;
+                const cols = this.HEADERS.length;
                 const sec = this.SECTION;
-                let html = `<div class="table-container"><table class="table table-bordered"><thead><tr>${this.HEADERS.map(h => `<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>`;
+                let html = `<div class="table-container"><table class="table table-bordered"><thead><tr>${this.HEADERS.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>`;
                 this.groupByMonth(bks).forEach(([key, items]) => {
                     const profit = this.monthProfit(items);
                     const profitLabel = `Total Profit: ${Utils.formatCurrency(profit)}`;
@@ -8676,12 +8787,12 @@
                     sr++;
                     const hc = MonthGroups.hiddenClass(section, monthKey);
                     return `<tr class="month-data-row data-animate tr-clickable${hc}" data-month-group="${monthKey}" data-section="${section}" data-booking-id="${b.id}" onclick="MyBookings.openPreview('${b.id}', this)">
-        <td>${sr}</td><td class="font-mono">${Utils.escapeHtml(b.invoiceNumber)}</td><td>${Utils.escapeHtml(b.clientName)}</td><td>${Utils.escapeHtml(b.contactNumber || '—')}</td><td>${Utils.escapeHtml(b.email || '—')}</td>
-        <td colspan="2">${FlightUtil.formatRouteSummary(b)}</td><td>${Utils.formatDate(b.travelDate)}</td><td>${Utils.escapeHtml(b.createdByName || b.consultantName || b.employeeName || 'Staff')}${b.lastEditedByName ? `<div style="font-size:10px;color:#0284c7;">Edited: ${Utils.escapeHtml(b.lastEditedByName)}</div>` : ''}</td>
+        <td>${sr}</td><td class="font-mono">${Utils.escapeHtml(b.invoiceNumber)}</td><td style="min-width:110px;white-space:normal;word-break:break-word;">${Utils.escapeHtml(b.clientName)}</td><td>${Utils.escapeHtml(b.contactNumber || '—')}</td><td style="max-width:170px;white-space:normal;overflow-wrap:anywhere;">${Utils.escapeHtml(b.email || '—')}</td>
+        <td>${FlightUtil.formatRouteSummary(b)}</td><td>${Utils.formatDate(b.travelDate)}</td><td>${Utils.escapeHtml(b.createdByName || b.consultantName || b.employeeName || 'Staff')}${b.lastEditedByName ? `<div style="font-size:10px;color:#0284c7;">Edited: ${Utils.escapeHtml(b.lastEditedByName)}</div>` : ''}</td>
         <td class="font-mono">${Utils.escapeHtml(b.airlinePNR || '—')}</td><td class="font-mono">${Utils.escapeHtml(b.gdsPNR || '—')}</td>
         <td>${Utils.formatCurrency(Utils.issuedAmount(b))}</td><td>${Utils.formatCurrency(Utils.salesAmount(b))}</td>
         <td><span class="badge ${Utils.getStatusBadgeClass(b.paymentStatus)}">${Utils.escapeHtml(b.paymentStatus || '—')}</span></td>
-        <td>${Utils.escapeHtml(Utils.formatPaymentDisplay(b))}</td><td>${Utils.escapeHtml(b.bookingDetails || '—')}</td>
+        <td>${Utils.truncCellHtml(Utils.formatPaymentDisplay(b), 3)}</td><td>${Utils.truncCellHtml(b.bookingDetails, 4)}</td>
         <td onclick="event.stopPropagation()"><div class="row-actions" style="display:flex;gap:6px;align-items:center;">
             <button class="btn-action btn-action-view" title="Preview Booking" onclick="MyBookings.openPreview('${b.id}')"><i class="uil uil-eye"></i> View</button>
             <button class="btn-action btn-action-edit" title="Edit Booking" onclick="MyBookings.edit('${b.id}')"><i class="uil uil-pen"></i> Edit</button>
@@ -8863,9 +8974,10 @@
                         <div class="form-group"><label class="form-label">Issued Date *</label><input type="date" id="dbIssuedDate" class="form-input" value="${issuedDateVal}" required></div>
                         <div class="form-group"><label class="form-label">Travel Date *</label><input type="date" id="dbTravelDate" class="form-input" value="${travelDateVal}" required></div>
                     </div>
+                    <div class="form-group"><label class="form-label">Invoice Number *</label><input type="text" id="dbInv" class="form-input" value="INV-${Date.now().toString().slice(-6)}" required></div>
                     <div class="grid grid-cols-2 gap-4">
-                        <div class="form-group"><label class="form-label">Invoice Number *</label><input type="text" id="dbInv" class="form-input" value="INV-${Date.now().toString().slice(-6)}" required></div>
                         <div class="form-group"><label class="form-label">Airline PNR</label><input type="text" id="dbApnr" class="form-input" value="${Utils.escapeHtml(prefillData.airlinePNR || '')}"></div>
+                        <div class="form-group"><label class="form-label">GDS PNR</label><input type="text" id="dbGpnr" class="form-input" value="${Utils.escapeHtml(prefillData.gdsPNR || '')}"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="form-group"><label class="form-label">Issued / Cost Amount *</label><input type="number" id="dbAmt" class="form-input" step="0.01" value="${amtVal}" required oninput="Utils.syncTopAmountsToBreakdown()"></div>
@@ -8942,6 +9054,7 @@
                         travelDate: document.getElementById('dbTravelDate').value,
                         invoiceNumber: document.getElementById('dbInv').value,
                         airlinePNR: document.getElementById('dbApnr').value,
+                        gdsPNR: document.getElementById('dbGpnr')?.value || '',
                         amount: parseFloat(document.getElementById('dbAmt').value) || fareData.totalNet || 0,
                         salesAmount: parseFloat(document.getElementById('dbSalesAmt').value) || fareData.totalFareQuoted || 0,
                         paymentStatus: payStatus,
@@ -9211,6 +9324,8 @@
                     totalFareQuoted: resolvedSales,
                     profit: inq.profit ?? (resolvedSales - resolvedNet),
                     receivedPayment: inq.receivedPayment ?? 0,
+                    airlinePNR: inq.airlinePNR || '',
+                    gdsPNR: inq.gdsPNR || '',
                     documents: Array.isArray(inq.documents) ? [...inq.documents] : [],
                     supplier: inq.supplier || '',
                     bookingDetails: inq.description || inq.notes || ''
@@ -9267,7 +9382,7 @@
             tableHtml(list) {
                 if (!list.length) return '<p class="text-center" style="color:var(--muted-foreground);padding:24px">No inquiries in this range</p>';
                 const groups = this.groupByMonth(list);
-                let html = '<div class="table-container"><table class="table table-bordered"><thead><tr><th style="width:50px;text-align:center;">Sr. No.</th><th>ID</th><th>Client</th><th colspan="2">Route &amp; Flight Stops</th><th>Inquiry Date</th><th>Travel Date</th><th>Staff Member</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+                let html = '<div class="table-container"><table class="table table-bordered"><thead><tr><th style="width:50px;text-align:center;">Sr. No.</th><th>ID</th><th>Client</th><th>Route &amp; Flight Stops</th><th>Details</th><th>Inquiry Date</th><th>Travel Date</th><th>Staff Member</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
                 const sec = this.SECTION;
                 groups.forEach(([key, items]) => {
                     html += MonthGroups.headerRow(10, key, Utils.monthLabel(key), sec, null);
@@ -9297,7 +9412,8 @@
                 <div style="font-weight:700;color:#0f172a;">${Utils.escapeHtml(i.clientName)}</div>
                 <div class="text-muted" style="font-size:11px;">${Utils.escapeHtml(i.contactNumber || i.phone || i.email || '—')}</div>
             </td>
-            <td colspan="2">${routeSummary}</td>
+            <td>${routeSummary}</td>
+            <td>${Utils.truncCellHtml(i.description || i.notes || '', 4)}</td>
             <td>${Utils.formatDate(i.inquiryDate)}</td>
             <td>${Utils.formatDate(i.travelDate)}</td>
             <td>
@@ -9798,7 +9914,7 @@
                     <td>${Utils.escapeHtml(b.destination)}</td>
                     <td>${Utils.formatDate(b.travelDate)}</td>
                     <td class="font-mono">${Utils.escapeHtml(b.airlinePNR || '—')} / ${Utils.escapeHtml(b.gdsPNR || '—')}</td>
-                    <td>${Utils.escapeHtml(b.bookingDetails || '—')}</td>
+                    <td>${Utils.truncCellHtml(b.bookingDetails, 4)}</td>
                     <td>${Utils.formatCurrency(Utils.issuedAmount(b))}</td>
                     <td>${Utils.formatCurrency(Utils.salesAmount(b))}</td>
                     <td><span class="badge ${Utils.getStatusBadgeClass(b.paymentStatus)}">${Utils.escapeHtml(b.paymentStatus || '—')}</span></td>
@@ -10682,6 +10798,7 @@
                                     <option value="Present">Present (Full Day)</option>
                                     <option value="Late">Late Arrival</option>
                                     <option value="Half Day">Half-Day</option>
+                                    <option value="Week Off">Week Off (Sunday / Off Day)</option>
                                     <option value="On Leave">On Leave</option>
                                     <option value="Absent">Absent</option>
                                     <option value="Other">Other / Special Duty</option>
@@ -10724,8 +10841,13 @@
             onManualStatusChange(val) {
                 const leaveBlock = document.getElementById('mLeaveTypeBlock');
                 const timeFields = document.getElementById('mTimeFields');
+                const notesEl = document.getElementById('mNotes');
+                const hideTimes = (val === 'Absent' || val === 'On Leave' || val === 'Week Off');
                 if (leaveBlock) leaveBlock.style.display = (val === 'On Leave') ? 'block' : 'none';
-                if (timeFields) timeFields.style.display = (val === 'Absent' || val === 'On Leave') ? 'none' : 'grid';
+                if (timeFields) timeFields.style.display = hideTimes ? 'none' : 'grid';
+                if (notesEl && val === 'Week Off' && !notesEl.value.trim()) {
+                    notesEl.value = 'Scheduled Week Off';
+                }
             },
 
             async saveEmployeeManualEntry(e) {
@@ -10734,9 +10856,10 @@
                 const date = document.getElementById('mDate')?.value;
                 const status = document.getElementById('mStatus')?.value || 'Present';
                 const leaveType = document.getElementById('mLeaveType')?.value || '';
-                const clockIn = (status === 'Absent' || status === 'On Leave') ? '—' : (document.getElementById('mClockIn')?.value || '09:00');
-                const clockOut = (status === 'Absent' || status === 'On Leave') ? '—' : (document.getElementById('mClockOut')?.value || '17:30');
-                const notes = document.getElementById('mNotes')?.value || 'Manual entry by staff';
+                const noClock = (status === 'Absent' || status === 'On Leave' || status === 'Week Off');
+                const clockIn = noClock ? '—' : (document.getElementById('mClockIn')?.value || '09:00');
+                const clockOut = noClock ? '—' : (document.getElementById('mClockOut')?.value || '17:30');
+                const notes = document.getElementById('mNotes')?.value?.trim() || (status === 'Week Off' ? 'Scheduled Week Off' : 'Manual entry by staff');
 
                 let durationMinutes = 0;
                 if (clockIn !== '—' && clockOut !== '—') {
@@ -12173,7 +12296,7 @@
                                 <div class="form-group">
                                     <label class="form-label">Status</label>
                                     <select id="edAttStatus" class="form-select">
-                                        ${['Present', 'Late', 'Half-day', 'On Leave', 'Absent'].map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                                        ${['Present', 'Late', 'Half-day', 'Week Off', 'On Leave', 'Absent'].map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                                     </select>
                                 </div>
                                 <div class="form-group">
@@ -12195,9 +12318,10 @@
                 if (!a) return;
 
                 const date = document.getElementById('edAttDate')?.value || a.date;
-                const inTime = document.getElementById('edAttIn')?.value || '';
-                const outTime = document.getElementById('edAttOut')?.value || '';
                 const status = document.getElementById('edAttStatus')?.value || a.status;
+                const noClock = (status === 'Week Off' || status === 'On Leave' || status === 'Absent');
+                const inTime = noClock ? '—' : (document.getElementById('edAttIn')?.value || '');
+                const outTime = noClock ? '—' : (document.getElementById('edAttOut')?.value || '');
                 const notes = document.getElementById('edAttNotes')?.value || '';
 
                 let durationMins = 0;
@@ -13036,7 +13160,9 @@
                                         <option value="Present" ${defaultStatus === 'Present' ? 'selected' : ''}>Present</option>
                                         <option value="Late" ${defaultStatus === 'Late' ? 'selected' : ''}>Late</option>
                                         <option value="Half-day" ${defaultStatus === 'Half-day' ? 'selected' : ''}>Half-day</option>
+                                        <option value="Week Off" ${defaultStatus === 'Week Off' ? 'selected' : ''}>Week Off</option>
                                         <option value="On Leave" ${defaultStatus === 'On Leave' ? 'selected' : ''}>On Leave</option>
+                                        <option value="Absent" ${defaultStatus === 'Absent' ? 'selected' : ''}>Absent</option>
                                     </select>
                                 </div>
                             </div>
@@ -13068,12 +13194,13 @@
                 const emp = Storage.getEmployees().find(e => e.id === empId);
                 const date = document.getElementById('admAttDate')?.value;
                 const status = document.getElementById('admAttStatus')?.value;
-                const inTime = document.getElementById('admAttIn')?.value || '—';
-                const outTime = document.getElementById('admAttOut')?.value || '—';
-                const notes = document.getElementById('admAttNotes')?.value || 'Admin entered';
+                const noClock = (status === 'Week Off' || status === 'On Leave' || status === 'Absent');
+                const inTime = noClock ? '—' : (document.getElementById('admAttIn')?.value || '—');
+                const outTime = noClock ? '—' : (document.getElementById('admAttOut')?.value || '—');
+                const notes = document.getElementById('admAttNotes')?.value || (status === 'Week Off' ? 'Week Off' : 'Admin entered');
                 if (!empId || !date) return Utils.showToast('Error', 'Missing required fields', 'error');
 
-                let durationMins = 480;
+                let durationMins = 0;
                 if (inTime && outTime && inTime !== '—' && outTime !== '—') {
                     const [inH, inM] = inTime.split(':').map(Number);
                     const [outH, outM] = outTime.split(':').map(Number);
@@ -15640,8 +15767,9 @@
                 // 2. Bookings
                 const bookings = Storage.getAllBookingsRaw() || [];
                 bookings.forEach(b => {
-                    if (!isAdmin && b.consultantId && b.consultantId !== u.id && b.createdBy !== u.name) return;
-                    if (this.filterEmp !== 'all' && b.consultantId !== this.filterEmp) return;
+                    const bEmp = b.employeeId || b.consultantId || b.createdBy;
+                    if (!isAdmin && bEmp && bEmp !== u.id && b.createdByName !== u.name) return;
+                    if (this.filterEmp !== 'all' && bEmp !== this.filterEmp) return;
 
                     if (b.travelDate) {
                         events.push({
@@ -15653,9 +15781,9 @@
                             time: b.travelTime || '09:00',
                             clientName: b.clientName,
                             destination: b.destination,
-                            notes: `Flight/Pkg: ${b.pnr || 'N/A'}, Sales: ${Utils.formatCurrency(b.salesPrice || 0)}`,
+                            notes: `Flight/Pkg: ${b.airlinePNR || b.pnr || 'N/A'}, Sales: ${Utils.formatCurrency(Utils.salesAmount(b))}`,
                             status: b.status || 'Confirmed',
-                            consultant: b.consultantName || 'Staff',
+                            consultant: b.employeeName || b.consultantName || 'Staff',
                             category: 'Booking'
                         });
                     }
@@ -15664,8 +15792,10 @@
                 // 3. Inquiries
                 const inqs = Storage.getAllInquiriesRaw() || [];
                 inqs.forEach(inq => {
-                    if (!isAdmin && inq.assignedTo && inq.assignedTo !== u.id && inq.createdBy !== u.name) return;
-                    if (this.filterEmp !== 'all' && inq.assignedTo !== this.filterEmp) return;
+                    if (inq.status === 'converted' || inq.isConverted) return;
+                    const iEmp = inq.employeeId || inq.assignedTo || inq.createdBy;
+                    if (!isAdmin && iEmp && iEmp !== u.id && inq.createdByName !== u.name) return;
+                    if (this.filterEmp !== 'all' && iEmp !== this.filterEmp) return;
 
                     const date = inq.followUpDate || inq.travelDate || inq.createdDate;
                     if (date) {
@@ -15678,9 +15808,9 @@
                             time: inq.followUpTime || '10:00',
                             clientName: inq.clientName,
                             destination: inq.destination,
-                            notes: inq.requirements || inq.notes || 'Client Inquiry',
+                            notes: inq.description || inq.requirements || inq.notes || 'Client Inquiry',
                             status: inq.status || 'Pending',
-                            consultant: inq.assignedName || inq.createdBy || 'Staff',
+                            consultant: inq.assignedName || inq.employeeName || inq.createdByName || 'Staff',
                             category: 'Inquiry'
                         });
                     }
@@ -15709,12 +15839,16 @@
                     });
                 });
 
-                // 5. Attendance & Leaves
+                // 5. Daily Employee Attendance & Leaves
+                const employeesList = Storage.getEmployees() || [];
                 const attList = Storage.getAttendance() || [];
                 attList.forEach(a => {
-                    if (!isAdmin && a.employeeId !== u.id && a.empId !== u.id) return;
+                    if (!a || !a.date) return;
                     const aEmp = a.employeeId || a.empId;
+                    if (!isAdmin && aEmp !== u.id) return;
                     if (this.filterEmp !== 'all' && aEmp !== this.filterEmp) return;
+                    const matchedEmp = employeesList.find(e => e.id === aEmp);
+                    const empName = a.employeeName || a.empName || matchedEmp?.name || matchedEmp?.fullName || 'Staff';
 
                     if (a.leaveType || a.status === 'leave' || a.status === 'On Leave') {
                         events.push({
@@ -15723,14 +15857,36 @@
                             leaveRequestId: a.leaveRequestId || a.id,
                             empId: aEmp,
                             type: 'leave',
-                            title: '🌴 ' + (a.employeeName || a.empName || 'Staff') + ' (' + (a.leaveType || 'Leave') + ')',
+                            title: '🌴 ' + empName + ' (' + (a.leaveType || 'Leave') + ')',
                             date: a.date,
                             time: 'Full Day',
                             notes: a.notes || a.reason || 'Leave approved',
                             status: a.leaveStatus || 'Approved',
-                            consultant: a.employeeName || a.empName || 'Staff',
+                            consultant: empName,
                             category: 'Leave',
                             isLeave: true
+                        });
+                    } else {
+                        const st = a.status || 'Present';
+                        const stLow = st.toLowerCase();
+                        const icon = stLow === 'week off' ? '🏖️' : stLow === 'late' ? '⏰' : (stLow === 'half day' || stLow === 'half-day') ? '🌓' : stLow === 'absent' ? '✕' : '✓';
+                        const inStr = a.clockIn && a.clockIn !== '—' ? a.clockIn : '';
+                        const outStr = a.clockOut && a.clockOut !== '—' ? a.clockOut : '';
+                        const timeRange = inStr ? (outStr ? `${inStr}–${outStr}` : `In ${inStr}`) : '';
+                        const hrsStr = a.durationMinutes ? ` (${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m)` : '';
+                        const labelCore = `${icon} ${isAdmin ? empName + ': ' : ''}${st}${timeRange ? ` (${timeRange})` : ''}`;
+                        events.push({
+                            id: 'ATT-' + (a.id || `${aEmp}-${a.date}`),
+                            originId: a.id,
+                            empId: aEmp,
+                            type: 'attendance',
+                            title: labelCore,
+                            date: a.date,
+                            time: timeRange || 'All Day',
+                            notes: `${a.notes ? a.notes : st}${hrsStr}`,
+                            status: st,
+                            consultant: empName,
+                            category: 'Attendance'
                         });
                     }
                 });
@@ -15848,6 +16004,7 @@
                                     <input type="text" class="form-input" style="width:220px;padding:6px 12px;font-size:13px;" placeholder="Search events, clients..." oninput="Calendar.onSearch(this.value)">
                                     <select class="form-select" style="width:160px;padding:6px 12px;font-size:13px;" onchange="Calendar.onTypeFilter(this.value)">
                                         <option value="all" ${this.filterType === 'all' ? 'selected' : ''}>All Events</option>
+                                        <option value="attendance" ${this.filterType === 'attendance' ? 'selected' : ''}>✓ Attendance</option>
                                         <option value="booking" ${this.filterType === 'booking' ? 'selected' : ''}>✈️ Bookings</option>
                                         <option value="inquiry" ${this.filterType === 'inquiry' ? 'selected' : ''}>📋 Inquiries</option>
                                         <option value="leave" ${this.filterType === 'leave' ? 'selected' : ''}>🌴 Leaves</option>
@@ -15864,6 +16021,7 @@
                                 </div>
 
                                 <div class="cal-legend-bar">
+                                    <span class="cal-legend-item"><span class="cal-dot dot-attendance"></span> Attendance</span>
                                     <span class="cal-legend-item"><span class="cal-dot dot-booking"></span> Booking</span>
                                     <span class="cal-legend-item"><span class="cal-dot dot-inquiry"></span> Inquiry</span>
                                     <span class="cal-legend-item"><span class="cal-dot dot-leave"></span> Leave</span>
@@ -15964,8 +16122,8 @@
                             <div class="cal-events-wrap" style="display:flex;flex-direction:column;gap:3px;margin-top:2px;">
                     `;
 
-                    // Show up to 3 events, rest as +N more
-                    const displayEvents = dayEvents.slice(0, 3);
+                    // Show up to 4 events, rest as +N more
+                    const displayEvents = dayEvents.slice(0, 4);
                     displayEvents.forEach(ev => {
                         const pillClass = `event-${ev.type}`;
                         html += `
@@ -15975,8 +16133,8 @@
                         `;
                     });
 
-                    if (dayEvents.length > 3) {
-                        const moreCount = dayEvents.length - 3;
+                    if (dayEvents.length > 4) {
+                        const moreCount = dayEvents.length - 4;
                         html += `
                             <div class="cal-more-pill" onclick="event.stopPropagation(); Calendar.showDayPreviewModal('${curDateStr}')">
                                 +${moreCount} more
@@ -16183,34 +16341,47 @@
                         const isFuture = dateObj > new Date();
                         const isEmpWeekOff = Storage.isEmployeeWeekOff(emp.id, dateStr);
 
-                        const rec = attendance.find(a => a.empId === emp.id && a.date === dateStr);
+                        const rec = attendance.find(a => (a.employeeId === emp.id || a.empId === emp.id) && a.date === dateStr);
                         let cellClass = 'hm-absent';
                         let title = 'Absent';
                         let cellContent = '';
 
-                        if (isFuture) {
+                        if (isFuture && !rec) {
                             cellClass = 'hm-future';
                             title = 'Future date';
                         } else if (rec) {
-                            if (rec.leaveType || rec.status === 'leave') {
+                            const stLow = (rec.status || '').toLowerCase();
+                            const inTime = rec.clockIn || rec.checkIn || '';
+                            const outTime = rec.clockOut || rec.checkOut || '';
+                            const mins = Number(rec.durationMinutes) || 0;
+                            const hrsDisplay = mins ? `${Math.floor(mins / 60)}h ${mins % 60}m` : (rec.hours ? `${rec.hours}h` : '');
+                            if (stLow === 'week off') {
+                                cellClass = 'hm-weekend';
+                                title = `${emp.name}: Week Off${rec.notes ? ' - ' + rec.notes : ''}`;
+                                cellContent = '🏖️';
+                            } else if (rec.leaveType || stLow === 'leave' || stLow === 'on leave') {
                                 cellClass = 'hm-leave';
                                 title = `Leave: ${rec.leaveType || 'General'}`;
                                 leaveCount++;
-                                cellContent = 'P';
-                            } else if (rec.status === 'late' || (rec.checkIn && rec.checkIn > '09:45')) {
+                                cellContent = 'L';
+                            } else if (stLow === 'absent') {
+                                cellClass = 'hm-absent';
+                                title = `Absent${rec.notes ? ': ' + rec.notes : ''}`;
+                                cellContent = '✕';
+                            } else if (stLow === 'late') {
                                 cellClass = 'hm-late';
-                                title = `Late: ${rec.checkIn} - ${rec.checkOut || 'Open'}`;
+                                title = `Late: ${inTime || '—'} - ${outTime || 'Open'}`;
                                 daysWorked++;
                                 lateMarks++;
                                 cellContent = 'L';
-                            } else if (rec.hours && Number(rec.hours) < 4.5) {
+                            } else if (stLow === 'half day' || stLow === 'half-day' || (mins > 0 && mins < 270)) {
                                 cellClass = 'hm-halfday';
-                                title = `Half Day: ${rec.hours} hrs`;
+                                title = `Half Day${hrsDisplay ? ': ' + hrsDisplay : ''}`;
                                 daysWorked += 0.5;
                                 cellContent = 'H';
                             } else {
                                 cellClass = 'hm-present';
-                                title = `Present: ${rec.checkIn || '09:30'} - ${rec.checkOut || '18:30'} (${rec.hours || 9}h)`;
+                                title = `Present: ${inTime || '—'} - ${outTime || 'Open'}${hrsDisplay ? ' (' + hrsDisplay + ')' : ''}`;
                                 daysWorked++;
                                 cellContent = '✓';
                             }
@@ -16454,6 +16625,8 @@
                         <button class="btn btn-primary btn-sm" onclick="Calendar.approveLeave('${ev.originId}')"><i class="uil uil-check"></i> Approve Leave</button>
                         <button class="btn btn-destructive btn-sm" onclick="Calendar.rejectLeave('${ev.originId}')"><i class="uil uil-times"></i> Reject Leave</button>
                     `;
+                } else if (ev.type === 'attendance') {
+                    actionButtonsHtml = `<button class="btn btn-primary btn-sm" onclick="Router.navigate('attendance'); Modal.close();"><i class="uil uil-clock"></i> Open in Attendance</button>`;
                 } else if (ev.type === 'booking') {
                     actionButtonsHtml = `<button class="btn btn-primary btn-sm" onclick="Router.navigate('my-bookings'); Modal.close();"><i class="uil uil-plane"></i> Open in Bookings</button>`;
                 } else if (ev.type === 'inquiry') {
