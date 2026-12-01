@@ -3711,13 +3711,171 @@
             border-right: none !important;
         }
 
-        /* Multi-Passenger Dynamic Form Builder */
+        /* Multi-Passenger Dynamic Form Builder & Travel Prefs / Passport Cards */
         .pax-editor-card {
-            padding: 14px;
+            padding: 16px;
+            border-radius: 18px;
+            background: linear-gradient(145deg, #F8FAFC, #EEF2FF);
+            border: 1.5px solid #E2E8F0;
+            box-shadow: inset 2px 2px 6px rgba(148, 163, 184, 0.14), 0 8px 20px -6px rgba(15, 23, 42, 0.06);
+        }
+
+        .pax-item-card {
+            padding: 12px;
             border-radius: 16px;
-            background: linear-gradient(145deg, #f3f7fd, #e7edf6);
-            border: 1.5px solid rgba(255, 255, 255, 0.9);
-            box-shadow: inset 2px 2px 6px rgba(148, 163, 184, 0.2), 4px 4px 12px rgba(203, 213, 225, 0.5);
+            background: #FFFFFF;
+            border: 1.5px solid #E2E8F0;
+            box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.06), -3px -3px 10px #FFFFFF;
+            margin-bottom: 12px;
+        }
+
+        .pax-sub-acc {
+            margin-top: 10px;
+            border-radius: 14px;
+            border: 1px solid #E2E8F0;
+            background: #F8FAFC;
+            overflow: hidden;
+        }
+
+        .pax-sub-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 9px 13px;
+            background: linear-gradient(90deg, #EEF2FF 0%, #E0E7FF 100%);
+            color: #1E293B;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .pax-sub-header:hover {
+            filter: brightness(0.98);
+        }
+
+        .pax-sub-body {
+            display: none;
+            padding: 12px 14px;
+            background: #FFFFFF;
+            border-top: 1px solid #E2E8F0;
+        }
+
+        .pax-sub-acc.is-open .pax-sub-body {
+            display: block;
+        }
+
+        .pax-sub-acc .pax-sub-chev {
+            font-size: 11px;
+            color: #3B82F6;
+        }
+
+        .pax-seat-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pax-seat-pill {
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1.5px solid #CBD5E1;
+            background: #F8FAFC;
+            color: #475569;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .pax-seat-pill.active {
+            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+            color: #FFFFFF;
+            border-color: #2563EB;
+            box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .pax-ssr-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pax-ssr-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            border: 1px solid #CBD5E1;
+            background: #F8FAFC;
+            font-size: 11px;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .pax-ssr-chip input:checked + span {
+            color: #2563EB;
+        }
+
+        .pax-validity-alert {
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pax-validity-alert.warn {
+            background: #FFF1F2;
+            color: #E11D48;
+            border: 1px solid #FECDD3;
+        }
+
+        .pax-validity-alert.ok {
+            background: #ECFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+        }
+
+        .pax-profile-card {
+            background: #FFFFFF;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+        }
+
+        .pax-mini-tag {
+            display: inline-block;
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: #F1F5F9;
+            color: #334155;
+            border: 1px solid #E2E8F0;
+            margin-right: 3px;
+            margin-top: 2px;
+        }
+
+        .pax-mini-tag.warn {
+            background: #FFF1F2;
+            color: #E11D48;
+            border-color: #FECDD3;
+        }
+
+        .pax-mini-tag.ok {
+            background: #ECFDF5;
+            color: #059669;
+            border-color: #A7F3D0;
         }
 
         .pax-editor-header {
@@ -3848,7 +4006,7 @@
             .grid-cols-4,
             .total-grid,
             form div[style*="grid-template-columns"] {
-                grid-template-columns: 1fr !important;
+                grid-template-columns: 1fr 1fr !important;
             }
 
             .btn,
@@ -7593,36 +7751,307 @@
                 return m[s] || 'badge-secondary';
             },
 
-            /* Structured Multi-Passenger Details & Fare Calculation Helpers */
+            /* Structured Multi-Passenger Details, Preferences, Passport & Fare Calculation Helpers */
             _paxRowCounter: 0,
+            _paxExtrasEnabled: false,
+            _paxBioImages: {},
+            _currentDepInputId() {
+                if (document.getElementById('dbTravelDate')) return 'dbTravelDate';
+                if (document.getElementById('ebDate')) return 'ebDate';
+                if (document.getElementById('cDate')) return 'cDate';
+                if (document.getElementById('eDate')) return 'eDate';
+                return '';
+            },
+            _getFormDepartureDate() {
+                const id = this._currentDepInputId();
+                return id ? (document.getElementById(id)?.value || '') : '';
+            },
+            togglePaxSub(headerEl) {
+                const acc = headerEl?.closest('.pax-sub-acc');
+                if (!acc) return;
+                const open = acc.classList.toggle('is-open');
+                const chev = headerEl.querySelector('.pax-sub-chev');
+                if (chev) chev.textContent = open ? '▲' : '▼';
+            },
+            selectSeatPill(btn, value) {
+                const grp = btn?.closest('.pax-seat-group');
+                if (!grp) return;
+                grp.querySelectorAll('.pax-seat-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const hidden = grp.parentElement?.querySelector('.pax-seat-val');
+                if (hidden) hidden.value = value;
+                this.updatePaxAccSummary(btn.closest('.pax-item-card'));
+            },
+            syncCountryCustom(sel) {
+                const wrap = sel?.closest('.pax-pp-country-wrap');
+                const inp = wrap?.querySelector('.pax-pp-country-custom');
+                if (!inp) return;
+                inp.classList.toggle('hidden', sel.value !== 'OTHER');
+                if (sel.value === 'OTHER') inp.focus();
+            },
+            syncMealCustom(sel) {
+                const wrap = sel?.closest('.pax-meal-wrap');
+                const inp = wrap?.querySelector('.pax-meal-note');
+                if (!inp) return;
+                inp.placeholder = sel.value === 'Custom' ? 'Enter custom meal requirement *' : 'Optional meal note (e.g. no nuts, low salt)';
+                this.updatePaxAccSummary(sel.closest('.pax-item-card'));
+            },
+            updatePaxAccSummary(card) {
+                if (!card) return;
+                const meal = card.querySelector('.pax-meal-sel')?.value || 'Standard / None';
+                const seat = card.querySelector('.pax-seat-val')?.value || 'No Preference';
+                const ssrs = Array.from(card.querySelectorAll('.pax-ssr-cb:checked')).map(c => c.value);
+                const parts = [];
+                if (meal && meal !== 'Standard / None') parts.push(meal.split(' - ')[0]);
+                if (seat && seat !== 'No Preference') parts.push(seat);
+                if (ssrs.length) parts.push(ssrs.join('+'));
+                const prefSum = card.querySelector('.pax-pref-summary');
+                if (prefSum) prefSum.textContent = parts.length ? parts.join(' · ') : 'Optional';
+
+                const ppNum = (card.querySelector('.pax-pp-number')?.value || '').trim().toUpperCase();
+                const ppExp = card.querySelector('.pax-pp-expiry')?.value || '';
+                const depDate = this._getFormDepartureDate();
+                const val = TravelRecordUtil.checkPassportValidity(ppExp, depDate);
+                const ppSum = card.querySelector('.pax-pp-summary');
+                if (ppSum) {
+                    const numTxt = ppNum ? ppNum : 'Not entered';
+                    ppSum.innerHTML = `${this.escapeHtml(numTxt)} ${ppExp ? `<span class="badge ${val.badgeClass}" style="font-size:10px;padding:1px 6px;">${this.escapeHtml(val.label)}</span>` : ''}`;
+                }
+                const alertBox = card.querySelector('.pax-pp-validity-box');
+                if (alertBox) {
+                    if (!ppExp) {
+                        alertBox.innerHTML = '';
+                    } else if (val.isWarning) {
+                        alertBox.innerHTML = `<div class="pax-validity-alert warn"><i class="uil uil-exclamation-triangle" style="font-size:16px;"></i><span>${this.escapeHtml(val.msg)}</span></div>`;
+                    } else {
+                        alertBox.innerHTML = `<div class="pax-validity-alert ok"><i class="uil uil-check-circle" style="font-size:16px;"></i><span>${this.escapeHtml(val.msg)}</span></div>`;
+                    }
+                }
+            },
+            refreshAllPassportWarnings() {
+                document.querySelectorAll('#paxEditorRows .pax-item-card').forEach(card => this.updatePaxAccSummary(card));
+            },
+            handleBioPageUpload(input, rowId) {
+                const file = input?.files?.[0];
+                if (!file) return;
+                const err = this.validateUploadFile(file);
+                if (err) { this.showToast('File Blocked', err, 'error'); input.value = ''; return; }
+                const reader = new FileReader();
+                reader.onload = evt => {
+                    const data = evt.target.result;
+                    if (this.safeDataUrl(data) === '#') {
+                        this.showToast('File Blocked', `${file.name} failed security check.`, 'error');
+                        return;
+                    }
+                    this._paxBioImages[rowId] = { name: file.name, size: file.size, type: file.type, data };
+                    const preview = document.getElementById(`paxBioPreview_${rowId}`);
+                    if (preview) {
+                        const isImg = /^data:image\//i.test(data);
+                        preview.innerHTML = isImg
+                            ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><img src="${data}" alt="Passport Bio" style="height:48px;border-radius:6px;border:1px solid #CBD5E1;"><span style="font-size:11px;font-weight:600;">${this.escapeHtml(file.name)}</span><button type="button" class="btn btn-outline btn-sm" style="color:#E11D48;padding:2px 7px;" onclick="Utils.clearBioPageUpload(${rowId})">Remove</button></div>`
+                            : `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><span class="badge">📎 ${this.escapeHtml(file.name)}</span><button type="button" class="btn btn-outline btn-sm" style="color:#E11D48;padding:2px 7px;" onclick="Utils.clearBioPageUpload(${rowId})">Remove</button></div>`;
+                    }
+                };
+                reader.readAsDataURL(file);
+            },
+            clearBioPageUpload(rowId) {
+                delete this._paxBioImages[rowId];
+                const preview = document.getElementById(`paxBioPreview_${rowId}`);
+                if (preview) preview.innerHTML = '';
+            },
+            paxExtrasHtml(rowId, p = {}) {
+                const normP = TravelRecordUtil.normalizePaxExtras(p);
+                const tp = normP.travelPrefs;
+                const pp = normP.passport;
+                const depDate = this._getFormDepartureDate();
+                const val = TravelRecordUtil.checkPassportValidity(pp.dateOfExpiry, depDate);
+                if (pp.bioImage && pp.bioImage.data) this._paxBioImages[rowId] = pp.bioImage;
+
+                const hasPrefsData = tp.mealCode !== 'Standard / None' || tp.seatPref !== 'No Preference' || tp.ffNumber || tp.ssrCodes.length || tp.ssrNote || tp.mealNote;
+                const hasPpData = Boolean(pp.number || pp.surname || pp.givenNames || pp.dateOfExpiry || pp.dob);
+                const isCustomCountry = pp.issuingCountry && !TravelRecordUtil.COUNTRY_CODES.includes(pp.issuingCountry);
+                const selectedCountry = isCustomCountry ? 'OTHER' : (pp.issuingCountry || '');
+
+                const bioPreview = (pp.bioImage && this.safeDataUrl(pp.bioImage.data) !== '#')
+                    ? (/^data:image\//i.test(pp.bioImage.data)
+                        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><img src="${this.safeDataUrl(pp.bioImage.data)}" alt="Passport Bio" style="height:48px;border-radius:6px;border:1px solid #CBD5E1;"><span style="font-size:11px;font-weight:600;">${this.escapeHtml(pp.bioImage.name || 'Bio Page')}</span><button type="button" class="btn btn-outline btn-sm" style="color:#E11D48;padding:2px 7px;" onclick="Utils.clearBioPageUpload(${rowId})">Remove</button></div>`
+                        : `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><span class="badge">📎 ${this.escapeHtml(pp.bioImage.name || 'Document')}</span><button type="button" class="btn btn-outline btn-sm" style="color:#E11D48;padding:2px 7px;" onclick="Utils.clearBioPageUpload(${rowId})">Remove</button></div>`)
+                    : '';
+
+                const prefSummary = [
+                    tp.mealCode && tp.mealCode !== 'Standard / None' ? tp.mealCode.split(' - ')[0] : '',
+                    tp.seatPref && tp.seatPref !== 'No Preference' ? tp.seatPref : '',
+                    tp.ssrCodes.length ? tp.ssrCodes.join('+') : ''
+                ].filter(Boolean).join(' · ') || 'Optional';
+
+                return `
+                <div class="pax-sub-acc${hasPrefsData ? ' is-open' : ''}">
+                    <div class="pax-sub-header" onclick="Utils.togglePaxSub(this)">
+                        <span><i class="uil uil-utensils" style="color:#4338CA;"></i> Travel Preferences &amp; Special Requests (SSR)</span>
+                        <span style="display:flex;align-items:center;gap:8px;">
+                            <span class="pax-pref-summary" style="font-size:11px;color:#475569;font-weight:700;">${this.escapeHtml(prefSummary)}</span>
+                            <span class="pax-sub-chev">${hasPrefsData ? '▲' : '▼'}</span>
+                        </span>
+                    </div>
+                    <div class="pax-sub-body">
+                        <div class="grid grid-cols-2 gap-4" style="margin-bottom:10px;">
+                            <div class="pax-meal-wrap">
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Meal Preference</label>
+                                <select class="form-select pax-meal-sel" onchange="Utils.syncMealCustom(this)">
+                                    ${TravelRecordUtil.MEAL_CODES.map(m => `<option value="${this.escapeHtml(m)}" ${tp.mealCode === m ? 'selected' : ''}>${this.escapeHtml(m)}</option>`).join('')}
+                                </select>
+                                <input type="text" class="form-input pax-meal-note" style="margin-top:6px;" placeholder="${tp.mealCode === 'Custom' ? 'Enter custom meal requirement *' : 'Optional meal note'}" value="${this.escapeHtml(tp.mealNote || '')}">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Frequent Flyer (Optional)</label>
+                                <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:6px;">
+                                    <input type="text" class="form-input pax-ff-airline" placeholder="Airline / Code (e.g. BA)" value="${this.escapeHtml(tp.ffAirline || '')}">
+                                    <input type="text" class="form-input pax-ff-number font-mono" placeholder="Loyalty / FF #" value="${this.escapeHtml(tp.ffNumber || '')}">
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin-bottom:10px;">
+                            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Seat Preference</label>
+                            <input type="hidden" class="pax-seat-val" value="${this.escapeHtml(tp.seatPref || 'No Preference')}">
+                            <div class="pax-seat-group">
+                                ${TravelRecordUtil.SEAT_PREFS.map(sp => `<button type="button" class="pax-seat-pill ${(tp.seatPref || 'No Preference') === sp ? 'active' : ''}" onclick="Utils.selectSeatPill(this, '${this.escapeHtml(sp)}')">${this.escapeHtml(sp)}</button>`).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Special Service Requests (SSR) / Assistance</label>
+                            <div class="pax-ssr-grid" style="margin-bottom:6px;">
+                                ${TravelRecordUtil.SSR_CODES.map(s => `
+                                    <label class="pax-ssr-chip">
+                                        <input type="checkbox" class="pax-ssr-cb" value="${s.code}" ${tp.ssrCodes.includes(s.code) ? 'checked' : ''} onchange="Utils.updatePaxAccSummary(this.closest('.pax-item-card'))">
+                                        <span>${this.escapeHtml(s.label)}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            <input type="text" class="form-input pax-ssr-note" placeholder="Additional special assistance instructions (e.g. Wheelchair up to aircraft door)" value="${this.escapeHtml(tp.ssrNote || '')}">
+                        </div>
+                    </div>
+                </div>
+                <div class="pax-sub-acc${(hasPpData || val.isWarning) ? ' is-open' : ''}">
+                    <div class="pax-sub-header" onclick="Utils.togglePaxSub(this)">
+                        <span><i class="uil uil-passport" style="color:#0284C7;"></i> Passport &amp; APIS Details</span>
+                        <span style="display:flex;align-items:center;gap:8px;">
+                            <span class="pax-pp-summary" style="font-size:11px;color:#475569;font-weight:700;">
+                                ${this.escapeHtml(pp.number || 'Not entered')}
+                                ${pp.dateOfExpiry ? `<span class="badge ${val.badgeClass}" style="font-size:10px;padding:1px 6px;">${this.escapeHtml(val.label)}</span>` : ''}
+                            </span>
+                            <span class="pax-sub-chev">${(hasPpData || val.isWarning) ? '▲' : '▼'}</span>
+                        </span>
+                    </div>
+                    <div class="pax-sub-body">
+                        <div class="grid grid-cols-3 gap-4" style="margin-bottom:8px;">
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Passport Number</label>
+                                <input type="text" class="form-input font-mono pax-pp-number" style="text-transform:uppercase;" placeholder="e.g. 161183316" value="${this.escapeHtml(pp.number || '')}" oninput="this.value=this.value.toUpperCase(); Utils.updatePaxAccSummary(this.closest('.pax-item-card'))">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Passport Type</label>
+                                <select class="form-select pax-pp-type">
+                                    ${TravelRecordUtil.PASSPORT_TYPES.map(pt => `<option value="${pt.code}" ${(pp.type || 'PP') === pt.code ? 'selected' : ''}>${this.escapeHtml(pt.label)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="pax-pp-country-wrap">
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Issuing Country Code (ISO)</label>
+                                <select class="form-select pax-pp-country-sel" onchange="Utils.syncCountryCustom(this)">
+                                    <option value="">-- ISO Code --</option>
+                                    ${TravelRecordUtil.COUNTRY_CODES.map(c => `<option value="${c}" ${selectedCountry === c ? 'selected' : ''}>${c}</option>`).join('')}
+                                </select>
+                                <input type="text" class="form-input pax-pp-country-custom ${isCustomCountry ? '' : 'hidden'}" style="margin-top:4px;text-transform:uppercase;" maxlength="3" placeholder="3-letter ISO (e.g. NZL)" value="${isCustomCountry ? this.escapeHtml(pp.issuingCountry) : ''}" oninput="this.value=this.value.toUpperCase()">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4" style="margin-bottom:8px;">
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Surname / Last Name (Passport Exact)</label>
+                                <input type="text" class="form-input pax-pp-surname" style="text-transform:uppercase;" placeholder="e.g. PATEL" value="${this.escapeHtml(pp.surname || '')}" oninput="this.value=this.value.toUpperCase()">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Given Names / First &amp; Middle (Exact)</label>
+                                <input type="text" class="form-input pax-pp-given" style="text-transform:uppercase;" placeholder="e.g. RAJNIKANT CHHAGANBHAI" value="${this.escapeHtml(pp.givenNames || '')}" oninput="this.value=this.value.toUpperCase()">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-4" style="margin-bottom:8px;">
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Nationality</label>
+                                <input type="text" class="form-input pax-pp-nationality" style="text-transform:uppercase;" placeholder="e.g. BRITISH CITIZEN" value="${this.escapeHtml(pp.nationality || '')}">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Date of Birth (DOB)</label>
+                                <input type="date" class="form-input pax-pp-dob" value="${pp.dob || ''}">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Sex / Gender</label>
+                                <select class="form-select pax-pp-sex">
+                                    <option value="">-- Select --</option>
+                                    <option value="M" ${pp.sex === 'M' ? 'selected' : ''}>M - Male</option>
+                                    <option value="F" ${pp.sex === 'F' ? 'selected' : ''}>F - Female</option>
+                                    <option value="X" ${pp.sex === 'X' ? 'selected' : ''}>X - Unspecified</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Place of Birth</label>
+                                <input type="text" class="form-input pax-pp-pob" style="text-transform:uppercase;" placeholder="e.g. SOKHADA" value="${this.escapeHtml(pp.placeOfBirth || '')}">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-4" style="margin-bottom:8px;">
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Date of Issue</label>
+                                <input type="date" class="form-input pax-pp-issue" value="${pp.dateOfIssue || ''}">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Date of Expiry (6m+ Rule Checked)</label>
+                                <input type="date" class="form-input pax-pp-expiry" value="${pp.dateOfExpiry || ''}" onchange="Utils.updatePaxAccSummary(this.closest('.pax-item-card'))" oninput="Utils.updatePaxAccSummary(this.closest('.pax-item-card'))">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#475569;">Issuing Authority</label>
+                                <input type="text" class="form-input pax-pp-authority" style="text-transform:uppercase;" placeholder="e.g. HMPO / RPO SURAT" value="${this.escapeHtml(pp.issuingAuthority || '')}">
+                            </div>
+                        </div>
+                        <div class="pax-pp-validity-box">${pp.dateOfExpiry ? (val.isWarning ? `<div class="pax-validity-alert warn"><i class="uil uil-exclamation-triangle" style="font-size:16px;"></i><span>${this.escapeHtml(val.msg)}</span></div>` : `<div class="pax-validity-alert ok"><i class="uil uil-check-circle" style="font-size:16px;"></i><span>${this.escapeHtml(val.msg)}</span></div>`) : ''}</div>
+                        <div style="margin-top:8px;">
+                            <label style="font-size:11px;font-weight:700;color:#475569;">Passport Bio-Page Image (Optional — max 500 KB)</label>
+                            <input type="file" class="form-input pax-pp-file" accept=".png,.jpg,.jpeg,.webp,.pdf" onchange="Utils.handleBioPageUpload(this, ${rowId})">
+                            <div id="paxBioPreview_${rowId}">${bioPreview}</div>
+                        </div>
+                    </div>
+                </div>`;
+            },
+            paxRowCardHtml(rid, p = {}, showExtras = false) {
+                const cats = ['ADT', 'YTH', 'CHD', 'INF'].map(c => `<option value="${c}" ${c === (p.category || 'ADT') ? 'selected' : ''}>${c}</option>`).join('');
+                return `
+                <div class="pax-item-card" data-row-id="${rid}">
+                    <div class="pax-editor-row" data-pax-row="${rid}" style="margin-bottom:0;border:none;padding:0;box-shadow:none;">
+                        <div>
+                            <label>Passenger Full Name *</label>
+                            <input type="text" class="form-input pax-name" placeholder="e.g. MR DINESH KUMAR JADVA" value="${this.escapeHtml(p.name || '')}" oninput="Utils.recalcPaxForm()">
+                        </div>
+                        <div>
+                            <label>Pax Type</label>
+                            <select class="form-select pax-cat" onchange="Utils.recalcPaxForm()">${cats}</select>
+                        </div>
+                        <div>
+                            <label>Net Fare</label>
+                            <input type="number" class="form-input pax-net" min="0" step="0.01" value="${Number(p.netFare) || 0}" oninput="Utils.recalcPaxForm()">
+                        </div>
+                        <div>
+                            <label>Quoted Fare</label>
+                            <input type="number" class="form-input pax-quote" min="0" step="0.01" value="${Number(p.quotedFare) || 0}" oninput="Utils.recalcPaxForm()">
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-outline btn-sm" style="height:38px;color:var(--destructive);padding:0 10px;" title="Remove Passenger" onclick="Utils.removePaxRow(this)"><i class="uil uil-trash-alt"></i></button>
+                        </div>
+                    </div>
+                    ${showExtras ? this.paxExtrasHtml(rid, p) : ''}
+                </div>`;
+            },
             addPaxRow(name = '', category = 'ADT', netFare = 0, quotedFare = 0) {
                 const box = document.getElementById('paxEditorRows');
                 if (!box) return;
                 const rowId = ++this._paxRowCounter;
-                const cats = ['ADT', 'YTH', 'CHD', 'INF'].map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${c}</option>`).join('');
-                const html = `
-                <div class="pax-editor-row" data-pax-row="${rowId}">
-                    <div>
-                        <label>Passenger Full Name *</label>
-                        <input type="text" class="form-input pax-name" placeholder="e.g. MR DINESH KUMAR JADVA" value="${this.escapeHtml(name)}" oninput="Utils.recalcPaxForm()">
-                    </div>
-                    <div>
-                        <label>Pax Type</label>
-                        <select class="form-select pax-cat" onchange="Utils.recalcPaxForm()">${cats}</select>
-                    </div>
-                    <div>
-                        <label>Net Fare</label>
-                        <input type="number" class="form-input pax-net" min="0" step="0.01" value="${Number(netFare) || 0}" oninput="Utils.recalcPaxForm()">
-                    </div>
-                    <div>
-                        <label>Quoted Fare</label>
-                        <input type="number" class="form-input pax-quote" min="0" step="0.01" value="${Number(quotedFare) || 0}" oninput="Utils.recalcPaxForm()">
-                    </div>
-                    <div>
-                        <button type="button" class="btn btn-outline btn-sm" style="height:38px;color:var(--destructive);padding:0 10px;" title="Remove Passenger" onclick="Utils.removePaxRow(this)"><i class="uil uil-trash-alt"></i></button>
-                    </div>
-                </div>`;
-                box.insertAdjacentHTML('beforeend', html);
+                box.insertAdjacentHTML('beforeend', this.paxRowCardHtml(rowId, { name, category, netFare, quotedFare }, this._paxExtrasEnabled));
                 this.recalcPaxForm();
             },
             removePaxRow(btn) {
@@ -7633,7 +8062,10 @@
                     this.showToast('Notice', 'At least 1 passenger row is required.', 'warning');
                     return;
                 }
-                btn.closest('.pax-editor-row')?.remove();
+                const itemCard = btn.closest('.pax-item-card');
+                const rid = itemCard?.dataset?.rowId;
+                if (rid) delete this._paxBioImages[rid];
+                (itemCard || btn.closest('.pax-editor-row'))?.remove();
                 this.recalcPaxForm();
             },
             recalcPaxForm() {
@@ -7736,7 +8168,9 @@
                     profitEl.style.background = profit < 0 ? '#fef2f2' : '#ecfdf5';
                 }
             },
-            fareBreakdownHtml(data = {}) {
+            fareBreakdownHtml(data = {}, opts = {}) {
+                this._paxExtrasEnabled = Boolean(opts && opts.showPassengerExtras);
+                this._paxBioImages = {};
                 const norm = TravelRecordUtil.normalize(data);
                 const curCode = norm.currencyCode || (typeof Currency !== 'undefined' ? Currency.getCode() : 'GBP');
                 const curOpts = ['GBP', 'INR', 'USD', 'EUR', 'AED', 'CAD', 'AUD'].includes(curCode)
@@ -7744,29 +8178,7 @@
                     : [curCode, 'GBP', 'INR', 'USD', 'EUR', 'AED'];
                 const rowsHtml = norm.passengersList.map(p => {
                     const rid = ++this._paxRowCounter;
-                    const cats = ['ADT', 'YTH', 'CHD', 'INF'].map(c => `<option value="${c}" ${c === p.category ? 'selected' : ''}>${c}</option>`).join('');
-                    return `
-                    <div class="pax-editor-row" data-pax-row="${rid}">
-                        <div>
-                            <label>Passenger Full Name *</label>
-                            <input type="text" class="form-input pax-name" placeholder="e.g. MR DINESH KUMAR JADVA" value="${this.escapeHtml(p.name)}" oninput="Utils.recalcPaxForm()">
-                        </div>
-                        <div>
-                            <label>Pax Type</label>
-                            <select class="form-select pax-cat" onchange="Utils.recalcPaxForm()">${cats}</select>
-                        </div>
-                        <div>
-                            <label>Net Fare</label>
-                            <input type="number" class="form-input pax-net" min="0" step="0.01" value="${p.netFare}" oninput="Utils.recalcPaxForm()">
-                        </div>
-                        <div>
-                            <label>Quoted Fare</label>
-                            <input type="number" class="form-input pax-quote" min="0" step="0.01" value="${p.quotedFare}" oninput="Utils.recalcPaxForm()">
-                        </div>
-                        <div>
-                            <button type="button" class="btn btn-outline btn-sm" style="height:38px;color:var(--destructive);padding:0 10px;" title="Remove Passenger" onclick="Utils.removePaxRow(this)"><i class="uil uil-trash-alt"></i></button>
-                        </div>
-                    </div>`;
+                    return this.paxRowCardHtml(rid, p, this._paxExtrasEnabled);
                 }).join('');
                 const isLoss = norm.profit < 0;
                 return `
@@ -7774,7 +8186,7 @@
                     <div class="pax-editor-header">
                         <div>
                             <div style="font-weight:800;font-size:13.5px;color:#0f172a;display:flex;align-items:center;gap:6px;">
-                                <i class="uil uil-users-alt" style="color:#1677e8;font-size:17px;"></i> Multi-Passenger Names &amp; Fare Breakdown
+                                <i class="uil uil-users-alt" style="color:#2563EB;font-size:17px;"></i> ${this._paxExtrasEnabled ? 'Multi-Passenger Details, Preferences, Passport &amp; Fares' : 'Multi-Passenger Names &amp; Fare Breakdown'}
                             </div>
                             <div style="font-size:11px;color:#64748b;">Stack multiple passengers under one booking/PNR — totals &amp; profit update live</div>
                         </div>
@@ -7792,7 +8204,7 @@
                         <span class="pax-count-pill">YTH: ${norm.paxCounts.yth}</span>
                         <span class="pax-count-pill">CHD: ${norm.paxCounts.chd}</span>
                         <span class="pax-count-pill">INF: ${norm.paxCounts.inf}</span>
-                        <span class="pax-count-pill" style="background:#1677e8;color:#fff;border-color:#1677e8;">Total Pax: ${norm.paxCounts.total}</span>
+                        <span class="pax-count-pill" style="background:#2563EB;color:#fff;border-color:#2563EB;">Total Pax: ${norm.paxCounts.total}</span>
                     </div>
                     <div id="paxEditorRows">${rowsHtml}</div>
                     <div class="total-grid" style="margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
@@ -7822,13 +8234,46 @@
                 const netSums = { ADT: 0, YTH: 0, CHD: 0, INF: 0 };
                 const quoteSums = { ADT: 0, YTH: 0, CHD: 0, INF: 0 };
                 if (box) {
-                    box.querySelectorAll('.pax-editor-row').forEach(r => {
-                        const name = r.querySelector('.pax-name')?.value?.trim() || '';
-                        const category = (r.querySelector('.pax-cat')?.value || 'ADT').toUpperCase();
-                        const netFare = parseFloat(r.querySelector('.pax-net')?.value) || 0;
-                        const quotedFare = parseFloat(r.querySelector('.pax-quote')?.value) || 0;
-                        if (name || netFare || quotedFare || box.querySelectorAll('.pax-editor-row').length === 1) {
-                            passengersList.push({ name: name || 'Passenger', category, netFare, quotedFare });
+                    const cards = box.querySelectorAll('.pax-item-card');
+                    const nodes = cards.length ? cards : box.querySelectorAll('.pax-editor-row');
+                    nodes.forEach(node => {
+                        const row = node.classList.contains('pax-editor-row') ? node : node.querySelector('.pax-editor-row');
+                        const rid = node.dataset?.rowId || row?.dataset?.paxRow;
+                        const name = row?.querySelector('.pax-name')?.value?.trim() || '';
+                        const category = (row?.querySelector('.pax-cat')?.value || 'ADT').toUpperCase();
+                        const netFare = parseFloat(row?.querySelector('.pax-net')?.value) || 0;
+                        const quotedFare = parseFloat(row?.querySelector('.pax-quote')?.value) || 0;
+                        if (name || netFare || quotedFare || nodes.length === 1) {
+                            const paxObj = { name: name || 'Passenger', category, netFare, quotedFare };
+                            if (node.querySelector('.pax-meal-sel') || node.querySelector('.pax-pp-number')) {
+                                const cSel = node.querySelector('.pax-pp-country-sel')?.value || '';
+                                const cCust = node.querySelector('.pax-pp-country-custom')?.value?.trim().toUpperCase() || '';
+                                paxObj.travelPrefs = {
+                                    mealCode: node.querySelector('.pax-meal-sel')?.value || 'Standard / None',
+                                    mealNote: node.querySelector('.pax-meal-note')?.value?.trim() || '',
+                                    ffAirline: node.querySelector('.pax-ff-airline')?.value?.trim() || '',
+                                    ffNumber: node.querySelector('.pax-ff-number')?.value?.trim() || '',
+                                    seatPref: node.querySelector('.pax-seat-val')?.value || 'No Preference',
+                                    ssrCodes: Array.from(node.querySelectorAll('.pax-ssr-cb:checked')).map(cb => cb.value),
+                                    ssrNote: node.querySelector('.pax-ssr-note')?.value?.trim() || ''
+                                };
+                                paxObj.passport = {
+                                    number: (node.querySelector('.pax-pp-number')?.value || '').trim().toUpperCase(),
+                                    type: node.querySelector('.pax-pp-type')?.value || 'PP',
+                                    issuingCountry: cSel === 'OTHER' ? cCust : cSel,
+                                    surname: (node.querySelector('.pax-pp-surname')?.value || '').trim().toUpperCase(),
+                                    givenNames: (node.querySelector('.pax-pp-given')?.value || '').trim().toUpperCase(),
+                                    nationality: (node.querySelector('.pax-pp-nationality')?.value || '').trim().toUpperCase(),
+                                    dob: node.querySelector('.pax-pp-dob')?.value || '',
+                                    sex: node.querySelector('.pax-pp-sex')?.value || '',
+                                    placeOfBirth: (node.querySelector('.pax-pp-pob')?.value || '').trim().toUpperCase(),
+                                    dateOfIssue: node.querySelector('.pax-pp-issue')?.value || '',
+                                    dateOfExpiry: node.querySelector('.pax-pp-expiry')?.value || '',
+                                    issuingAuthority: (node.querySelector('.pax-pp-authority')?.value || '').trim().toUpperCase(),
+                                    bioImage: (rid && this._paxBioImages[rid]) ? this._paxBioImages[rid] : null
+                                };
+                            }
+                            passengersList.push(paxObj);
                             counts[category] = (counts[category] || 0) + 1;
                             netSums[category] = (netSums[category] || 0) + netFare;
                             quoteSums[category] = (quoteSums[category] || 0) + quotedFare;
@@ -7869,12 +8314,119 @@
         /* ================= TRAVEL RECORD & 19-COLUMN SPREADSHEET ENGINE ================= */
         const TravelRecordUtil = {
             SUPPLIERS: ['SKYLORD', 'TBO', 'Amadeus', 'Galileo', 'Sabre', 'Direct Airline', 'Hotelbeds', 'Expedia TAAP'],
+            MEAL_CODES: [
+                'Standard / None',
+                'AVML - Asian Vegetarian',
+                'VGML - Vegan',
+                'VJML - Vegetarian Jain',
+                'HNML - Hindu Non-Veg',
+                'MOML - Halal / Muslim',
+                'KSML - Kosher',
+                'CHML - Child Meal',
+                'BBML - Baby Meal',
+                'DBML - Diabetic',
+                'GFML - Gluten-Free',
+                'Custom'
+            ],
+            SEAT_PREFS: ['No Preference', 'Window', 'Aisle', 'Middle', 'Extra Legroom / Exit Row', 'Front Cabin'],
+            SSR_CODES: [
+                { code: 'WCHR', label: 'WCHR - Wheelchair Assistance' },
+                { code: 'MAAS', label: 'MAAS - Meet & Assist' },
+                { code: 'BLND', label: 'BLND - Visual Assistance' },
+                { code: 'DEAF', label: 'DEAF - Hearing Assistance' },
+                { code: 'BSCT', label: 'BSCT - Bassinet / Infant Cot' },
+                { code: 'UMNR', label: 'UMNR - Unaccompanied Minor' }
+            ],
+            PASSPORT_TYPES: [
+                { code: 'PP', label: 'PP - Regular Passport' },
+                { code: 'PD', label: 'PD - Diplomatic' },
+                { code: 'PO', label: 'PO - Official / Service' },
+                { code: 'PT', label: 'PT - Emergency / Other' }
+            ],
+            COUNTRY_CODES: ['GBR', 'IND', 'USA', 'CAN', 'AUS', 'ARE', 'SGP', 'DEU', 'FRA', 'KEN', 'ZAF', 'OTHER'],
             SHEET_HEADERS: [
                 'SR. NO.', 'BOOKING DATE', 'DEPARTURE DATE', 'RETURN DATES', 'SYSTEM PNR', 'AIRLINE PNR',
                 'NAME', 'TOTAL NO. OF PAX TRAVELING', 'CONTACT NO.', 'E-MAIL ID',
                 'NET FARE', 'TOTAL NET', 'QUOTED FARE', 'TOTAL FARE QUOTED',
                 'PROFIT', 'RECEIVED PAYMENT', 'PAYMENT DATE', 'ISSUED FROM', 'REMARKS'
             ],
+            EXTENDED_BOOKING_HEADERS: [
+                'PASSPORT NO.', 'PASSPORT EXPIRY & STATUS', 'MEAL PREF.', 'SEAT PREF.', 'FREQUENT FLYER', 'SSR / ASSISTANCE'
+            ],
+            normalizePaxExtras(p = {}) {
+                const tp = (p && p.travelPrefs) || {};
+                const pp = (p && p.passport) || {};
+                return {
+                    name: String(p?.name || '').trim() || 'Passenger',
+                    category: this.normalizeCat(p?.category),
+                    netFare: Number(p?.netFare) || 0,
+                    quotedFare: Number(p?.quotedFare) || 0,
+                    travelPrefs: {
+                        mealCode: tp.mealCode || 'Standard / None',
+                        mealNote: tp.mealNote || '',
+                        ffAirline: tp.ffAirline || '',
+                        ffNumber: tp.ffNumber || '',
+                        seatPref: tp.seatPref || 'No Preference',
+                        ssrCodes: Array.isArray(tp.ssrCodes) ? [...tp.ssrCodes] : [],
+                        ssrNote: tp.ssrNote || ''
+                    },
+                    passport: {
+                        number: String(pp.number || '').trim().toUpperCase(),
+                        type: pp.type || 'PP',
+                        issuingCountry: String(pp.issuingCountry || '').trim().toUpperCase(),
+                        surname: String(pp.surname || '').trim().toUpperCase(),
+                        givenNames: String(pp.givenNames || '').trim().toUpperCase(),
+                        nationality: String(pp.nationality || '').trim().toUpperCase(),
+                        dob: pp.dob || '',
+                        sex: pp.sex || '',
+                        placeOfBirth: String(pp.placeOfBirth || '').trim().toUpperCase(),
+                        dateOfIssue: pp.dateOfIssue || '',
+                        dateOfExpiry: pp.dateOfExpiry || '',
+                        issuingAuthority: String(pp.issuingAuthority || '').trim().toUpperCase(),
+                        bioImage: pp.bioImage && pp.bioImage.data ? pp.bioImage : null
+                    }
+                };
+            },
+            checkPassportValidity(expiryDateStr, departureDateStr) {
+                if (!expiryDateStr) {
+                    return { status: 'none', label: 'No Expiry Set', badgeClass: 'badge-secondary', isWarning: false, msg: '' };
+                }
+                const exp = Utils.parseDateOnly(String(expiryDateStr).slice(0, 10));
+                if (!exp) {
+                    return { status: 'none', label: 'Invalid Date', badgeClass: 'badge-secondary', isWarning: false, msg: '' };
+                }
+                const dep = Utils.parseDateOnly(String(departureDateStr || '').slice(0, 10));
+                const ref = dep || new Date();
+                ref.setHours(0, 0, 0, 0);
+                if (exp < ref) {
+                    return {
+                        status: 'expired',
+                        label: 'Expired',
+                        badgeClass: 'badge-danger',
+                        isWarning: true,
+                        msg: dep
+                            ? `Passport EXPIRED on ${this.formatSheetDate(expiryDateStr)} (before departure date ${this.formatSheetDate(departureDateStr)})!`
+                            : `Passport EXPIRED on ${this.formatSheetDate(expiryDateStr)}!`
+                    };
+                }
+                const sixMonthsAfter = new Date(ref.getFullYear(), ref.getMonth() + 6, ref.getDate());
+                if (exp < sixMonthsAfter) {
+                    return {
+                        status: 'expiring',
+                        label: 'Expiring Soon (<6m)',
+                        badgeClass: 'badge-danger',
+                        isWarning: true,
+                        msg: `Warning: Passport expires on ${this.formatSheetDate(expiryDateStr)} — less than 6 months after ${dep ? 'departure date' : 'today'}. Verify destination entry rules.`
+                    };
+                }
+                return {
+                    status: 'valid',
+                    label: 'Valid (6m+)',
+                    badgeClass: 'badge-success',
+                    isWarning: false,
+                    msg: `Passport valid (${this.formatSheetDate(expiryDateStr)} — meets 6+ month travel rule).`
+                };
+            },
             supplierFieldHtml(prefix, value = '') {
                 const v = String(value || '').trim();
                 const isPreset = !v || this.SUPPLIERS.includes(v);
@@ -7932,11 +8484,9 @@
 
                 let paxList = [];
                 if (Array.isArray(rec.passengersList) && rec.passengersList.length) {
-                    paxList = rec.passengersList.map((p, idx) => ({
-                        name: String(p?.name || '').trim() || `Passenger ${idx + 1}`,
-                        category: this.normalizeCat(p?.category),
-                        netFare: Number(p?.netFare) || 0,
-                        quotedFare: Number(p?.quotedFare) || 0
+                    paxList = rec.passengersList.map((p, idx) => this.normalizePaxExtras({
+                        ...p,
+                        name: String(p?.name || '').trim() || `Passenger ${idx + 1}`
                     }));
                 } else {
                     const adtN = parseInt(rec.adultCount, 10) || 0;
@@ -7949,7 +8499,7 @@
                         for (let i = 0; i < count; i++) {
                             const idx = paxList.length;
                             const nm = splitNames[idx] || (idx === 0 ? (rec.clientName || 'Passenger 1') : `${cat} Passenger ${idx + 1}`);
-                            paxList.push({ name: nm, category: cat, netFare: Number(net) || 0, quotedFare: Number(quote) || 0 });
+                            paxList.push(this.normalizePaxExtras({ name: nm, category: cat, netFare: Number(net) || 0, quotedFare: Number(quote) || 0 }));
                         }
                     };
                     if (totalSlots > 0) {
@@ -7959,15 +8509,15 @@
                         pushSlots(infN, 'INF', rec.netFareInfant, rec.clientFareInfant);
                     } else if (splitNames.length > 1) {
                         splitNames.forEach((nm, idx) => {
-                            paxList.push({ name: nm, category: 'ADT', netFare: idx === 0 ? rawLegacyNet : 0, quotedFare: idx === 0 ? rawLegacyQuoted : 0 });
+                            paxList.push(this.normalizePaxExtras({ name: nm, category: 'ADT', netFare: idx === 0 ? rawLegacyNet : 0, quotedFare: idx === 0 ? rawLegacyQuoted : 0 }));
                         });
                     } else {
-                        paxList.push({
+                        paxList.push(this.normalizePaxExtras({
                             name: splitNames[0] || rec.clientName || 'Passenger 1',
                             category: 'ADT',
                             netFare: rawLegacyNet,
                             quotedFare: rawLegacyQuoted
-                        });
+                        }));
                     }
                 }
 
@@ -8148,7 +8698,24 @@
                         const extraCls = rowClassFn ? (rowClassFn(raw) || '') : '';
                         const clickAttr = rowClickFn ? `onclick="${rowClickFn(raw)}"` : '';
 
-                        const namesStack = `<div class="pax-stack">${n.passengersList.map((p, pi) => `<div class="pax-sub-item ${pi % 2 ? 'pax-sub-alt' : ''}"><span>${Utils.escapeHtml(p.name)}</span><span class="pax-cat-tag">${Utils.escapeHtml(p.category)}</span></div>`).join('')}</div>`;
+                        const namesStack = `<div class="pax-stack">${n.passengersList.map((p, pi) => {
+                            const tags = [];
+                            if (p.passport?.number) {
+                                const pv = this.checkPassportValidity(p.passport.dateOfExpiry, n.departureDate);
+                                tags.push(`<span class="pax-mini-tag ${pv.isWarning ? 'warn' : 'ok'}" title="${Utils.escapeHtml(pv.label)}">PP: ${Utils.escapeHtml(p.passport.number)}${pv.isWarning ? ' ⚠️' : ''}</span>`);
+                            }
+                            if (p.travelPrefs?.mealCode && p.travelPrefs.mealCode !== 'Standard / None') {
+                                tags.push(`<span class="pax-mini-tag">${Utils.escapeHtml(p.travelPrefs.mealCode.split(' - ')[0])}</span>`);
+                            }
+                            if (p.travelPrefs?.seatPref && p.travelPrefs.seatPref !== 'No Preference') {
+                                tags.push(`<span class="pax-mini-tag">${Utils.escapeHtml(p.travelPrefs.seatPref)}</span>`);
+                            }
+                            if (p.travelPrefs?.ssrCodes?.length) {
+                                tags.push(`<span class="pax-mini-tag warn">${Utils.escapeHtml(p.travelPrefs.ssrCodes.join(','))}</span>`);
+                            }
+                            const tagRow = tags.length ? `<div style="margin-top:2px;">${tags.join('')}</div>` : '';
+                            return `<div class="pax-sub-item ${pi % 2 ? 'pax-sub-alt' : ''}" style="flex-direction:column;align-items:stretch;gap:2px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span>${Utils.escapeHtml(p.name)}</span><span class="pax-cat-tag">${Utils.escapeHtml(p.category)}</span></div>${tagRow}</div>`;
+                        }).join('')}</div>`;
                         const netStack = `<div class="pax-stack">${n.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.netFare, n.currencyCode))}</div>`).join('')}</div>`;
                         const quoteStack = `<div class="pax-stack">${n.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, n.currencyCode))}</div>`).join('')}</div>`;
                         const profitCls = n.profit < 0 ? 'profit-loss' : 'profit-gain';
@@ -8252,7 +8819,17 @@
                                 </div>
                                 <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:8px;margin-bottom:8px;">
                                     <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Passengers (${Utils.escapeHtml(n.paxCounts.summary)})</div>
-                                    ${n.passengersList.map(p => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px dashed #E2E8F0;"><span>${Utils.escapeHtml(p.name)} <span class="pax-cat-tag">${p.category}</span></span><span>Net ${Utils.escapeHtml(Utils.formatCurrency(p.netFare, n.currencyCode))} / Qtd ${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, n.currencyCode))}</span></div>`).join('')}
+                                    ${n.passengersList.map(p => {
+                                        const pp = p.passport || {};
+                                        const tp = p.travelPrefs || {};
+                                        const pv = this.checkPassportValidity(pp.dateOfExpiry, n.departureDate);
+                                        const extras = [];
+                                        if (pp.number) extras.push(`<span class="pax-mini-tag ${pv.isWarning ? 'warn' : 'ok'}">PP: ${Utils.escapeHtml(pp.number)} ${pp.dateOfExpiry ? `(${Utils.escapeHtml(pv.label)})` : ''}</span>`);
+                                        if (tp.mealCode && tp.mealCode !== 'Standard / None') extras.push(`<span class="pax-mini-tag">${Utils.escapeHtml(tp.mealCode.split(' - ')[0])}</span>`);
+                                        if (tp.seatPref && tp.seatPref !== 'No Preference') extras.push(`<span class="pax-mini-tag">${Utils.escapeHtml(tp.seatPref)}</span>`);
+                                        if (tp.ssrCodes?.length) extras.push(`<span class="pax-mini-tag warn">${Utils.escapeHtml(tp.ssrCodes.join(','))}</span>`);
+                                        return `<div style="font-size:12px;padding:4px 0;border-bottom:1px dashed #E2E8F0;"><div style="display:flex;justify-content:space-between;"><span>${Utils.escapeHtml(p.name)} <span class="pax-cat-tag">${p.category}</span></span><span>Net ${Utils.escapeHtml(Utils.formatCurrency(p.netFare, n.currencyCode))} / Qtd ${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, n.currencyCode))}</span></div>${extras.length ? `<div style="margin-top:2px;">${extras.join('')}</div>` : ''}</div>`;
+                                    }).join('')}
                                 </div>
                                 ${n.remarks ? `<div class="${n.isCritical ? 'remarks-critical' : ''}" style="padding:8px;border-radius:10px;background:#FFF;border:1px solid #E2E8F0;font-size:12px;margin-bottom:8px;white-space:pre-wrap;">${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks)}</div>` : ''}
                                 ${extraMobile}
@@ -8592,8 +9169,11 @@
                 if (typeof XLSX === 'undefined' || !XLSX.utils) {
                     return Utils.showToast('Export Error', 'Excel engine not loaded yet.', 'error');
                 }
-                const headers = TravelRecordUtil.SHEET_HEADERS;
-                const colCount = headers.length; // 19
+                const includeExtras = Boolean(options && options.includeTravelAndPassport);
+                const headers = includeExtras
+                    ? [...TravelRecordUtil.SHEET_HEADERS, ...TravelRecordUtil.EXTENDED_BOOKING_HEADERS]
+                    : TravelRecordUtil.SHEET_HEADERS;
+                const colCount = headers.length;
                 const wb = XLSX.utils.book_new();
                 const ws = {};
                 const merges = [];
@@ -8710,6 +9290,20 @@
                                 const remarkColor = n.isCritical ? 'E11D48' : '1E293B';
                                 const remarkFill = n.isCritical ? 'FFF1F2' : rowBg;
 
+                                const pp = pax.passport || {};
+                                const tp = pax.travelPrefs || {};
+                                const pv = TravelRecordUtil.checkPassportValidity(pp.dateOfExpiry, n.departureDate);
+                                const ppExpStr = pp.dateOfExpiry ? `${TravelRecordUtil.formatSheetDate(pp.dateOfExpiry)} (${pv.label})` : '';
+                                const mealStr = (tp.mealCode && tp.mealCode !== 'Standard / None')
+                                    ? `${tp.mealCode}${tp.mealNote ? ' - ' + tp.mealNote : ''}`
+                                    : (tp.mealNote || '');
+                                const seatStr = (tp.seatPref && tp.seatPref !== 'No Preference') ? tp.seatPref : '';
+                                const ffStr = [tp.ffAirline, tp.ffNumber].filter(Boolean).join(' ');
+                                const ssrStr = [
+                                    Array.isArray(tp.ssrCodes) && tp.ssrCodes.length ? tp.ssrCodes.join(', ') : '',
+                                    tp.ssrNote || ''
+                                ].filter(Boolean).join(' — ');
+
                                 const cells = [
                                     { t: 'n', v: isFirst ? globalSr : null },
                                     { t: 's', v: isFirst ? TravelRecordUtil.formatSheetDate(n.bookingDate) : '' },
@@ -8731,6 +9325,16 @@
                                     { t: 's', v: isFirst ? (n.issuedFrom || '') : '', _bold: true, _color: '4338CA' },
                                     { t: 's', v: isFirst ? (n.remarks || '') : '', _left: true, _color: remarkColor, _bg: remarkFill, _bold: n.isCritical }
                                 ];
+                                if (includeExtras) {
+                                    cells.push(
+                                        { t: 's', v: pp.number ? `${pp.type || 'PP'} ${pp.issuingCountry ? pp.issuingCountry + ' ' : ''}${pp.number}`.trim() : '', _bold: Boolean(pp.number) },
+                                        { t: 's', v: ppExpStr, _color: pv.isWarning ? 'E11D48' : (ppExpStr ? '059669' : '1E293B'), _bg: pv.isWarning ? 'FFF1F2' : (ppExpStr ? 'ECFDF5' : undefined), _bold: pv.isWarning },
+                                        { t: 's', v: mealStr, _left: true },
+                                        { t: 's', v: seatStr },
+                                        { t: 's', v: ffStr },
+                                        { t: 's', v: ssrStr, _left: true, _color: ssrStr ? 'D97706' : '1E293B' }
+                                    );
+                                }
 
                                 cells.forEach((cellDef, c) => {
                                     const s = {
@@ -8828,7 +9432,10 @@
                 doc.text(this.sanitizePdfText(`${title.replace(/_/g, ' ')}  |  Generated: ${new Date().toLocaleString('en-GB')}  |  Author: ${Auth.getUser()?.name || 'Staff User'}`), marginX, 15.5);
 
                 let startY = 26;
-                const headers = TravelRecordUtil.SHEET_HEADERS;
+                const includeExtras = Boolean(options && options.includeTravelAndPassport);
+                const headers = includeExtras
+                    ? [...TravelRecordUtil.SHEET_HEADERS, ...TravelRecordUtil.EXTENDED_BOOKING_HEADERS]
+                    : TravelRecordUtil.SHEET_HEADERS;
                 const groups = Array.isArray(monthGroups) ? monthGroups : [];
                 let globalSr = 0;
 
@@ -8876,11 +9483,12 @@
                     const body = items.map(raw => {
                         globalSr++;
                         const n = TravelRecordUtil.normalize(raw);
-                        rowMeta.push({ profitNeg: n.profit < 0, critical: n.isCritical });
+                        const hasPpWarn = n.passengersList.some(p => TravelRecordUtil.checkPassportValidity(p.passport?.dateOfExpiry, n.departureDate).isWarning);
+                        rowMeta.push({ profitNeg: n.profit < 0, critical: n.isCritical, ppWarn: hasPpWarn });
                         const paxNames = n.passengersList.map((p, i) => `${i + 1}. ${p.name} [${p.category}]`).join('\n');
                         const netCol = n.passengersList.map(p => Utils.formatCurrency(p.netFare, n.currencyCode)).join('\n');
                         const quotedCol = n.passengersList.map(p => Utils.formatCurrency(p.quotedFare, n.currencyCode)).join('\n');
-                        return [
+                        const rowArr = [
                             globalSr,
                             TravelRecordUtil.formatSheetDate(n.bookingDate),
                             TravelRecordUtil.formatSheetDate(n.departureDate),
@@ -8900,7 +9508,28 @@
                             n.paymentDate ? TravelRecordUtil.formatSheetDate(n.paymentDate) : '',
                             n.issuedFrom || '',
                             n.remarks || ''
-                        ].map(v => this.sanitizePdfText(v));
+                        ];
+                        if (includeExtras) {
+                            const ppNumCol = n.passengersList.map(p => p.passport?.number ? `${p.passport.type || 'PP'} ${p.passport.issuingCountry || ''} ${p.passport.number}`.trim() : '-').join('\n');
+                            const ppExpCol = n.passengersList.map(p => {
+                                const exp = p.passport?.dateOfExpiry;
+                                if (!exp) return '-';
+                                const pv = TravelRecordUtil.checkPassportValidity(exp, n.departureDate);
+                                return `${TravelRecordUtil.formatSheetDate(exp)} (${pv.label})`;
+                            }).join('\n');
+                            const mealCol = n.passengersList.map(p => {
+                                const tp = p.travelPrefs || {};
+                                return (tp.mealCode && tp.mealCode !== 'Standard / None') ? `${tp.mealCode.split(' - ')[0]}${tp.mealNote ? ' (' + tp.mealNote + ')' : ''}` : (tp.mealNote || '-');
+                            }).join('\n');
+                            const seatCol = n.passengersList.map(p => (p.travelPrefs?.seatPref && p.travelPrefs.seatPref !== 'No Preference') ? p.travelPrefs.seatPref : '-').join('\n');
+                            const ffCol = n.passengersList.map(p => [p.travelPrefs?.ffAirline, p.travelPrefs?.ffNumber].filter(Boolean).join(' ') || '-').join('\n');
+                            const ssrCol = n.passengersList.map(p => [
+                                p.travelPrefs?.ssrCodes?.length ? p.travelPrefs.ssrCodes.join(',') : '',
+                                p.travelPrefs?.ssrNote || ''
+                            ].filter(Boolean).join(' ') || '-').join('\n');
+                            rowArr.push(ppNumCol, ppExpCol, mealCol, seatCol, ffCol, ssrCol);
+                        }
+                        return rowArr.map(v => this.sanitizePdfText(v));
                     });
 
                     const footRow = [
@@ -8912,6 +9541,7 @@
                         this.sanitizePdfText(mTot.totalReceivedText),
                         '', '', ''
                     ];
+                    if (includeExtras) footRow.push('', '', '', '', '', '');
 
                     doc.autoTable({
                         head: [headers],
@@ -8923,8 +9553,8 @@
                         theme: 'grid',
                         rowPageBreak: 'avoid',
                         styles: {
-                            fontSize: 6.4,
-                            cellPadding: 1.9,
+                            fontSize: includeExtras ? 5.6 : 6.4,
+                            cellPadding: includeExtras ? 1.5 : 1.9,
                             overflow: 'linebreak',
                             valign: 'middle',
                             lineColor: [203, 213, 225],
@@ -8936,7 +9566,7 @@
                             fillColor: [238, 242, 255],
                             textColor: [30, 41, 59],
                             fontStyle: 'bold',
-                            fontSize: 6.6,
+                            fontSize: includeExtras ? 5.8 : 6.6,
                             halign: 'center',
                             lineColor: [199, 210, 254]
                         },
@@ -8944,23 +9574,23 @@
                             fillColor: [241, 245, 249],
                             textColor: [30, 41, 59],
                             fontStyle: 'bold',
-                            fontSize: 7,
+                            fontSize: includeExtras ? 6.2 : 7,
                             lineColor: [199, 210, 254]
                         },
                         alternateRowStyles: {
                             fillColor: [248, 250, 252]
                         },
                         columnStyles: {
-                            0: { cellWidth: 10, halign: 'center' },
-                            6: { cellWidth: 38 },
-                            7: { cellWidth: 22 },
+                            0: { cellWidth: 9, halign: 'center' },
+                            6: { cellWidth: includeExtras ? 30 : 38 },
+                            7: { cellWidth: includeExtras ? 18 : 22 },
                             10: { halign: 'right' },
                             11: { halign: 'right', fontStyle: 'bold', textColor: [225, 29, 72] },
                             12: { halign: 'right' },
                             13: { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] },
                             14: { halign: 'right', fontStyle: 'bold' },
                             15: { halign: 'right', textColor: [5, 150, 105] },
-                            18: { cellWidth: 38 }
+                            18: { cellWidth: includeExtras ? 28 : 38 }
                         },
                         didParseCell(hook) {
                             if (hook.section === 'body') {
@@ -8970,6 +9600,11 @@
                                     hook.cell.styles.fillColor = meta.profitNeg ? [255, 241, 242] : [236, 253, 245];
                                 }
                                 if (meta && hook.column.index === 18 && meta.critical) {
+                                    hook.cell.styles.textColor = [225, 29, 72];
+                                    hook.cell.styles.fontStyle = 'bold';
+                                    hook.cell.styles.fillColor = [255, 241, 242];
+                                }
+                                if (meta && includeExtras && hook.column.index === 20 && meta.ppWarn) {
                                     hook.cell.styles.textColor = [225, 29, 72];
                                     hook.cell.styles.fontStyle = 'bold';
                                     hook.cell.styles.fillColor = [255, 241, 242];
@@ -9167,16 +9802,59 @@
                     </div>`;
                 }
                 const n = TravelRecordUtil.normalize(b);
-                const fareSummaryHtml = `<div style="grid-column:1/-1;margin-top:10px;padding:12px;background:rgba(22,119,232,0.06);border:1px solid rgba(22,119,232,0.2);border-radius:12px;">
-                        <strong style="display:block;margin-bottom:6px;font-size:12px;color:var(--primary)">Multi-Passenger &amp; Fare Breakdown (${Utils.escapeHtml(n.paxCounts.summary)})</strong>
-                        <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;">
-                            ${n.passengersList.map(p => `<div style="display:flex;justify-content:space-between;font-size:12px;background:#fff;padding:4px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span><strong>${Utils.escapeHtml(p.name)}</strong> <span class="pax-cat-tag">${p.category}</span></span><span>Net: ${Utils.formatCurrency(p.netFare, n.currencyCode)} | Quoted: ${Utils.formatCurrency(p.quotedFare, n.currencyCode)}</span></div>`).join('')}
+                const paxProfilesHtml = n.passengersList.map((p, idx) => {
+                    const pp = p.passport || {};
+                    const tp = p.travelPrefs || {};
+                    const pv = TravelRecordUtil.checkPassportValidity(pp.dateOfExpiry, n.departureDate);
+                    const hasBioImg = pp.bioImage && Utils.safeDataUrl(pp.bioImage.data) !== '#';
+                    const mealDisplay = (tp.mealCode && tp.mealCode !== 'Standard / None')
+                        ? `${tp.mealCode}${tp.mealNote ? ' (' + tp.mealNote + ')' : ''}`
+                        : (tp.mealNote || 'Standard / None');
+                    const ffDisplay = [tp.ffAirline, tp.ffNumber].filter(Boolean).join(' · ') || '—';
+                    return `
+                    <div class="pax-profile-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid #EEF2FF;margin-bottom:8px;">
+                            <div>
+                                <strong style="color:#0F172A;font-size:13px;">${idx + 1}. ${Utils.escapeHtml(p.name)}</strong>
+                                <span class="pax-cat-tag">${Utils.escapeHtml(p.category)}</span>
+                            </div>
+                            <div style="font-size:12px;">
+                                <span style="color:#E11D48;font-weight:700;">Net: ${Utils.formatCurrency(p.netFare, n.currencyCode)}</span> ·
+                                <span style="color:#2563EB;font-weight:700;">Quoted: ${Utils.formatCurrency(p.quotedFare, n.currencyCode)}</span>
+                            </div>
                         </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px">
-                            <span>Total Net: <strong>${Utils.formatCurrency(n.totalNet, n.currencyCode)}</strong></span>
-                            <span>Total Quoted: <strong>${Utils.formatCurrency(n.totalQuoted, n.currencyCode)}</strong></span>
-                            <span style="color:${n.profit < 0 ? '#dc2626' : '#059669'};font-weight:800;">Profit: ${Utils.formatCurrency(n.profit, n.currencyCode)}</span>
-                            <span>Received: <strong>${Utils.formatCurrency(n.receivedPayment, n.currencyCode)}</strong></span>
+                        <div class="grid grid-cols-2 gap-4" style="gap:10px;">
+                            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 11px;font-size:11.5px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                    <strong style="color:#0284C7;"><i class="uil uil-passport"></i> Passport &amp; APIS</strong>
+                                    ${pp.dateOfExpiry ? `<span class="badge ${pv.badgeClass}" style="font-size:10px;">${Utils.escapeHtml(pv.label)}</span>` : ''}
+                                </div>
+                                <div><strong>Passport #:</strong> <span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(pp.number || '—')}</span> ${pp.type ? `(${Utils.escapeHtml(pp.type)}${pp.issuingCountry ? ' · ' + Utils.escapeHtml(pp.issuingCountry) : ''})` : ''}</div>
+                                <div><strong>Exact Name:</strong> ${Utils.escapeHtml([pp.surname, pp.givenNames].filter(Boolean).join(' / ') || '—')}</div>
+                                <div><strong>Nationality / Sex:</strong> ${Utils.escapeHtml(pp.nationality || '—')}${pp.sex ? ' · ' + Utils.escapeHtml(pp.sex) : ''}</div>
+                                <div><strong>DOB / POB:</strong> ${pp.dob ? TravelRecordUtil.formatSheetDate(pp.dob) : '—'}${pp.placeOfBirth ? ' · ' + Utils.escapeHtml(pp.placeOfBirth) : ''}</div>
+                                <div><strong>Issue / Expiry:</strong> ${pp.dateOfIssue ? TravelRecordUtil.formatSheetDate(pp.dateOfIssue) : '—'} → <strong style="color:${pv.isWarning ? '#E11D48' : '#059669'};">${pp.dateOfExpiry ? TravelRecordUtil.formatSheetDate(pp.dateOfExpiry) : '—'}</strong></div>
+                                ${pp.issuingAuthority ? `<div><strong>Authority:</strong> ${Utils.escapeHtml(pp.issuingAuthority)}</div>` : ''}
+                                ${hasBioImg ? `<div style="margin-top:6px;"><a href="${Utils.safeDataUrl(pp.bioImage.data)}" download="${Utils.escapeHtml(pp.bioImage.name || 'passport-bio')}" class="btn btn-outline btn-sm" style="font-size:10.5px;padding:2px 8px;">🪪 View / Download Bio Page</a></div>` : ''}
+                            </div>
+                            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 11px;font-size:11.5px;">
+                                <div style="margin-bottom:6px;"><strong style="color:#4338CA;"><i class="uil uil-utensils"></i> Travel Preferences &amp; SSR</strong></div>
+                                <div style="margin-bottom:3px;"><strong>Meal:</strong> <span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(mealDisplay)}</span></div>
+                                <div style="margin-bottom:3px;"><strong>Seat:</strong> <span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(tp.seatPref || 'No Preference')}</span></div>
+                                <div style="margin-bottom:3px;"><strong>Frequent Flyer:</strong> <span class="font-mono">${Utils.escapeHtml(ffDisplay)}</span></div>
+                                <div><strong>SSR:</strong> ${tp.ssrCodes?.length ? tp.ssrCodes.map(c => `<span class="badge badge-warning" style="font-size:10px;margin-right:3px;">${Utils.escapeHtml(c)}</span>`).join('') : '<span class="text-muted">None</span>'}${tp.ssrNote ? `<div style="margin-top:3px;color:#334155;">${Utils.escapeHtml(tp.ssrNote)}</div>` : ''}</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+                const fareSummaryHtml = `<div style="grid-column:1/-1;margin-top:10px;padding:12px;background:#F4F7FE;border:1px solid #CBD5E1;border-radius:14px;">
+                        <strong style="display:block;margin-bottom:8px;font-size:12.5px;color:#1E293B">Passenger Profiles, Passports &amp; Fare Breakdown (${Utils.escapeHtml(n.paxCounts.summary)})</strong>
+                        ${paxProfilesHtml}
+                        <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;padding:8px 10px;background:#EEF2FF;border-radius:10px;font-size:12px">
+                            <span style="color:#E11D48;font-weight:700;">Total Net: ${Utils.formatCurrency(n.totalNet, n.currencyCode)}</span>
+                            <span style="color:#2563EB;font-weight:700;">Total Quoted: ${Utils.formatCurrency(n.totalQuoted, n.currencyCode)}</span>
+                            <span style="color:${n.profit < 0 ? '#E11D48' : '#059669'};font-weight:800;">Profit: ${Utils.formatCurrency(n.profit, n.currencyCode)}</span>
+                            <span style="color:#059669;font-weight:700;">Received: ${Utils.formatCurrency(n.receivedPayment, n.currencyCode)}</span>
                         </div>
                     </div>`;
                 const inner = `<div class="info-grid">
@@ -10314,10 +10992,10 @@
                 });
             },
             exportPdf() {
-                ExportUtil.downloadSpreadsheetPdf('Bookings_Spreadsheet', this.exportGroupsList(this.lastList || []), { bannerSuffix: 'FLP' });
+                ExportUtil.downloadSpreadsheetPdf('Bookings_Spreadsheet', this.exportGroupsList(this.lastList || []), { bannerSuffix: 'FLP', includeTravelAndPassport: true });
             },
             exportExcel() {
-                ExportUtil.downloadSpreadsheetExcel('Bookings_Spreadsheet', this.exportGroupsList(this.lastList || []), { bannerSuffix: 'FLP' });
+                ExportUtil.downloadSpreadsheetExcel('Bookings_Spreadsheet', this.exportGroupsList(this.lastList || []), { bannerSuffix: 'FLP', includeTravelAndPassport: true });
             },
             afterRender() {
                 const keys = this.groupByMonth(this.lastList || []).map(([k]) => k);
@@ -10352,7 +11030,7 @@
             </div>
             <div class="grid grid-cols-3 gap-4">
                 <div class="form-group"><label class="form-label">Booking Date *</label><input type="date" id="ebBookingDate" class="form-input" value="${n.bookingDate}" required></div>
-                <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="ebDate" class="form-input" value="${n.departureDate}" required></div>
+                <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="ebDate" class="form-input" value="${n.departureDate}" required oninput="Utils.refreshAllPassportWarnings()" onchange="Utils.refreshAllPassportWarnings()"></div>
                 <div class="form-group"><label class="form-label">Return Dates (Optional)</label><input type="date" id="ebReturnDate" class="form-input" value="${n.returnDate}"></div>
             </div>
             <div class="grid grid-cols-2 gap-4">
@@ -10369,7 +11047,7 @@
                 ${TravelRecordUtil.supplierFieldHtml('eb', n.issuedFrom)}
                 <div class="form-group"><label class="form-label">Payment Date</label><input type="date" id="ebPayDate" class="form-input" value="${n.paymentDate}"></div>
             </div>
-            ${Utils.fareBreakdownHtml(b)}
+            ${Utils.fareBreakdownHtml(b, { showPassengerExtras: true })}
             <div class="grid grid-cols-2 gap-4">
                 <div class="form-group"><label class="form-label">Payment Status *</label>
                     <select id="ebPayStatus" class="form-select" onchange="MyBookings.syncPayForm('ebPayStatus', 'ebPartialBlock', 'ebPartialRows', 'ebPaidBlock')">
@@ -10509,7 +11187,7 @@
                     </div>
                     <div class="grid grid-cols-3 gap-4">
                         <div class="form-group"><label class="form-label">Booking Date *</label><input type="date" id="dbIssuedDate" class="form-input" value="${bookingDateVal}" required></div>
-                        <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="dbTravelDate" class="form-input" value="${travelDateVal}" required></div>
+                        <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="dbTravelDate" class="form-input" value="${travelDateVal}" required oninput="Utils.refreshAllPassportWarnings()" onchange="Utils.refreshAllPassportWarnings()"></div>
                         <div class="form-group"><label class="form-label">Return Dates (Optional)</label><input type="date" id="dbReturnDate" class="form-input" value="${returnDateVal}"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
@@ -10527,7 +11205,7 @@
                         ${TravelRecordUtil.supplierFieldHtml('db', nPre.issuedFrom)}
                         <div class="form-group"><label class="form-label">Payment Date</label><input type="date" id="dbPayDate" class="form-input" value="${nPre.paymentDate || today}"></div>
                     </div>
-                    ${Utils.fareBreakdownHtml(prefillData)}
+                    ${Utils.fareBreakdownHtml(prefillData, { showPassengerExtras: true })}
                     <div class="grid grid-cols-2 gap-4">
                         <div class="form-group"><label class="form-label">Payment Status *</label>
                             <select id="dbPayStatus" class="form-select" onchange="MyBookings.syncPayForm('dbPayStatus', 'dbPartialBlock', 'dbPartialRows', 'dbPaidBlock')">
@@ -11595,13 +12273,13 @@
                 const list = this.lastFiltered || this.filtered();
                 const title = this.tab === 'upcoming' ? 'Upcoming_Travel_Spreadsheet' : 'Completed_Travel_Spreadsheet';
                 const groups = this._buildExportGroups(list);
-                ExportUtil.downloadSpreadsheetPdf(title, groups, { bannerSuffix: this.tab === 'upcoming' ? 'UPCOMING' : 'COMPLETED' });
+                ExportUtil.downloadSpreadsheetPdf(title, groups, { bannerSuffix: this.tab === 'upcoming' ? 'UPCOMING' : 'COMPLETED', includeTravelAndPassport: true });
             },
             exportExcel() {
                 const list = this.lastFiltered || this.filtered();
                 const title = this.tab === 'upcoming' ? 'Upcoming_Travel_Spreadsheet' : 'Completed_Travel_Spreadsheet';
                 const groups = this._buildExportGroups(list);
-                ExportUtil.downloadSpreadsheetExcel(title, groups, { bannerSuffix: this.tab === 'upcoming' ? 'UPCOMING' : 'COMPLETED' });
+                ExportUtil.downloadSpreadsheetExcel(title, groups, { bannerSuffix: this.tab === 'upcoming' ? 'UPCOMING' : 'COMPLETED', includeTravelAndPassport: true });
             }
         };
 
