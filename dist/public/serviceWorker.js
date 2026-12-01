@@ -1,5 +1,5 @@
 ﻿// AJ Tours & Travel Service Worker
-const CACHE_NAME = 'aj-tours-portal-v5';
+const CACHE_NAME = 'aj-tours-portal-v6';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

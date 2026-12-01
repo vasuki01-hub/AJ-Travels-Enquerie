@@ -995,15 +995,16 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(2px);
+            background: rgba(15, 23, 42, 0.56);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             display: flex;
             align-items: center;
             justify-content: center;
             z-index: 10000;
             padding: 16px;
             opacity: 0;
-            animation: fadeIn .3s forwards
+            animation: fadeIn .25s forwards
         }
 
         @keyframes fadeIn {
@@ -1013,21 +1014,97 @@
         }
 
         .modal {
-            background: var(--card, #ebf0f7);
+            background: linear-gradient(145deg, #F8FAFF 0%, #EEF2FF 100%);
             color: #0f172a;
-            border-radius: 20px;
-            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            border-radius: 22px;
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
             width: 100%;
-            max-width: 760px;
+            max-width: 780px;
             max-height: 92vh;
             overflow-y: auto;
-            box-shadow: 12px 12px 28px rgba(148, 163, 184, 0.45), -8px -8px 20px rgba(255, 255, 255, 0.85);
-            transform: scale(0.95);
-            animation: modalPop .28s cubic-bezier(0.16, 1, 0.3, 1) forwards
+            box-shadow: 0 24px 56px rgba(15, 23, 42, 0.25), 8px 8px 24px rgba(148, 163, 184, 0.35), -6px -6px 18px rgba(255, 255, 255, 0.9);
+            transform: scale(0.96);
+            animation: modalPop .25s cubic-bezier(0.16, 1, 0.3, 1) forwards
         }
 
         .modal.modal-wide {
-            max-width: 960px;
+            max-width: 1020px;
+            width: 96vw;
+        }
+
+        .modal-close-x {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #334155;
+            font-size: 20px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 2px 2px 6px rgba(148, 163, 184, 0.25), -2px -2px 6px #FFFFFF;
+            transition: all 0.18s ease;
+            flex-shrink: 0;
+        }
+
+        .modal-close-x:hover {
+            background: #FFF1F2;
+            color: #E11D48;
+            border-color: #FECDD3;
+            transform: scale(1.05);
+        }
+
+        .preview-neu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 12px;
+        }
+
+        .preview-neu-tile {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 11px 14px;
+            box-shadow: 3px 3px 10px rgba(148, 163, 184, 0.14), -3px -3px 10px rgba(255, 255, 255, 0.9);
+            font-size: 13px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        .preview-neu-tile strong {
+            display: block;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748B;
+            margin-bottom: 4px;
+        }
+
+        .pro-rata-card {
+            background: linear-gradient(145deg, #FFFFFF 0%, #F4F7FE 100%);
+            border: 1.5px solid #C7D2FE;
+            border-top: 4px solid #059669;
+            border-radius: 20px;
+            padding: 18px 22px;
+            box-shadow: 8px 8px 22px rgba(148, 163, 184, 0.22), -6px -6px 18px rgba(255, 255, 255, 0.95);
+        }
+
+        .pro-rata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .pro-rata-tile {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 12px 14px;
+            box-shadow: 3px 3px 8px rgba(148, 163, 184, 0.12), -3px -3px 8px #FFFFFF;
         }
 
         @keyframes modalPop {
@@ -1831,12 +1908,12 @@
         }
 
         .page-split.preview-open {
-            grid-template-columns: minmax(0, 1fr) minmax(280px, 360px)
+            grid-template-columns: 1fr
         }
 
         @media(max-width:1024px) {
             .page-split.preview-open {
-                grid-template-columns: 1 1fr
+                grid-template-columns: 1fr
             }
         }
 
@@ -3817,7 +3894,7 @@
             cursor: pointer;
         }
 
-        .pax-ssr-chip input:checked + span {
+        .pax-ssr-chip input:checked+span {
             color: #2563EB;
         }
 
@@ -4133,7 +4210,7 @@
         window.AJ_PORTAL_VERSION = '2026-12-01-v5-neumorphic';
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('serviceWorker.js?v=5').then(reg => {
+                navigator.serviceWorker.register('serviceWorker.js?v=6').then(reg => {
                     if (reg && typeof reg.update === 'function') reg.update().catch(() => { });
                 }).catch(() => { });
             });
@@ -8673,6 +8750,45 @@
             toggleMonthCard(section, monthKey) {
                 MonthGroups.toggle(section, monthKey);
             },
+            computeConversionMetrics(inqs = [], bks = []) {
+                const liveInqs = (Array.isArray(inqs) ? inqs : []).filter(i => i && !i.deletedAt && !i.deleted);
+                const liveBks = (Array.isArray(bks) ? bks : []).filter(b => b && !b.deletedAt && !b.deleted);
+                const linkedBookingInqIds = new Set(
+                    liveBks.flatMap(b => [b.convertedFromInquiryId, b.inquiryId].filter(Boolean))
+                );
+                // Match live Enquiries tab visibility: exclude converted shadow rows already represented in Bookings
+                const activeEnquiries = liveInqs.filter(i => {
+                    if (i.status !== 'converted' && !i.isConverted) return true;
+                    return !i.convertedBookingId && !linkedBookingInqIds.has(i.id);
+                });
+                const openEnquiries = activeEnquiries.filter(i => !['Successful', 'converted', 'Booked', 'Unsuccessful', 'Fail', 'Lost'].includes(i.status));
+                const extraWonInqs = activeEnquiries.filter(i => ['Successful', 'Booked'].includes(i.status)).length;
+                const confirmedBookings = liveBks.length;
+                const convertedBookings = liveBks.filter(b => Boolean(b.convertedFromInquiryId || b.inquiryId)).length;
+                const directBookings = Math.max(0, confirmedBookings - convertedBookings);
+                const wonCount = confirmedBookings + extraWonInqs;
+                const totalHandled = activeEnquiries.length + confirmedBookings;
+                const convRate = totalHandled > 0 ? Math.round((wonCount / totalHandled) * 100) : 0;
+                let label;
+                if (totalHandled === 0) {
+                    label = '0 won of 0 total';
+                } else if (activeEnquiries.length === 0 && directBookings === confirmedBookings && confirmedBookings > 0) {
+                    label = `${confirmedBookings} Direct Booking${confirmedBookings === 1 ? '' : 's'}`;
+                } else {
+                    label = `${wonCount} won of ${totalHandled} total`;
+                }
+                return {
+                    activeEnquiries,
+                    openEnquiries,
+                    confirmedBookings,
+                    convertedBookings,
+                    directBookings,
+                    wonCount,
+                    totalHandled,
+                    convRate,
+                    label
+                };
+            },
             renderSpreadsheet({ section, groups, extraHeaders = [], extraCellsFn = null, actionsFn = null, rowClickFn = null, rowClassFn = null, mobileExtraFn = null }) {
                 const allItems = groups.flatMap(([, items]) => items);
                 if (!allItems.length) return '<p class="text-center" style="padding:28px;color:var(--muted-foreground)">No records found in this view.</p>';
@@ -8820,16 +8936,16 @@
                                 <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:8px;margin-bottom:8px;">
                                     <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Passengers (${Utils.escapeHtml(n.paxCounts.summary)})</div>
                                     ${n.passengersList.map(p => {
-                                        const pp = p.passport || {};
-                                        const tp = p.travelPrefs || {};
-                                        const pv = this.checkPassportValidity(pp.dateOfExpiry, n.departureDate);
-                                        const extras = [];
-                                        if (pp.number) extras.push(`<span class="pax-mini-tag ${pv.isWarning ? 'warn' : 'ok'}">PP: ${Utils.escapeHtml(pp.number)} ${pp.dateOfExpiry ? `(${Utils.escapeHtml(pv.label)})` : ''}</span>`);
-                                        if (tp.mealCode && tp.mealCode !== 'Standard / None') extras.push(`<span class="pax-mini-tag">${Utils.escapeHtml(tp.mealCode.split(' - ')[0])}</span>`);
-                                        if (tp.seatPref && tp.seatPref !== 'No Preference') extras.push(`<span class="pax-mini-tag">${Utils.escapeHtml(tp.seatPref)}</span>`);
-                                        if (tp.ssrCodes?.length) extras.push(`<span class="pax-mini-tag warn">${Utils.escapeHtml(tp.ssrCodes.join(','))}</span>`);
-                                        return `<div style="font-size:12px;padding:4px 0;border-bottom:1px dashed #E2E8F0;"><div style="display:flex;justify-content:space-between;"><span>${Utils.escapeHtml(p.name)} <span class="pax-cat-tag">${p.category}</span></span><span>Net ${Utils.escapeHtml(Utils.formatCurrency(p.netFare, n.currencyCode))} / Qtd ${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, n.currencyCode))}</span></div>${extras.length ? `<div style="margin-top:2px;">${extras.join('')}</div>` : ''}</div>`;
-                                    }).join('')}
+                            const pp = p.passport || {};
+                            const tp = p.travelPrefs || {};
+                            const pv = this.checkPassportValidity(pp.dateOfExpiry, n.departureDate);
+                            const extras = [];
+                            if (pp.number) extras.push(`<span class="pax-mini-tag ${pv.isWarning ? 'warn' : 'ok'}">PP: ${Utils.escapeHtml(pp.number)} ${pp.dateOfExpiry ? `(${Utils.escapeHtml(pv.label)})` : ''}</span>`);
+                            if (tp.mealCode && tp.mealCode !== 'Standard / None') extras.push(`<span class="pax-mini-tag">${Utils.escapeHtml(tp.mealCode.split(' - ')[0])}</span>`);
+                            if (tp.seatPref && tp.seatPref !== 'No Preference') extras.push(`<span class="pax-mini-tag">${Utils.escapeHtml(tp.seatPref)}</span>`);
+                            if (tp.ssrCodes?.length) extras.push(`<span class="pax-mini-tag warn">${Utils.escapeHtml(tp.ssrCodes.join(','))}</span>`);
+                            return `<div style="font-size:12px;padding:4px 0;border-bottom:1px dashed #E2E8F0;"><div style="display:flex;justify-content:space-between;"><span>${Utils.escapeHtml(p.name)} <span class="pax-cat-tag">${p.category}</span></span><span>Net ${Utils.escapeHtml(Utils.formatCurrency(p.netFare, n.currencyCode))} / Qtd ${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, n.currencyCode))}</span></div>${extras.length ? `<div style="margin-top:2px;">${extras.join('')}</div>` : ''}</div>`;
+                        }).join('')}
                                 </div>
                                 ${n.remarks ? `<div class="${n.isCritical ? 'remarks-critical' : ''}" style="padding:8px;border-radius:10px;background:#FFF;border:1px solid #E2E8F0;font-size:12px;margin-bottom:8px;white-space:pre-wrap;">${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks)}</div>` : ''}
                                 ${extraMobile}
@@ -9776,6 +9892,7 @@
                 document.querySelectorAll('#inlinePreview').forEach(el => el.remove());
                 document.querySelectorAll('.page-split').forEach(el => el.classList.remove('preview-open'));
                 document.querySelectorAll('.tr-selected').forEach(el => el.classList.remove('tr-selected'));
+                if (typeof Modal !== 'undefined') Modal.close();
             },
             mount(containerId, html) {
                 const wrap = document.getElementById(containerId);
@@ -9785,24 +9902,22 @@
                 if (old) old.remove();
                 wrap.insertAdjacentHTML('beforeend', html);
             },
-            booking(b) {
-                const inq = Storage.getInquiries().find(i => i.id === b.inquiryId);
-                let docsHtml = '';
-                if (Array.isArray(b.documents) && b.documents.length) {
-                    docsHtml = `<div style="grid-column:1/-1;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-                        <strong>Attached Documents:</strong>
-                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-                            ${b.documents.map(d => {
-                        const safeHref = Utils.safeDataUrl(d.data);
-                        return safeHref === '#'
-                            ? `<span class="badge" style="font-size:11px;padding:3px 8px;opacity:0.7">📎 ${Utils.escapeHtml(d.name)} (Blocked unsafe file)</span>`
-                            : `<a href="${safeHref}" download="${Utils.escapeHtml(d.name)}" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 8px" title="Download">📎 ${Utils.escapeHtml(d.name)}</a>`;
-                    }).join('')}
-                        </div>
-                    </div>`;
-                }
-                const n = TravelRecordUtil.normalize(b);
-                const paxProfilesHtml = n.passengersList.map((p, idx) => {
+            _renderDocsHtml(documents) {
+                if (!Array.isArray(documents) || !documents.length) return '';
+                return `<div style="margin-top:14px;padding:12px 14px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;">
+                    <strong style="display:block;font-size:12px;color:#334155;margin-bottom:8px;"><i class="uil uil-paperclip"></i> Attached Documents</strong>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        ${documents.map(d => {
+                            const safeHref = Utils.safeDataUrl(d.data);
+                            return safeHref === '#'
+                                ? `<span class="badge" style="font-size:11px;padding:3px 8px;opacity:0.7">📎 ${Utils.escapeHtml(d.name)} (Blocked unsafe file)</span>`
+                                : `<a href="${safeHref}" download="${Utils.escapeHtml(d.name)}" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 10px" title="Download">📎 ${Utils.escapeHtml(d.name)}</a>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            },
+            _renderPaxProfilesHtml(n) {
+                const paxCards = n.passengersList.map((p, idx) => {
                     const pp = p.passport || {};
                     const tp = p.travelPrefs || {};
                     const pv = TravelRecordUtil.checkPassportValidity(pp.dateOfExpiry, n.departureDate);
@@ -9815,7 +9930,7 @@
                     <div class="pax-profile-card">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid #EEF2FF;margin-bottom:8px;">
                             <div>
-                                <strong style="color:#0F172A;font-size:13px;">${idx + 1}. ${Utils.escapeHtml(p.name)}</strong>
+                                <strong style="color:#0F172A;font-size:13.5px;">${idx + 1}. ${Utils.escapeHtml(p.name)}</strong>
                                 <span class="pax-cat-tag">${Utils.escapeHtml(p.category)}</span>
                             </div>
                             <div style="font-size:12px;">
@@ -9824,7 +9939,7 @@
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-4" style="gap:10px;">
-                            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 11px;font-size:11.5px;">
+                            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;font-size:11.5px;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                                     <strong style="color:#0284C7;"><i class="uil uil-passport"></i> Passport &amp; APIS</strong>
                                     ${pp.dateOfExpiry ? `<span class="badge ${pv.badgeClass}" style="font-size:10px;">${Utils.escapeHtml(pv.label)}</span>` : ''}
@@ -9837,7 +9952,7 @@
                                 ${pp.issuingAuthority ? `<div><strong>Authority:</strong> ${Utils.escapeHtml(pp.issuingAuthority)}</div>` : ''}
                                 ${hasBioImg ? `<div style="margin-top:6px;"><a href="${Utils.safeDataUrl(pp.bioImage.data)}" download="${Utils.escapeHtml(pp.bioImage.name || 'passport-bio')}" class="btn btn-outline btn-sm" style="font-size:10.5px;padding:2px 8px;">🪪 View / Download Bio Page</a></div>` : ''}
                             </div>
-                            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 11px;font-size:11.5px;">
+                            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;font-size:11.5px;">
                                 <div style="margin-bottom:6px;"><strong style="color:#4338CA;"><i class="uil uil-utensils"></i> Travel Preferences &amp; SSR</strong></div>
                                 <div style="margin-bottom:3px;"><strong>Meal:</strong> <span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(mealDisplay)}</span></div>
                                 <div style="margin-bottom:3px;"><strong>Seat:</strong> <span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(tp.seatPref || 'No Preference')}</span></div>
@@ -9847,88 +9962,129 @@
                         </div>
                     </div>`;
                 }).join('');
-                const fareSummaryHtml = `<div style="grid-column:1/-1;margin-top:10px;padding:12px;background:#F4F7FE;border:1px solid #CBD5E1;border-radius:14px;">
-                        <strong style="display:block;margin-bottom:8px;font-size:12.5px;color:#1E293B">Passenger Profiles, Passports &amp; Fare Breakdown (${Utils.escapeHtml(n.paxCounts.summary)})</strong>
-                        ${paxProfilesHtml}
-                        <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;padding:8px 10px;background:#EEF2FF;border-radius:10px;font-size:12px">
-                            <span style="color:#E11D48;font-weight:700;">Total Net: ${Utils.formatCurrency(n.totalNet, n.currencyCode)}</span>
-                            <span style="color:#2563EB;font-weight:700;">Total Quoted: ${Utils.formatCurrency(n.totalQuoted, n.currencyCode)}</span>
-                            <span style="color:${n.profit < 0 ? '#E11D48' : '#059669'};font-weight:800;">Profit: ${Utils.formatCurrency(n.profit, n.currencyCode)}</span>
-                            <span style="color:#059669;font-weight:700;">Received: ${Utils.formatCurrency(n.receivedPayment, n.currencyCode)}</span>
-                        </div>
-                    </div>`;
-                const inner = `<div class="info-grid">
-            <div><strong>Invoice</strong><br>${Utils.escapeHtml(b.invoiceNumber || '—')}</div>
-            <div><strong>Client / Main Pax</strong><br>${Utils.escapeHtml(b.clientName || n.passengersList[0]?.name || '—')}</div>
-            <div><strong>Contact No.</strong><br>${Utils.escapeHtml(n.contactNumber || '—')}</div>
-            <div><strong>E-Mail ID</strong><br>${Utils.escapeHtml(n.email || '—')}</div>
-            <div><strong>From ➔ Destination</strong><br>${Utils.escapeHtml(b.fromLocation || inq?.fromLocation || '—')} ➔ ${Utils.escapeHtml(b.destination || '—')}</div>
-            <div><strong>Booking Date</strong><br>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
-            <div><strong>Departure Date</strong><br>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
-            <div><strong>Return Dates</strong><br>${n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'}</div>
-            <div><strong>System PNR</strong><br><span class="font-mono">${Utils.escapeHtml(n.systemPNR || '—')}</span></div>
-            <div><strong>Airline PNR</strong><br><span class="font-mono">${Utils.escapeHtml(n.airlinePNR || '—')}</span></div>
-            <div><strong>Issued From (Supplier)</strong><br><strong>${Utils.escapeHtml(n.issuedFrom || '—')}</strong></div>
-            <div><strong>Payment Date</strong><br>${n.paymentDate ? TravelRecordUtil.formatSheetDate(n.paymentDate) : '—'}</div>
-            <div><strong>Payment</strong><br><span class="badge ${Utils.getStatusBadgeClass(b.paymentStatus)}">${Utils.escapeHtml(b.paymentStatus || '—')}</span> (${Utils.escapeHtml(Utils.formatPaymentDisplay(b))})</div>
-            <div><strong>Staff Member</strong><br>${Utils.escapeHtml(b.createdByName || b.employeeName || 'Staff')}</div>
-            <div style="grid-column:1/-1;${n.isCritical ? 'color:#dc2626;background:#fef2f2;padding:8px;border-radius:8px;font-weight:700;' : ''}"><strong>Remarks / Notes</strong><br>${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}</div>
-            ${fareSummaryHtml}
-            ${docsHtml}
-        </div>`;
-                return this.panelHtml('Booking preview', inner);
+
+                return `<div style="margin-top:14px;padding:14px;background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:16px;box-shadow:3px 3px 10px rgba(148,163,184,0.14);">
+                    <strong style="display:block;margin-bottom:10px;font-size:13px;color:#1E293B">Passenger Profiles, Passports &amp; Fare Breakdown (${Utils.escapeHtml(n.paxCounts.summary)})</strong>
+                    ${paxCards}
+                    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;padding:10px 12px;background:#EEF2FF;border-radius:12px;font-size:12.5px">
+                        <span style="color:#E11D48;font-weight:700;">Total Net: ${Utils.formatCurrency(n.totalNet, n.currencyCode)}</span>
+                        <span style="color:#2563EB;font-weight:700;">Total Quoted: ${Utils.formatCurrency(n.totalQuoted, n.currencyCode)}</span>
+                        <span style="color:${n.profit < 0 ? '#E11D48' : '#059669'};font-weight:800;">Profit: ${Utils.formatCurrency(n.profit, n.currencyCode)}</span>
+                        <span style="color:#059669;font-weight:700;">Received: ${Utils.formatCurrency(n.receivedPayment, n.currencyCode)}</span>
+                    </div>
+                </div>`;
+            },
+            bookingInnerHtml(b) {
+                const inq = Storage.getInquiries().find(i => i.id === b.inquiryId);
+                const n = TravelRecordUtil.normalize(b);
+                return `
+                    <div class="preview-neu-grid">
+                        <div class="preview-neu-tile"><strong>Invoice</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(b.invoiceNumber || '—')}</span></div>
+                        <div class="preview-neu-tile"><strong>Client / Main Pax</strong>${Utils.escapeHtml(b.clientName || n.passengersList[0]?.name || '—')}</div>
+                        <div class="preview-neu-tile"><strong>Contact No.</strong><span class="font-mono">${Utils.escapeHtml(n.contactNumber || '—')}</span></div>
+                        <div class="preview-neu-tile"><strong>E-Mail ID</strong>${Utils.escapeHtml(n.email || '—')}</div>
+                        <div class="preview-neu-tile"><strong>From ➔ Destination</strong>${Utils.escapeHtml(b.fromLocation || inq?.fromLocation || '—')} ➔ ${Utils.escapeHtml(b.destination || '—')}</div>
+                        <div class="preview-neu-tile"><strong>Booking Date</strong>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
+                        <div class="preview-neu-tile"><strong>Departure Date</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
+                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'}</div>
+                        <div class="preview-neu-tile"><strong>System PNR</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(n.systemPNR || '—')}</span></div>
+                        <div class="preview-neu-tile"><strong>Airline PNR</strong><span class="font-mono" style="font-weight:700;color:#0284C7;">${Utils.escapeHtml(n.airlinePNR || '—')}</span></div>
+                        <div class="preview-neu-tile"><strong>Issued From (Supplier)</strong><strong style="display:inline;color:#4338CA;font-size:13px;text-transform:none;">${Utils.escapeHtml(n.issuedFrom || '—')}</strong></div>
+                        <div class="preview-neu-tile"><strong>Payment Date</strong>${n.paymentDate ? TravelRecordUtil.formatSheetDate(n.paymentDate) : '—'}</div>
+                        <div class="preview-neu-tile"><strong>Payment</strong><span class="badge ${Utils.getStatusBadgeClass(b.paymentStatus)}">${Utils.escapeHtml(b.paymentStatus || '—')}</span> (${Utils.escapeHtml(Utils.formatPaymentDisplay(b))})</div>
+                        <div class="preview-neu-tile"><strong>Staff Member</strong>${Utils.escapeHtml(b.createdByName || b.employeeName || 'Staff')}</div>
+                    </div>
+                    <div class="preview-neu-tile" style="margin-top:12px;${n.isCritical ? 'color:#dc2626;background:#FFF1F2;border-color:#FECDD3;font-weight:700;' : ''}">
+                        <strong>Remarks / Notes</strong>
+                        ${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}
+                    </div>
+                    ${this._renderPaxProfilesHtml(n)}
+                    ${this._renderDocsHtml(b.documents)}`;
+            },
+            inquiryInnerHtml(i) {
+                const bk = Storage.getBookings().find(b => b.inquiryId === i.id || b.convertedFromInquiryId === i.id);
+                const extra = bk ? `<div class="preview-neu-tile" style="margin-top:12px;background:#ECFDF5;border-color:#A7F3D0;"><strong>Linked Booking</strong><span class="font-mono" style="color:#059669;font-weight:700;">${Utils.escapeHtml(bk.invoiceNumber || bk.id)}</span></div>` : '';
+                const n = TravelRecordUtil.normalize(i);
+                return `
+                    <div class="preview-neu-grid">
+                        <div class="preview-neu-tile"><strong>Enquiry ID</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(i.id)}</span></div>
+                        <div class="preview-neu-tile"><strong>Status</strong><span class="badge ${Utils.getStatusBadgeClass(i.status)}">${Utils.escapeHtml(i.status)}</span></div>
+                        <div class="preview-neu-tile"><strong>Client</strong>${Utils.escapeHtml(i.clientName || n.passengersList[0]?.name || '—')}</div>
+                        <div class="preview-neu-tile"><strong>Contact No.</strong><span class="font-mono">${Utils.escapeHtml(n.contactNumber || '—')}</span></div>
+                        <div class="preview-neu-tile"><strong>Email</strong>${Utils.escapeHtml(n.email || '—')}</div>
+                        <div class="preview-neu-tile"><strong>Type</strong>${Utils.escapeHtml(i.inquiryFor || '—')}</div>
+                        <div class="preview-neu-tile"><strong>From ➔ Destination</strong>${Utils.escapeHtml(i.fromLocation || '—')} ➔ ${Utils.escapeHtml(i.destination || '—')}</div>
+                        <div class="preview-neu-tile"><strong>Booking / Enquiry Date</strong>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
+                        <div class="preview-neu-tile"><strong>Departure Date</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
+                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'}</div>
+                        <div class="preview-neu-tile"><strong>System PNR</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(n.systemPNR || '—')}</span></div>
+                        <div class="preview-neu-tile"><strong>Airline PNR</strong><span class="font-mono" style="font-weight:700;color:#0284C7;">${Utils.escapeHtml(n.airlinePNR || '—')}</span></div>
+                        <div class="preview-neu-tile"><strong>Issued From</strong><strong style="display:inline;color:#4338CA;font-size:13px;text-transform:none;">${Utils.escapeHtml(n.issuedFrom || '—')}</strong></div>
+                        <div class="preview-neu-tile"><strong>Follow-up</strong>${i.followUpDate ? `<span class="badge ${i.followUpDate < new Date().toISOString().slice(0, 10) ? 'badge-danger' : 'badge-warning'}">${i.followUpDate}</span>` : '—'}</div>
+                        <div class="preview-neu-tile"><strong>Staff Owner</strong>${Utils.escapeHtml(i.employeeName || 'Assigned Staff')}</div>
+                    </div>
+                    <div class="preview-neu-tile" style="margin-top:12px;${n.isCritical ? 'color:#dc2626;background:#FFF1F2;border-color:#FECDD3;font-weight:700;' : ''}">
+                        <strong>Remarks / Description</strong>
+                        ${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}
+                    </div>
+                    ${this._renderPaxProfilesHtml(n)}
+                    ${this._renderDocsHtml(i.documents)}
+                    ${extra}`;
+            },
+            booking(b) {
+                return this.panelHtml('Booking preview', this.bookingInnerHtml(b));
             },
             inquiry(i) {
-                const bk = Storage.getBookings().find(b => b.inquiryId === i.id);
-                let extra = bk ? `<p class="mt-4" style="font-size:13px;color:var(--muted-foreground)">Linked booking: ${Utils.escapeHtml(bk.invoiceNumber)}</p>` : '';
-                let docsHtml = '';
-                if (Array.isArray(i.documents) && i.documents.length) {
-                    docsHtml = `<div style="grid-column:1/-1;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-                        <strong>Attached Documents:</strong>
-                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-                            ${i.documents.map(d => {
-                        const safeHref = Utils.safeDataUrl(d.data);
-                        return safeHref === '#'
-                            ? `<span class="badge" style="font-size:11px;padding:3px 8px;opacity:0.7">📎 ${Utils.escapeHtml(d.name)} (Blocked unsafe file)</span>`
-                            : `<a href="${safeHref}" download="${Utils.escapeHtml(d.name)}" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 8px" title="Download">📎 ${Utils.escapeHtml(d.name)}</a>`;
-                    }).join('')}
+                return this.panelHtml('Inquiry preview', this.inquiryInnerHtml(i));
+            },
+            downloadSinglePdf(type, id) {
+                const isBooking = type === 'booking';
+                const rec = isBooking
+                    ? Storage.getBookings().find(x => x.id === id)
+                    : Storage.getInquiries().find(x => x.id === id);
+                if (!rec) return Utils.showToast('Not Found', 'Record could not be exported.', 'warning');
+                const mk = Utils.monthKey(rec.bookingDate || rec.issuedDate || rec.departureDate || rec.travelDate) || Utils.currentMonthKey();
+                const safeLabel = String(rec.invoiceNumber || rec.id || id).replace(/[^a-zA-Z0-9_-]/g, '_');
+                ExportUtil.downloadSpreadsheetPdf(
+                    `${isBooking ? 'Booking' : 'Inquiry'}_${safeLabel}`,
+                    [{ monthKey: mk, items: [rec] }],
+                    { bannerSuffix: isBooking ? 'FLP' : 'ENQ', includeTravelAndPassport: true }
+                );
+            },
+            _openRecordModal(type, id) {
+                const isBooking = type === 'booking';
+                const rec = isBooking
+                    ? Storage.getBookings().find(x => x.id === id)
+                    : Storage.getInquiries().find(x => x.id === id);
+                if (!rec) return;
+                const safeId = Utils.escapeHtml(id);
+                const title = isBooking
+                    ? `✈️ Booking Preview — ${Utils.escapeHtml(rec.invoiceNumber || rec.clientName || 'Record')}`
+                    : `📋 Inquiry Preview — ${Utils.escapeHtml(rec.clientName || rec.id || 'Record')}`;
+                const desc = isBooking
+                    ? `${Utils.escapeHtml(rec.fromLocation || '—')} ➔ ${Utils.escapeHtml(rec.destination || '—')} · ${TravelRecordUtil.formatSheetDate(rec.departureDate || rec.travelDate)}`
+                    : `ID: ${Utils.escapeHtml(rec.id)} · Status: ${Utils.escapeHtml(rec.status || 'New')}`;
+                const bodyHtml = isBooking ? this.bookingInnerHtml(rec) : this.inquiryInnerHtml(rec);
+                const editCall = isBooking ? `Modal.close(); MyBookings.edit('${safeId}');` : `Modal.close(); Inquiries.edit('${safeId}');`;
+                const convertBtn = (!isBooking && rec.status !== 'converted' && !rec.isConverted)
+                    ? `<button type="button" class="btn btn-outline btn-sm" style="background:#ECFDF5;color:#059669;border-color:#A7F3D0;font-weight:700;" onclick="Modal.close(); Inquiries.convertToBooking('${safeId}');"><i class="uil uil-exchange"></i> Convert to Booking</button>`
+                    : '';
+                const footer = `
+                    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;width:100%;">
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="${editCall}"><i class="uil uil-pen"></i> Edit</button>
+                            <button type="button" class="btn btn-outline btn-sm" style="background:#EFF6FF;color:#2563EB;border-color:#BFDBFE;font-weight:700;" onclick="Preview.downloadSinglePdf('${type}', '${safeId}')"><i class="uil uil-file-download-alt"></i> Download PDF</button>
+                            ${convertBtn}
                         </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="Modal.close()"><i class="uil uil-times"></i> Close</button>
                     </div>`;
-                }
-                const n = TravelRecordUtil.normalize(i);
-                const fareSummaryHtml = `<div style="grid-column:1/-1;margin-top:10px;padding:12px;background:rgba(22,119,232,0.06);border:1px solid rgba(22,119,232,0.2);border-radius:12px;">
-                        <strong style="display:block;margin-bottom:6px;font-size:12px;color:var(--primary)">Multi-Passenger &amp; Fare Breakdown (${Utils.escapeHtml(n.paxCounts.summary)})</strong>
-                        <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;">
-                            ${n.passengersList.map(p => `<div style="display:flex;justify-content:space-between;font-size:12px;background:#fff;padding:4px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span><strong>${Utils.escapeHtml(p.name)}</strong> <span class="pax-cat-tag">${p.category}</span></span><span>Net: ${Utils.formatCurrency(p.netFare, n.currencyCode)} | Quoted: ${Utils.formatCurrency(p.quotedFare, n.currencyCode)}</span></div>`).join('')}
-                        </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px">
-                            <span>Total Net: <strong>${Utils.formatCurrency(n.totalNet, n.currencyCode)}</strong></span>
-                            <span>Total Quoted: <strong>${Utils.formatCurrency(n.totalQuoted, n.currencyCode)}</strong></span>
-                            <span style="color:${n.profit < 0 ? '#dc2626' : '#059669'};font-weight:800;">Profit: ${Utils.formatCurrency(n.profit, n.currencyCode)}</span>
-                            <span>Received: <strong>${Utils.formatCurrency(n.receivedPayment, n.currencyCode)}</strong></span>
-                        </div>
-                    </div>`;
-                const inner = `<div class="info-grid">
-            <div><strong>ID</strong><br><span class="font-mono">${Utils.escapeHtml(i.id)}</span></div>
-            <div><strong>Status</strong><br><span class="badge ${Utils.getStatusBadgeClass(i.status)}">${Utils.escapeHtml(i.status)}</span></div>
-            <div><strong>Client</strong><br>${Utils.escapeHtml(i.clientName)}</div>
-            <div><strong>Contact No.</strong><br>${Utils.escapeHtml(n.contactNumber || '—')}</div>
-            <div><strong>Email</strong><br>${Utils.escapeHtml(n.email || '—')}</div>
-            <div><strong>Type</strong><br>${Utils.escapeHtml(i.inquiryFor)}</div>
-            <div><strong>From ➔ Destination</strong><br>${Utils.escapeHtml(i.fromLocation || '—')} ➔ ${Utils.escapeHtml(i.destination || '—')}</div>
-            <div><strong>Booking / Enquiry Date</strong><br>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
-            <div><strong>Departure Date</strong><br>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
-            <div><strong>Return Dates</strong><br>${n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'}</div>
-            <div><strong>System PNR</strong><br><span class="font-mono">${Utils.escapeHtml(n.systemPNR || '—')}</span></div>
-            <div><strong>Airline PNR</strong><br><span class="font-mono">${Utils.escapeHtml(n.airlinePNR || '—')}</span></div>
-            <div><strong>Issued From</strong><br><strong>${Utils.escapeHtml(n.issuedFrom || '—')}</strong></div>
-            <div><strong>Follow-up</strong><br>${i.followUpDate ? `<span class="badge ${i.followUpDate < new Date().toISOString().slice(0, 10) ? 'badge-danger' : 'badge-warning'}">${i.followUpDate}</span>` : '—'}</div>
-            <div><strong>Staff Owner</strong><br>${Utils.escapeHtml(i.employeeName || 'Assigned Staff')}</div>
-            <div style="grid-column:1/-1;${n.isCritical ? 'color:#dc2626;background:#fef2f2;padding:8px;border-radius:8px;font-weight:700;' : ''}"><strong>Remarks / Description</strong><br>${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}</div>
-            ${fareSummaryHtml}
-            ${docsHtml}
-        </div>${extra}`;
-                return this.panelHtml('Inquiry preview', inner);
+                return Modal.open({ title, desc, html: bodyHtml, footer, wide: true });
+            },
+            openBookingModal(id) {
+                return this._openRecordModal('booking', id);
+            },
+            openInquiryModal(id) {
+                return this._openRecordModal('inquiry', id);
             }
         };
 
@@ -9962,7 +10118,7 @@
                         <div class="modal-title">${title}</div>
                         ${desc ? `<div class="modal-description">${desc}</div>` : ''}
                     </div>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="Modal.close()" style="border:none;font-size:20px;cursor:pointer;padding:2px 10px;line-height:1;" title="Close">&times;</button>
+                    <button type="button" class="modal-close-x" onclick="Modal.close()" title="Close" aria-label="Close modal">&times;</button>
                 </div>
                 <div class="modal-content">${html}</div>
                 ${footer ? `<div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid #e2e8f0;margin-top:16px;">${footer}</div>` : ''}
@@ -10200,20 +10356,24 @@
                 const { inqs, bks } = this.applyFilters(rawInqs, rawBks);
 
                 const thisMonthKey = new Date().toISOString().slice(0, 7);
-                const bksThisMonth = bks.filter(b => (b.issuedDate || b.closingDate || b.travelDate || '').startsWith(thisMonthKey));
-                const succ = inqs.filter(i => i.status === 'Successful' || i.status === 'converted' || i.status === 'Booked').length;
-                const openInqs = inqs.filter(i => !['Successful', 'converted', 'Booked', 'Unsuccessful', 'Fail', 'Lost'].includes(i.status));
-                const totalHandled = inqs.length + bks.length;
-                const convRate = totalHandled > 0 ? Math.round((succ / totalHandled) * 100) : 0;
+                const bksThisMonth = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(thisMonthKey));
+                const conv = TravelRecordUtil.computeConversionMetrics(inqs, bks);
+                const openInqs = conv.openEnquiries;
+                const convRate = conv.convRate;
+                const convLabel = conv.label;
 
                 // Follow-up reminders (exclude converted/closed inquiries)
                 const todayStr = new Date().toISOString().slice(0, 10);
-                const activeInqs = inqs.filter(i => i.status !== 'converted' && !i.isConverted);
+                const activeInqs = conv.activeEnquiries;
                 const followUps = activeInqs.filter(i => i.followUpDate && i.status !== 'Successful' && i.status !== 'Fail' && i.status !== 'lost');
                 const overdue = followUps.filter(i => i.followUpDate < todayStr);
                 const dueToday = followUps.filter(i => i.followUpDate === todayStr);
                 const upcomingFollow = followUps.filter(i => i.followUpDate > todayStr);
                 const totalFollowUpsDue = dueToday.length + overdue.length;
+
+                const myEarnedSalaryCard = (u.id && u.role !== 'admin' && typeof Attendance !== 'undefined' && typeof Attendance.renderEmployeeEarnedSalaryCard === 'function')
+                    ? Attendance.renderEmployeeEarnedSalaryCard(u.id, thisMonthKey, { compact: false })
+                    : '';
 
                 const isFiltered = (this.filterYear !== 'all' || this.filterMonth !== 'all' || this.filterPreset !== 'all');
 
@@ -10368,9 +10528,11 @@
                     <div class="card metric-card">
                         <div class="metric-card-header"><div class="metric-card-title">Conversion Rate</div></div>
                         <div class="metric-value" style="color:var(--accent)">${convRate}%</div>
-                        <div class="metric-label">${succ} won of ${totalHandled} total</div>
+                        <div class="metric-label">${Utils.escapeHtml(convLabel)}</div>
                     </div>
                 </div>
+
+                ${myEarnedSalaryCard}
 
                 <!-- 3D DONUT CHARTS (DASHBOARD) -->
                 <div class="chart-grid-3d">
@@ -10575,7 +10737,9 @@
             },
 
             viewInquiry(id) {
-                Router.navigate('inquiries');
+                const inq = Storage.getInquiries().find(i => i.id === id);
+                if (inq) Preview.openInquiryModal(id);
+                else Router.navigate('inquiries');
             },
             deleteRecentInquiry(id) {
                 if (!confirm('Permanently delete this inquiry? This cannot be undone.')) return;
@@ -11007,7 +11171,7 @@
                 if (!b) return;
                 document.querySelectorAll('#bookingsTableArea .tr-selected').forEach(r => r.classList.remove('tr-selected'));
                 if (rowEl) rowEl.classList.add('tr-selected');
-                Preview.mount('bookingsPreviewWrap', Preview.booking(b));
+                Preview.openBookingModal(id);
             },
             edit(id) {
                 const b = Storage.getBookings().find(x => x.id === id);
@@ -11699,7 +11863,7 @@
                 this.previewId = id;
                 document.querySelectorAll('#inqTableArea .tr-selected').forEach(r => r.classList.remove('tr-selected'));
                 if (rowEl) rowEl.classList.add('tr-selected');
-                Preview.mount('inqPreviewWrap', Preview.inquiry(inq));
+                Preview.openInquiryModal(id);
             },
             exportPdf() {
                 const list = this.getFiltered();
@@ -12256,7 +12420,7 @@
             },
             openPreview(id) {
                 const b = Storage.getBookings().find(x => x.id === id);
-                if (b) Preview.mount('detailsPreviewWrap', Preview.booking(b));
+                if (b) Preview.openBookingModal(id);
             },
             refresh() {
                 const el = document.getElementById('detailsTable');
@@ -12423,7 +12587,8 @@
                 const totalBookingProfit = bks.reduce((s, b) => s + Utils.profitAmount(b), 0);
                 const totalExpenses = isAllStaff ? exp.reduce((s, e) => s + (Number(e.amount) || 0), 0) : 0;
                 const netCompanyProfit = isAllStaff ? (totalBookingProfit - totalExpenses) : totalBookingProfit;
-                const convRate = (inqs.length + bks.length) > 0 ? Math.round((bks.length / (inqs.length + bks.length)) * 100) : 0;
+                const conv = TravelRecordUtil.computeConversionMetrics(inqs, bks);
+                const convRate = conv.convRate;
 
                 const isFiltered = (this.filterYear !== 'all' || this.filterMonth !== 'all' || this.filterPreset !== 'all' || this.emp !== 'all');
 
@@ -13400,6 +13565,8 @@
                         </div>
                     </div>
 
+                    ${this.renderEmployeeEarnedSalaryCard(u.id, targetMonth)}
+
                     <div class="card">
                         <div class="card-header card-header-flex">
                             <div>
@@ -13420,71 +13587,234 @@
                                 </select>
                             </div>
 
-                            <div class="table-container">
+                            ${this.renderMonthlyAccordions({
+                                records: displayMyAttendance,
+                                section: 'attendance-my',
+                                showEmployeeCol: false,
+                                graceDisplay,
+                                emptyMessage: 'No attendance logs found for this period. Click "Clock In" to begin your shift!',
+                                selectedMonthFilter: this.selectedMonth
+                            })}
+                        </div>
+                    </div>
+
+                    ${adminTeamSection}
+                </div>`;
+            },
+
+            renderMonthlyAccordions({ records = [], section = 'attendance-my', showEmployeeCol = false, graceDisplay = '', emptyMessage = 'No attendance records found.', selectedMonthFilter = 'all' }) {
+                if (!records.length) {
+                    return `<div class="text-center text-muted py-6" style="padding:28px;background:#F8FAFC;border-radius:14px;border:1px dashed #CBD5E1;">${Utils.escapeHtml(emptyMessage)}</div>`;
+                }
+                const monthMap = new Map();
+                records.forEach(a => {
+                    const mk = (a.date || '').slice(0, 7) || 'unknown';
+                    if (!monthMap.has(mk)) monthMap.set(mk, []);
+                    monthMap.get(mk).push(a);
+                });
+                const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
+                const curMonthKey = Utils.currentMonthKey();
+                MonthGroups.ensure(section);
+                if (selectedMonthFilter && selectedMonthFilter !== 'all' && sortedMonths.length === 1) {
+                    MonthGroups.ensure(section).add(sortedMonths[0]);
+                }
+
+                let globalIdx = 0;
+                return sortedMonths.map(mk => {
+                    const recs = monthMap.get(mk);
+                    const isCurrent = mk === curMonthKey;
+                    const isOpen = MonthGroups.isExpanded(section, mk);
+                    const monthTitle = mk === 'unknown' ? 'Undated Records' : TravelRecordUtil.monthDisplayTitle(mk);
+                    const presentCount = recs.filter(a => {
+                        const st = (a.status || '').toLowerCase();
+                        return st === 'present' || st === 'late' || (st !== 'on leave' && st !== 'absent' && st !== 'week off' && st !== 'half day' && st !== 'half-day' && a.clockIn && a.clockIn !== '—');
+                    }).length;
+                    const totalMins = recs.reduce((s, a) => s + (a.durationMinutes || 0), 0);
+                    const totalHrsText = `${Math.floor(totalMins / 60)}h ${totalMins % 60}m`;
+
+                    const rowsHtml = recs.map(a => {
+                        const idx = globalIdx++;
+                        const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
+                        const st = a.status || 'Present';
+                        const badgeClass = st === 'Present' ? 'badge-success' : st === 'Late' ? 'badge-warning' : st === 'Absent' ? 'badge-danger' : (st === 'On Leave' || st === 'Week Off') ? 'badge-secondary' : 'badge-primary';
+                        const lateText = st === 'Late' ? (graceDisplay ? `⚠️ Late (>${graceDisplay})` : '⚠️ Late') : (a.clockIn && a.clockIn !== '—' ? (showEmployeeCol ? 'On-Time' : '✓ On-Time') : '—');
+                        const earlyText = (a.durationMinutes && a.durationMinutes < 420 && st !== 'On Leave' && st !== 'Week Off') ? (showEmployeeCol ? '⚠️ Early' : '⚠️ Early Leave') : (a.clockOut && a.clockOut !== '—' ? (showEmployeeCol ? 'Standard' : '✓ Standard') : '—');
+                        const dayLabel = a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—';
+                        return `
+                            <tr>
+                                <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
+                                ${showEmployeeCol ? `<td>
+                                    <a href="javascript:void(0)" onclick="Attendance.showEmployeeSummaryModal('${a.employeeId}', '${(a.date || '').slice(0, 7)}')" style="font-weight:700;color:var(--primary);text-decoration:none;" title="Click for complete attendance, leaves, penalties &amp; salary profile">
+                                        ${Utils.escapeHtml(a.employeeName || 'Staff')}
+                                    </a>
+                                </td>` : ''}
+                                <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${dayLabel})</small></td>
+                                <td><strong>${a.clockIn || '—'}</strong></td>
+                                <td>${a.clockOut || '—'}</td>
+                                <td><span style="font-size:12px;color:${st === 'Late' ? 'var(--warning)' : 'var(--success)'}">${lateText}</span></td>
+                                <td><span style="font-size:12px;color:${earlyText.includes('Early') ? 'var(--destructive)' : 'var(--muted-foreground)'}">${earlyText}</span></td>
+                                <td><strong>${hrs}</strong></td>
+                                <td><span class="badge ${badgeClass}">${Utils.escapeHtml(st)}</span></td>
+                                <td><span class="text-muted" style="font-size:12px">${Utils.escapeHtml(a.notes || '—')}</span></td>
+                                <td>
+                                    <div style="display:flex;gap:6px">
+                                        <button class="btn-action btn-action-edit" onclick="Attendance.showEditModal('${a.id}')"><i class="uil uil-pen"></i> Edit</button>
+                                        <button class="btn-action btn-action-delete" onclick="Attendance.deleteRecord('${a.id}')"><i class="uil uil-trash-alt"></i> Delete</button>
+                                    </div>
+                                </td>
+                            </tr>`;
+                    }).join('');
+
+                    return `
+                    <div class="month-accordion-card${isOpen ? '' : ' month-acc-card-collapsed'}" data-acc-section="${section}" data-acc-month="${mk}">
+                        <div class="month-acc-header" onclick="MonthGroups.toggle('${section}', '${mk}')">
+                            <div class="month-acc-left">
+                                <span class="month-acc-title">${Utils.escapeHtml(monthTitle)}</span>
+                                <span class="month-count-pill">${recs.length} Record${recs.length !== 1 ? 's' : ''}</span>
+                                <span class="month-count-pill" style="background:#ECFDF5;color:#059669;border-color:#A7F3D0;">${presentCount} Present</span>
+                                ${isCurrent ? '<span class="month-current-pill">Current Month</span>' : ''}
+                            </div>
+                            <div class="month-acc-right">
+                                <span class="month-balance-pill gain">Hours: ${Utils.escapeHtml(totalHrsText)}</span>
+                                <span class="month-chevron-btn" data-acc-chevron="${section}:${mk}">${isOpen ? '▲' : '▼'}</span>
+                            </div>
+                        </div>
+                        <div class="month-acc-body">
+                            <div class="table-container" style="margin:0;border:none;border-radius:0;">
                                 <table class="table">
                                     <thead>
                                         <tr>
                                             <th style="width:60px;text-align:center;">Sr. No.</th>
+                                            ${showEmployeeCol ? '<th>Staff Member</th>' : ''}
                                             <th>Date &amp; Day</th>
-                                            <th>Login Time</th>
-                                            <th>Logout Time</th>
-                                            <th>Late Status</th>
+                                            <th>${showEmployeeCol ? 'Clock In' : 'Login Time'}</th>
+                                            <th>${showEmployeeCol ? 'Clock Out' : 'Logout Time'}</th>
+                                            <th>${showEmployeeCol ? 'Late' : 'Late Status'}</th>
                                             <th>Early Leave</th>
-                                            <th>Total Hours</th>
+                                            <th>${showEmployeeCol ? 'Hours' : 'Total Hours'}</th>
                                             <th>Status</th>
                                             <th>Notes</th>
                                             <th>Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        ${(() => {
-                        if (!displayMyAttendance.length) return `<tr><td colspan="10" class="text-center text-muted py-6">No attendance logs found for this period. Click "Clock In" to begin your shift!</td></tr>`;
-                        // Group by month for month-wise display
-                        const monthMap = new Map();
-                        displayMyAttendance.forEach(a => {
-                            const mk = (a.date || '').slice(0, 7);
-                            if (!monthMap.has(mk)) monthMap.set(mk, []);
-                            monthMap.get(mk).push(a);
-                        });
-                        const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
-                        let globalIdx = 0;
-                        return sortedMonths.map(mk => {
-                            const records = monthMap.get(mk);
-                            const monthHeaderHtml = `<tr class="month-row" style="background:linear-gradient(90deg,#eff6ff 0%,#f0f7ff 100%);cursor:default;"><td colspan="10" class="month-header-cell" style="font-weight:700;color:var(--primary);padding:9px 16px;font-size:13px;border-bottom:2px solid #bfdbfe;letter-spacing:0.03em;"><span style="margin-right:8px;">📅</span>${Utils.monthLabel(mk)} <span style="font-weight:400;color:#64748b;font-size:11.5px;">(${records.length} record${records.length !== 1 ? 's' : ''})</span></td></tr>`;
-                            const rowsHtml = records.map(a => {
-                                const idx = globalIdx++;
-                                const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
-                                const badgeClass = a.status === 'Present' ? 'badge-success' : a.status === 'Late' ? 'badge-warning' : a.status === 'On Leave' ? 'badge-secondary' : 'badge-primary';
-                                const lateText = a.status === 'Late' ? `⚠️ Late (>${graceDisplay})` : (a.clockIn && a.clockIn !== '—' ? '✓ On-Time' : '—');
-                                const earlyText = (a.durationMinutes && a.durationMinutes < 420 && a.status !== 'On Leave') ? '⚠️ Early Leave' : (a.clockOut && a.clockOut !== '—' ? '✓ Standard' : '—');
-                                return `<tr>
-                                                    <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
-                                                    <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' })})</small></td>
-                                                    <td><strong>${a.clockIn || '—'}</strong></td>
-                                                    <td>${a.clockOut || '—'}</td>
-                                                    <td><span style="font-size:12px;color:${a.status === 'Late' ? 'var(--warning)' : 'var(--success)'}">${lateText}</span></td>
-                                                    <td><span style="font-size:12px;color:${earlyText.includes('Early') ? 'var(--destructive)' : 'var(--muted-foreground)'}">${earlyText}</span></td>
-                                                    <td><strong>${hrs}</strong></td>
-                                                    <td><span class="badge ${badgeClass}">${a.status || 'Present'}</span></td>
-                                                    <td><span class="text-muted" style="font-size:12px">${Utils.escapeHtml(a.notes || '—')}</span></td>
-                                                    <td>
-                                                        <div style="display:flex;gap:6px">
-                                                            <button class="btn-action btn-action-edit" onclick="Attendance.showEditModal('${a.id}')"><i class="uil uil-pen"></i> Edit</button>
-                                                            <button class="btn-action btn-action-delete" onclick="Attendance.deleteRecord('${a.id}')"><i class="uil uil-trash-alt"></i> Delete</button>
-                                                        </div>
-                                                    </td>
-                                                </tr>`;
-                            }).join('');
-                            return monthHeaderHtml + rowsHtml;
-                        }).join('');
-                    })()}
-                                    </tbody>
+                                    <tbody>${rowsHtml}</tbody>
                                 </table>
                             </div>
                         </div>
-                    </div>
+                    </div>`;
+                }).join('');
+            },
 
-                    ${adminTeamSection}
+            renderEmployeeEarnedSalaryCard(empId, monthStr) {
+                const c = this.calculateSalary(empId, monthStr);
+                const pct = c.baseSalary > 0 ? Math.min(100, Math.round((c.earnedSalaryToDate / c.baseSalary) * 100)) : 0;
+                const monthTitle = TravelRecordUtil.monthDisplayTitle(c.targetMonth);
+                return `
+                <div class="pro-rata-card">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+                        <div>
+                            <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#059669;text-transform:uppercase;"><i class="uil uil-wallet"></i> Daily Attendance &amp; Live Earned Salary Tracker</div>
+                            <div style="font-size:17px;font-weight:800;color:#0F172A;margin-top:2px;">${Utils.escapeHtml(monthTitle)}</div>
+                            <div style="font-size:12px;color:#64748B;margin-top:2px;">Pro-rata accrued pay: <strong>${c.effectivePresentDays} Present day(s)</strong> × <strong>${Utils.formatCurrency(c.perDayRate)}/day</strong></div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span class="badge badge-success" style="font-size:12px;padding:6px 12px;">Earned to Date: ${Utils.formatCurrency(c.earnedSalaryToDate)}</span>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="Attendance.activeTab='salary'; Router.navigate('attendance');"><i class="uil uil-receipt"></i> View Full Payroll</button>
+                        </div>
+                    </div>
+                    <div class="pro-rata-grid">
+                        <div class="pro-rata-tile">
+                            <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Monthly Base Salary</div>
+                            <div style="font-size:20px;font-weight:800;color:#0F172A;margin-top:4px;">${Utils.formatCurrency(c.baseSalary)}</div>
+                            <div style="font-size:11px;color:#64748B;">${c.workingDaysBasis} working days basis</div>
+                        </div>
+                        <div class="pro-rata-tile">
+                            <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Per-Day Salary Rate</div>
+                            <div style="font-size:20px;font-weight:800;color:#0284C7;margin-top:4px;">${Utils.formatCurrency(c.perDayRate)} <span style="font-size:12px;font-weight:600;">/ day</span></div>
+                            <div style="font-size:11px;color:#64748B;">Contract daily rate</div>
+                        </div>
+                        <div class="pro-rata-tile">
+                            <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Total Present Days</div>
+                            <div style="font-size:20px;font-weight:800;color:#4338CA;margin-top:4px;">${c.effectivePresentDays} <span style="font-size:12px;font-weight:600;">days</span></div>
+                            <div style="font-size:11px;color:#64748B;">${c.absentDays} Absent · ${c.totalLeaveDays} Leave · ${c.weekOffDays} Off</div>
+                        </div>
+                        <div class="pro-rata-tile" style="background:linear-gradient(135deg,#ECFDF5 0%,#FFFFFF 100%);border-color:#A7F3D0;">
+                            <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;">Live Earned Salary</div>
+                            <div style="font-size:22px;font-weight:800;color:#059669;margin-top:4px;">${Utils.formatCurrency(c.earnedSalaryToDate)}</div>
+                            <div style="font-size:11px;color:#047857;font-weight:600;">${pct}% of base salary accrued</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px;background:#E2E8F0;height:8px;border-radius:999px;overflow:hidden;">
+                        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10B981 0%,#059669 100%);border-radius:999px;transition:width 0.35s ease;"></div>
+                    </div>
+                </div>`;
+            },
+
+            renderTeamProRataCard(monthStr) {
+                const employees = Storage.getEmployees();
+                const targetMonth = (!monthStr || monthStr === 'all') ? Utils.currentMonthKey() : monthStr;
+                const rows = employees.map((e, idx) => {
+                    const c = this.calculateSalary(e.id, targetMonth);
+                    return `
+                        <tr>
+                            <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
+                            <td>
+                                <a href="javascript:void(0)" onclick="Attendance.showEmployeeSummaryModal('${e.id}', '${targetMonth}')" style="font-weight:700;color:var(--primary);text-decoration:none;">
+                                    ${Utils.escapeHtml(e.name || e.fullName || 'Employee')}
+                                </a>
+                                <div class="text-muted" style="font-size:11px;">${Utils.escapeHtml(e.rank || 'Travel Consultant')}</div>
+                            </td>
+                            <td><strong>${Utils.formatCurrency(c.baseSalary)}</strong></td>
+                            <td><strong style="color:#0284C7;">${Utils.formatCurrency(c.perDayRate)} / day</strong></td>
+                            <td>
+                                <span class="badge badge-success">${c.effectivePresentDays} Present</span>
+                                ${c.lateDays ? `<div style="font-size:10.5px;color:#d97706;margin-top:2px;">Includes ${c.lateDays} late</div>` : ''}
+                            </td>
+                            <td>
+                                <span style="font-size:12px;color:${c.absentAndLeaveDays > 0 ? '#E11D48' : '#64748B'};font-weight:600;">${c.absentDays} Absent · ${c.totalLeaveDays} Leave</span>
+                                ${c.weekOffDays ? `<div style="font-size:10.5px;color:#64748B;">${c.weekOffDays} Week Off</div>` : ''}
+                            </td>
+                            <td>
+                                <strong style="color:#059669;font-size:14.5px;">${Utils.formatCurrency(c.earnedSalaryToDate)}</strong>
+                                <div style="font-size:10.5px;color:#64748B;">${c.effectivePresentDays} × ${Utils.formatCurrency(c.perDayRate)}</div>
+                            </td>
+                            <td>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <button class="btn-action btn-action-view" onclick="Attendance.showEmployeeSummaryModal('${e.id}', '${targetMonth}')"><i class="uil uil-user-circle"></i> Summary</button>
+                                    <button class="btn-action btn-action-edit" onclick="Attendance.showSalaryModal('${e.id}')"><i class="uil uil-pen"></i> Rate</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                }).join('');
+                const totalEarned = employees.reduce((s, e) => s + this.calculateSalary(e.id, targetMonth).earnedSalaryToDate, 0);
+                return `
+                <div class="card" style="margin-top:24px;border-top:4px solid #059669;">
+                    <div class="card-header card-header-flex">
+                        <div>
+                            <div class="card-title"><i class="uil uil-money-bill" style="color:#059669;"></i> Live Pro-Rata Salary Tracker (${Utils.escapeHtml(TravelRecordUtil.monthDisplayTitle(targetMonth))})</div>
+                            <div class="card-description">Real-time earned pay calculated per employee from live attendance logs (Present Days × Per-Day Rate)</div>
+                        </div>
+                        <span class="badge badge-success" style="font-size:12.5px;padding:6px 14px;">Team Accrued to Date: ${Utils.formatCurrency(totalEarned)}</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:60px;text-align:center;">Sr. No.</th>
+                                        <th>Staff Member</th>
+                                        <th>Monthly Base</th>
+                                        <th>Per-Day Rate</th>
+                                        <th>Total Present Days</th>
+                                        <th>Absent / Leave Days</th>
+                                        <th>Live Earned Salary</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows || '<tr><td colspan="8" class="text-center text-muted py-6">No staff members enrolled.</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>`;
             },
 
@@ -13605,77 +13935,18 @@
                         </div>
                     </div>
                     <div class="card-content">
-                        <div class="table-container">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th style="width:60px;text-align:center;">Sr. No.</th>
-                                        <th>Staff Member</th>
-                                        <th>Date &amp; Day</th>
-                                        <th>Clock In</th>
-                                        <th>Clock Out</th>
-                                        <th>Late</th>
-                                        <th>Early Leave</th>
-                                        <th>Hours</th>
-                                        <th>Status</th>
-                                        <th>Notes</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${(() => {
-                        if (!filteredAdminList.length) return `<tr><td colspan="11" class="text-center text-muted py-6">No attendance records found for this period.</td></tr>`;
-                        const monthMap = new Map();
-                        filteredAdminList.forEach(a => {
-                            const mk = (a.date || '').slice(0, 7) || 'unknown';
-                            if (!monthMap.has(mk)) monthMap.set(mk, []);
-                            monthMap.get(mk).push(a);
-                        });
-                        const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
-                        let globalIdx = 0;
-                        return sortedMonths.map(mk => {
-                            const records = monthMap.get(mk);
-                            const monthLabel = mk === 'unknown' ? 'Undated' : Utils.monthLabel(mk);
-                            const monthHeaderHtml = `<tr class="month-row" style="background:linear-gradient(90deg,#eff6ff 0%,#f0f7ff 100%);cursor:default;"><td colspan="11" class="month-header-cell" style="font-weight:700;color:var(--primary);padding:9px 16px;font-size:13px;border-bottom:2px solid #bfdbfe;letter-spacing:0.03em;"><span style="margin-right:8px;">📅</span>${monthLabel} <span style="font-weight:400;color:#64748b;font-size:11.5px;">(${records.length} record${records.length !== 1 ? 's' : ''})</span></td></tr>`;
-                            const rowsHtml = records.map(a => {
-                                const idx = globalIdx++;
-                                const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
-                                const badgeClass = a.status === 'Present' ? 'badge-success' : a.status === 'Late' ? 'badge-warning' : a.status === 'On Leave' ? 'badge-secondary' : 'badge-primary';
-                                const lateText = a.status === 'Late' ? '⚠️ Late' : (a.clockIn && a.clockIn !== '—' ? 'On-Time' : '—');
-                                const earlyText = (a.durationMinutes && a.durationMinutes < 420 && a.status !== 'On Leave') ? '⚠️ Early' : (a.clockOut && a.clockOut !== '—' ? 'Standard' : '—');
-                                return `
-                                            <tr>
-                                                <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
-                                                <td>
-                                                    <a href="javascript:void(0)" onclick="Attendance.showEmployeeSummaryModal('${a.employeeId}', '${(a.date || '').slice(0, 7)}')" style="font-weight:700;color:var(--primary);text-decoration:none;" title="Click for complete attendance, leaves, penalties &amp; salary profile">
-                                                        ${Utils.escapeHtml(a.employeeName || 'Staff')}
-                                                    </a>
-                                                </td>
-                                                <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—'})</small></td>
-                                                <td>${a.clockIn || '—'}</td>
-                                                <td>${a.clockOut || '—'}</td>
-                                                <td>${lateText}</td>
-                                                <td>${earlyText}</td>
-                                                <td><strong>${hrs}</strong></td>
-                                                <td><span class="badge ${badgeClass}">${a.status || 'Present'}</span></td>
-                                                <td><span class="text-muted" style="font-size:12px">${Utils.escapeHtml(a.notes || '—')}</span></td>
-                                                <td>
-                                                    <div style="display:flex;gap:6px">
-                                                        <button class="btn-action btn-action-edit" onclick="Attendance.showEditModal('${a.id}')"><i class="uil uil-pen"></i> Edit</button>
-                                                        <button class="btn-action btn-action-delete" onclick="Attendance.deleteRecord('${a.id}')"><i class="uil uil-trash-alt"></i> Delete</button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        `;
-                            }).join('');
-                            return monthHeaderHtml + rowsHtml;
-                        }).join('');
-                    })()}
-                                </tbody>
-                            </table>
-                        </div>
+                        ${this.renderMonthlyAccordions({
+                            records: filteredAdminList,
+                            section: 'attendance-admin',
+                            showEmployeeCol: true,
+                            graceDisplay: '',
+                            emptyMessage: 'No attendance records found for this period.',
+                            selectedMonthFilter: Attendance.adminMasterMonthFilter || this.adminMasterMonthFilter || 'all'
+                        })}
                     </div>
                 </div>
+
+                ${this.renderTeamProRataCard((Attendance.adminMasterMonthFilter && Attendance.adminMasterMonthFilter !== 'all') ? Attendance.adminMasterMonthFilter : todayStr.slice(0, 7))}
                 `;
             },
 
@@ -13688,10 +13959,19 @@
                 const targetMonth = (!monthStr || monthStr === 'all') ? new Date().toISOString().slice(0, 7) : monthStr;
 
                 const logs = allRaw.filter(a => (a.employeeId === empId || a.empId === empId) && (a.date || '').startsWith(targetMonth));
-                const presentDays = logs.filter(a => a.status === 'Present' || (a.clockIn && a.clockIn !== '—' && a.status !== 'On Leave')).length;
-                const lateDays = logs.filter(a => a.status === 'Late').length;
-                const halfDays = logs.filter(a => a.status === 'Half-day').length;
-                const earlyDays = logs.filter(a => a.durationMinutes && a.durationMinutes < 420 && a.status !== 'On Leave').length;
+                const halfDays = logs.filter(a => {
+                    const st = (a.status || '').toLowerCase();
+                    return st === 'half-day' || st === 'half day';
+                }).length;
+                const absentDays = logs.filter(a => (a.status || '').toLowerCase() === 'absent').length;
+                const weekOffDays = logs.filter(a => (a.status || '').toLowerCase() === 'week off').length;
+                const lateDays = logs.filter(a => (a.status || '').toLowerCase() === 'late').length;
+                const presentDays = logs.filter(a => {
+                    const st = (a.status || '').toLowerCase();
+                    if (st === 'on leave' || st === 'absent' || st === 'week off' || st === 'half-day' || st === 'half day') return false;
+                    return st === 'present' || st === 'late' || Boolean(a.clockIn && a.clockIn !== '—');
+                }).length;
+                const earlyDays = logs.filter(a => a.durationMinutes && a.durationMinutes < 420 && !['on leave', 'absent', 'week off', 'half-day', 'half day'].includes((a.status || '').toLowerCase())).length;
 
                 // Differentiate Leave Types: Paid, Unpaid, Festive, Custom
                 let paidLeaveDays = 0;
@@ -13717,8 +13997,11 @@
                 const empRecord = Storage.getAllEmployeesRaw().find(x => String(x.id) === String(empId) || (x.uid && String(x.uid) === String(empId)) || (x.email && String(x.email).toLowerCase() === String(empId).toLowerCase()));
                 const baseSalary = Number(set.baseSalary) || Number(empRecord?.baseSalary) || Number(comp.baseSalary) || 2800;
                 const workingDaysBasis = Number(comp.workingDaysPerMonth) || Number(comp.workingDaysBasis) || 26;
-                const perDayRate = Number(set.perDayDeduction) || Math.round(baseSalary / workingDaysBasis);
+                const perDayRate = Number(set.perDayDeduction) || Math.round((baseSalary / workingDaysBasis) * 100) / 100;
                 const bonus = Number(set.bonus) || 0;
+                const effectivePresentDays = Math.round((presentDays + halfDays * 0.5) * 100) / 100;
+                const earnedSalaryToDate = Math.round(effectivePresentDays * perDayRate * 100) / 100;
+                const absentAndLeaveDays = absentDays + totalLeaveDays;
 
                 // Penalties from company settings or custom employee settings
                 const latePenaltyPerDay = Number(set.latePenalty) || Number(comp.latePenaltyPerDay) || Number(comp.latePenalty) || 150;
@@ -13747,6 +14030,11 @@
                     workingDaysBasis,
                     perDayRate,
                     presentDays,
+                    effectivePresentDays,
+                    earnedSalaryToDate,
+                    absentDays,
+                    weekOffDays,
+                    absentAndLeaveDays,
                     lateDays,
                     latePenaltyPerDay,
                     earlyDays,
@@ -13855,6 +14143,7 @@
                 if (u.role === 'admin') {
                     const payrolls = employees.map(e => ({ emp: e, calc: this.calculateSalary(e.id, targetMonth) }));
                     const totalPayroll = payrolls.reduce((s, p) => s + p.calc.netSalary, 0);
+                    const totalEarned = payrolls.reduce((s, p) => s + p.calc.earnedSalaryToDate, 0);
                     const totalDeductions = payrolls.reduce((s, p) => s + p.calc.totalDeductions, 0);
                     const totalBonuses = payrolls.reduce((s, p) => s + p.calc.bonus, 0);
                     const paidCount = payrolls.filter(p => p.calc.status === 'Paid').length;
@@ -13864,14 +14153,14 @@
                         <!-- Top Salary Metrics -->
                         <div class="grid grid-cols-4 gap-4">
                             <div class="card metric-card">
-                                <div class="metric-card-header"><div class="metric-card-title">Total Payroll Disbursable</div></div>
-                                <div class="metric-value" style="color:var(--primary)">${Utils.formatCurrency(totalPayroll)}</div>
-                                <div class="metric-label">For ${Utils.monthLabel(targetMonth)}</div>
+                                <div class="metric-card-header"><div class="metric-card-title">Live Earned (Pro-Rata)</div></div>
+                                <div class="metric-value" style="color:#059669">${Utils.formatCurrency(totalEarned)}</div>
+                                <div class="metric-label">Present days × daily rate · ${Utils.monthLabel(targetMonth)}</div>
                             </div>
                             <div class="card metric-card">
-                                <div class="metric-card-header"><div class="metric-card-title">Staff On Payroll</div></div>
-                                <div class="metric-value" style="color:#0f172a">${payrolls.length} Consultants</div>
-                                <div class="metric-label">${paidCount} Marked as Disbursed / Paid</div>
+                                <div class="metric-card-header"><div class="metric-card-title">Total Payroll Disbursable</div></div>
+                                <div class="metric-value" style="color:var(--primary)">${Utils.formatCurrency(totalPayroll)}</div>
+                                <div class="metric-label">${paidCount} of ${payrolls.length} marked Paid</div>
                             </div>
                             <div class="card metric-card">
                                 <div class="metric-card-header"><div class="metric-card-title">Total Deductions Applied</div></div>
@@ -13880,7 +14169,7 @@
                             </div>
                             <div class="card metric-card">
                                 <div class="metric-card-header"><div class="metric-card-title">Total Bonus / Incentives</div></div>
-                                <div class="metric-value" style="color:var(--success)">${Utils.formatCurrency(totalBonuses)}</div>
+                                <div class="metric-value" style="color:#0284c7">${Utils.formatCurrency(totalBonuses)}</div>
                                 <div class="metric-label">Performance incentives disbursed</div>
                             </div>
                         </div>
@@ -13907,8 +14196,9 @@
                                                 <th style="width:60px;text-align:center;">Sr. No.</th>
                                                 <th>Staff Member</th>
                                                 <th>Per-Day Salary</th>
-                                                <th>Gross Salary</th>
-                                                <th>Attendance &amp; Leaves</th>
+                                                <th>Monthly Base &amp; Gross</th>
+                                                <th>Attendance (Present / Absent)</th>
+                                                <th>Live Earned Salary</th>
                                                 <th>Penalties / Deductions</th>
                                                 <th>Incentives / Bonus</th>
                                                 <th>Net Payable Salary</th>
@@ -13940,14 +14230,18 @@
                                                         </td>
                                                         <td>
                                                             <div style="font-size:12px">
-                                                                <span style="color:var(--success);font-weight:600">${c.presentDays} Present</span>
+                                                                <span style="color:var(--success);font-weight:700">${c.effectivePresentDays} Present</span>
                                                                 ${c.lateDays ? ` · <span style="color:var(--warning)">${c.lateDays} Late</span>` : ''}
                                                                 ${c.earlyDays ? ` · <span style="color:var(--destructive)">${c.earlyDays} Early</span>` : ''}
                                                                 ${c.halfDays ? ` · <span style="color:#d97706">${c.halfDays} Half</span>` : ''}
                                                             </div>
                                                             <div style="font-size:10.5px;color:#64748b;margin-top:2px;">
-                                                                Leaves: ${c.paidLeaveDays || 0} Paid · ${c.unpaidLeaveDays || 0} Unpaid ${c.festiveLeaveDays ? '· ' + c.festiveLeaveDays + ' Fest' : ''}
+                                                                ${c.absentDays} Absent · ${c.paidLeaveDays || 0} Paid · ${c.unpaidLeaveDays || 0} Unpaid ${c.weekOffDays ? '· ' + c.weekOffDays + ' Off' : ''}
                                                             </div>
+                                                        </td>
+                                                        <td>
+                                                            <strong style="color:#059669;font-size:14px">${Utils.formatCurrency(c.earnedSalaryToDate)}</strong>
+                                                            <div class="text-muted" style="font-size:10.5px">${c.effectivePresentDays} × ${Utils.formatCurrency(c.perDayRate)}</div>
                                                         </td>
                                                         <td>
                                                             <strong style="color:var(--destructive)">-${Utils.formatCurrency(c.totalDeductions)}</strong>
@@ -13974,7 +14268,7 @@
                                                         </td>
                                                     </tr>
                                                 `;
-                    }).join('') : `<tr><td colspan="8" class="text-center text-muted py-6">No staff members enrolled.</td></tr>`}
+                    }).join('') : `<tr><td colspan="11" class="text-center text-muted py-6">No staff members enrolled.</td></tr>`}
                                         </tbody>
                                     </table>
                                 </div>
@@ -13987,6 +14281,7 @@
                 const myCalc = this.calculateSalary(u.id, targetMonth);
                 return `
                 <div class="space-y-6">
+                    ${this.renderEmployeeEarnedSalaryCard(u.id, targetMonth)}
                     <div class="card" style="border:2px solid rgba(255,255,255,0.9);box-shadow:var(--neu-flat);border-radius:22px;">
                         <div class="card-header card-header-flex">
                             <div>
@@ -14491,6 +14786,10 @@
                                     <span style="color:#64748b;">Gross Monthly Salary:</span><br>
                                     <strong style="font-size:15px;color:#0f172a;">${Utils.formatCurrency(calc.grossSalary || (calc.baseSalary + (calc.bonus || 0)))}</strong>
                                 </div>
+                                <div>
+                                    <span style="color:#059669;font-weight:700;">Live Earned to Date (${calc.effectivePresentDays} Present):</span><br>
+                                    <strong style="font-size:15px;color:#059669;">${Utils.formatCurrency(calc.earnedSalaryToDate)}</strong>
+                                </div>
                             </div>
 
                             <div style="margin-top:12px;border-top:1px dashed #cbd5e1;padding-top:10px;font-size:12px;display:flex;flex-direction:column;gap:6px;">
@@ -14677,6 +14976,8 @@
                     const el = document.getElementById('attLiveClock');
                     if (el) el.textContent = new Date().toLocaleTimeString('en-GB');
                 }, 1000);
+                MonthGroups.apply('attendance-my');
+                MonthGroups.apply('attendance-admin');
             },
 
             async clockIn() {
