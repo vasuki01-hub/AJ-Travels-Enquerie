@@ -1017,7 +1017,7 @@
             background: linear-gradient(145deg, #F8FAFF 0%, #EEF2FF 100%);
             color: #0f172a;
             border-radius: 22px;
-            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            border: 6.5px solid rgba(255, 255, 255, 0.92);
             width: 100%;
             max-width: 780px;
             max-height: 92vh;
@@ -4139,7 +4139,8 @@
             updateProfile
         } from 'https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js';
         import {
-            getFirestore,
+            initializeFirestore,
+            memoryLocalCache,
             setLogLevel,
             terminate,
             collection,
@@ -4149,9 +4150,12 @@
             deleteDoc,
             query,
             where,
+            orderBy,
+            limit,
+            onSnapshot,
             getDoc,
             addDoc
-        } from 'https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-lite.js';
+        } from 'https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js';
 
         // For Firebase JS SDK v7.20.0 and later, measurementId is optional
         const firebaseConfig = {
@@ -4165,12 +4169,13 @@
 
         const app = initializeApp(firebaseConfig);
         try { setLogLevel('silent'); } catch (_) { }
-        // Firebase Analytics removed to prevent unhandled promise rejections (200.js errors)
+        // Memory-only Firestore cache (no IndexedDB / local device storage) + real-time onSnapshot support
+        const db = initializeFirestore(app, { localCache: memoryLocalCache() }, 'default');
 
         window.Firebase = {
             app,
             auth: getAuth(app),
-            db: getFirestore(app, 'default'),
+            db,
             terminate,
             createUserWithEmailAndPassword,
             signInWithEmailAndPassword,
@@ -4185,6 +4190,9 @@
             deleteDoc,
             query,
             where,
+            orderBy,
+            limit,
+            onSnapshot,
             getDoc,
             addDoc
         };
@@ -4196,7 +4204,7 @@
         /* ---------- Theme Manager (Pure Light Mode Only) ---------- */
         const Theme = {
             init() {
-                localStorage.removeItem('ajTravelsTheme');
+                try { localStorage.removeItem('ajTravelsTheme'); } catch (_) { }
                 document.documentElement.removeAttribute('data-theme');
                 document.documentElement.setAttribute('data-theme', 'light');
             },
@@ -4207,10 +4215,10 @@
         };
 
         // Progressive Web App (PWA) Registration — always force SW update & purge old caches
-        window.AJ_PORTAL_VERSION = '2026-12-01-v5-neumorphic';
+        window.AJ_PORTAL_VERSION = '2026-12-02-v7-realtime-opt';
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('serviceWorker.js?v=6').then(reg => {
+                navigator.serviceWorker.register('serviceWorker.js?v=7').then(reg => {
                     if (reg && typeof reg.update === 'function') reg.update().catch(() => { });
                 }).catch(() => { });
             });
@@ -4218,7 +4226,7 @@
 
         /* ---------- Currency ---------- */
         const Currency = {
-            KEY: 'ajTravelsCurrency',
+            _code: 'INR',
             OPTIONS: [
                 {
                     "code": "AFN",
@@ -6072,19 +6080,19 @@
             },
             syncFromCloud(code) {
                 if (!code || !this.OPTIONS.some(o => o.code === code)) return;
-                try { localStorage.setItem(this.KEY, code); } catch (_) { }
+                this._code = code;
             },
             optionsHtml() {
                 return this.OPTIONS.map(o => `<option value="${Utils.escapeHtml(o.code)}">${Utils.escapeHtml(o.country || o.name)} · ${Utils.escapeHtml(o.label)}</option>`).join('');
             },
             getCode() {
-                return localStorage.getItem(this.KEY) || 'INR';
+                return this._code || 'INR';
             },
             get() {
                 return this.OPTIONS.find(o => o.code === this.getCode()) || this.OPTIONS[0];
             },
             set(code) {
-                localStorage.setItem(this.KEY, code);
+                this._code = code || 'INR';
                 Utils.showToast('Currency', `Display set to ${this.get().label}`);
             },
             refreshDisplayedAmounts() {
@@ -6105,7 +6113,8 @@
                     'ajTravelsInquiries', 'ajTravelsBookings', 'ajTravelsEmployees',
                     'ajTravelsAttendance', 'ajTravelsSalarySettings', 'ajTravelsHolidays',
                     'ajTravelsCompanyConfig', 'ajTravelsLeaveRequests', 'ajTravelsExpenses',
-                    'ajCalendarEvents', 'ajHolidays', 'ajCompanySettings', 'ajAuditClearedBackup'
+                    'ajCalendarEvents', 'ajHolidays', 'ajCompanySettings', 'ajAuditClearedBackup',
+                    'ajTravelsUser', 'ajTravelsCurrency', 'ajTravelsTheme'
                 ];
                 try {
                     keys.forEach(k => localStorage.removeItem(k));
@@ -6113,6 +6122,7 @@
                         const k = localStorage.key(idx);
                         if (k && k.startsWith('ajUserSettings_')) localStorage.removeItem(k);
                     }
+                    if (typeof sessionStorage !== 'undefined') sessionStorage.clear();
                 } catch (_) { }
             },
             clearAllLocalData() {
@@ -6359,7 +6369,6 @@
                 const curUser = Auth.getUser();
                 if (curUser && (curUser.id === e.id || (curUser.email && e.email && curUser.email.toLowerCase() === e.email.toLowerCase()))) {
                     Object.assign(curUser, e);
-                    try { localStorage.setItem(Auth.USER_KEY, JSON.stringify(curUser)); } catch (_) { }
                 }
 
                 // Keep salary_settings in sync (admin-only in Firestore)
@@ -6415,8 +6424,10 @@
 
             clearLocalCache() {
                 this.clearLegacyLocalKeys();
-                if (typeof FirestoreSync !== 'undefined' && FirestoreSync.init) {
-                    FirestoreSync.init();
+                if (typeof FirestoreSync !== 'undefined' && FirestoreSync.resync) {
+                    FirestoreSync.resync();
+                } else if (typeof FirestoreSync !== 'undefined' && FirestoreSync.init) {
+                    FirestoreSync.init(true);
                 }
             },
 
@@ -6769,7 +6780,6 @@
                             if (matching.currencyCode && typeof Currency !== 'undefined' && Currency.syncFromCloud) {
                                 Currency.syncFromCloud(matching.currencyCode);
                             }
-                            try { localStorage.setItem(Auth.USER_KEY, JSON.stringify(curUser)); } catch (_) { }
                         }
                     }
                 }
@@ -6807,9 +6817,11 @@
             enabled: true,
             dbAvailable: true,
             isBlocked: false,
-            _syncTimer: null,
-            _listenersAttached: false,
-            _inFlightFetch: null,
+            _unsubscribes: [],
+            _auditUnsub: null,
+            _activeSessionKey: null,
+            _initPromise: null,
+            _isHydrated: false,
             _deletedTombstones: new Map(),
 
             _markDeleted(col, ids) {
@@ -6834,177 +6846,243 @@
                 });
             },
 
-            async init() {
-                if (!window.Firebase?.db) return;
-                this.enabled = true;
-                this.dbAvailable = true;
-                // Hydrate data directly from Cloud Firestore (database: default)
-                await this.fetchInitialData().catch(() => { });
-                // Periodic cloud sync every 15 seconds across all devices
-                if (!this._syncTimer) {
-                    this._syncTimer = setInterval(() => {
-                        if (Auth.isAuthenticated() && window.Firebase?.auth?.currentUser) {
-                            this.fetchInitialData().catch(() => { });
-                        }
-                    }, 15000);
+            _emitSynced(payload, forceDispatch = false) {
+                if (!payload || !Object.keys(payload).length) return;
+                Storage.replaceAll(payload);
+                if (this._isHydrated || forceDispatch) {
+                    window.dispatchEvent(new CustomEvent('storage-synced', { detail: payload }));
                 }
-                // Immediate sync when switching back to browser tab / mobile app
-                if (!this._listenersAttached) {
-                    this._listenersAttached = true;
-                    const syncNow = () => {
-                        if (Auth.isAuthenticated() && window.Firebase?.auth?.currentUser && !document.hidden) {
-                            this.fetchInitialData().catch(() => { });
+            },
+
+            _subscribeQuery(col, key, qRef, initialPromises) {
+                const F = window.Firebase;
+                if (!F?.onSnapshot || !qRef) return;
+                let resolved = false;
+                const p = new Promise(resolve => {
+                    const unsub = F.onSnapshot(
+                        qRef,
+                        snap => {
+                            const data = snap ? this._filterDeleted(col, snap.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id }))) : [];
+                            this._emitSynced({ [key]: data });
+                            if (!resolved) { resolved = true; resolve(); }
+                        },
+                        err => {
+                            console.warn('Firestore snapshot error for', col, err?.code || err);
+                            if (!resolved) { resolved = true; resolve(); }
+                        }
+                    );
+                    this._unsubscribes.push(unsub);
+                });
+                initialPromises.push(p);
+            },
+
+            _subscribeDoc(key, docRef, mapFn, initialPromises) {
+                const F = window.Firebase;
+                if (!F?.onSnapshot || !docRef) return;
+                let resolved = false;
+                const p = new Promise(resolve => {
+                    const unsub = F.onSnapshot(
+                        docRef,
+                        snap => {
+                            const payload = mapFn(snap);
+                            if (payload) this._emitSynced(payload);
+                            if (!resolved) { resolved = true; resolve(); }
+                        },
+                        err => {
+                            console.warn('Firestore doc snapshot error for', key, err?.code || err);
+                            if (!resolved) { resolved = true; resolve(); }
+                        }
+                    );
+                    this._unsubscribes.push(unsub);
+                });
+                initialPromises.push(p);
+            },
+
+            _subscribeMergedQueries(col, key, queryRefs, initialPromises) {
+                const F = window.Firebase;
+                if (!F?.onSnapshot || !Array.isArray(queryRefs) || !queryRefs.length) return;
+                const buckets = queryRefs.map(() => []);
+                const settled = queryRefs.map(() => false);
+                let allSettled = false;
+                const p = new Promise(resolve => {
+                    const flush = () => {
+                        const map = new Map();
+                        buckets.forEach(list => list.forEach(item => map.set(item.id, item)));
+                        const merged = this._filterDeleted(col, Array.from(map.values()));
+                        this._emitSynced({ [key]: merged });
+                        if (!allSettled && settled.every(Boolean)) {
+                            allSettled = true;
+                            resolve();
                         }
                     };
-                    window.addEventListener('focus', syncNow);
-                    document.addEventListener('visibilitychange', syncNow);
-                }
-            },
-
-            fetchInitialData() {
-                if (this._inFlightFetch) return this._inFlightFetch;
-                this._inFlightFetch = this._runFetchInitialData().finally(() => {
-                    this._inFlightFetch = null;
+                    queryRefs.forEach((qRef, idx) => {
+                        const unsub = F.onSnapshot(
+                            qRef,
+                            snap => {
+                                buckets[idx] = snap && !snap.empty
+                                    ? snap.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id }))
+                                    : [];
+                                settled[idx] = true;
+                                flush();
+                            },
+                            err => {
+                                console.warn('Firestore scoped snapshot error for', col, idx, err?.code || err);
+                                settled[idx] = true;
+                                flush();
+                            }
+                        );
+                        this._unsubscribes.push(unsub);
+                    });
                 });
-                return this._inFlightFetch;
+                initialPromises.push(p);
             },
 
-            async _runFetchInitialData() {
+            async init(force = false) {
                 const F = window.Firebase;
                 if (!F?.db || !Auth.isAuthenticated() || !F.auth?.currentUser?.uid) return;
                 const u = Auth.getUser();
                 const fbUid = F.auth.currentUser.uid;
-                if (!u || !fbUid) return;
+                const isAdmin = u.role === 'admin' || Auth.isAdminEmail(F.auth.currentUser.email);
+                const sessionKey = `${fbUid}:${isAdmin ? 'admin' : 'emp'}`;
+
+                if (!force && this._activeSessionKey === sessionKey && this._unsubscribes.length > 0) {
+                    return this._initPromise || undefined;
+                }
+                if (!force && this._initPromise && this._activeSessionKey === sessionKey) {
+                    return this._initPromise;
+                }
+
+                this.stop();
+                this.enabled = true;
+                this.dbAvailable = true;
+                this._activeSessionKey = sessionKey;
+                this._isHydrated = false;
+                Storage.clearLegacyLocalKeys();
+
+                this._initPromise = this._attachRealtimeListeners(isAdmin, fbUid).finally(() => {
+                    this._isHydrated = true;
+                    window.dispatchEvent(new CustomEvent('storage-synced', { detail: { ready: true, ts: Date.now() } }));
+                });
+                return this._initPromise;
+            },
+
+            resync() {
+                return this.init(true);
+            },
+
+            fetchInitialData() {
+                return this.init(false);
+            },
+
+            async _attachRealtimeListeners(isAdmin, fbUid) {
+                const F = window.Firebase;
+                if (!F?.db || !F.onSnapshot) return;
+                const initialPromises = [];
 
                 try {
-                    const updatePayload = {};
-                    const isAdmin = u.role === 'admin' || Auth.isAdminEmail(F.auth.currentUser.email);
-
                     if (isAdmin) {
-                        const cols = [
-                            { col: 'inquiries', key: 'inquiries' },
-                            { col: 'bookings', key: 'bookings' },
-                            { col: 'users', key: 'employees' },
-                            { col: 'attendance', key: 'attendance' },
-                            { col: 'expenses', key: 'expenses' },
-                            { col: 'salary_settings', key: 'salary_settings' },
-                            { col: 'leave_requests', key: 'leaves' },
-                            { col: 'calendar_events', key: 'calendar_events' },
-                            { col: 'holidays', key: 'holidays' },
-                            { col: 'company_settings', key: 'company_settings' },
-                            { col: 'audit_logs', key: 'audit_logs' }
+                        const limitedCols = [
+                            { col: 'inquiries', key: 'inquiries', cap: 500 },
+                            { col: 'bookings', key: 'bookings', cap: 500 },
+                            { col: 'users', key: 'employees', cap: 200 },
+                            { col: 'attendance', key: 'attendance', cap: 500 },
+                            { col: 'expenses', key: 'expenses', cap: 300 },
+                            { col: 'salary_settings', key: 'salary_settings', cap: 200 },
+                            { col: 'leave_requests', key: 'leaves', cap: 300 },
+                            { col: 'calendar_events', key: 'calendar_events', cap: 300 },
+                            { col: 'holidays', key: 'holidays', cap: 100 }
                         ];
-
-                        const [results, userSettingsRes] = await Promise.all([
-                            Promise.allSettled(cols.map(item =>
-                                F.getDocs(F.collection(F.db, item.col)).then(snap => ({
-                                    col: item.col,
-                                    key: item.key,
-                                    data: snap ? this._filterDeleted(item.col, snap.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id }))) : []
-                                }))
-                            )),
-                            F.getDoc(F.doc(F.db, 'user_settings', fbUid)).catch(() => null)
-                        ]);
-
-                        results.forEach((res, idx) => {
-                            if (res.status === 'fulfilled' && res.value) {
-                                updatePayload[res.value.key] = res.value.data;
-                            } else if (res.status === 'rejected') {
-                                console.warn('Firestore fetch failed for', cols[idx].col, res.reason);
-                            }
+                        limitedCols.forEach(item => {
+                            const qRef = F.query(F.collection(F.db, item.col), F.limit(item.cap));
+                            this._subscribeQuery(item.col, item.key, qRef, initialPromises);
                         });
-                        if (userSettingsRes && userSettingsRes.exists()) {
-                            updatePayload.user_settings = { uid: fbUid, data: userSettingsRes.data() };
-                        }
                     } else {
-                        // Active employee: strictly scoped Firestore queries matching server-side firestore.rules
-                        const mergeSnaps = (col, snaps) => {
-                            const map = new Map();
-                            let anySuccess = false;
-                            snaps.forEach(r => {
-                                if (r.status === 'fulfilled' && r.value) {
-                                    anySuccess = true;
-                                    if (!r.value.empty) {
-                                        r.value.docs.forEach(d => map.set(d.id, { id: d.id, ...d.data(), _fsDocId: d.id }));
-                                    }
-                                }
-                            });
-                            return anySuccess ? this._filterDeleted(col, Array.from(map.values())) : null;
-                        };
+                        // Active employee: single-instance real-time scoped queries matching firestore.rules + limit caps
+                        this._subscribeMergedQueries('inquiries', 'inquiries', [
+                            F.query(F.collection(F.db, 'inquiries'), F.where('employeeId', '==', fbUid), F.limit(300)),
+                            F.query(F.collection(F.db, 'inquiries'), F.where('assignedTo', '==', fbUid), F.limit(300)),
+                            F.query(F.collection(F.db, 'inquiries'), F.where('createdBy', '==', fbUid), F.limit(300))
+                        ], initialPromises);
 
-                        const [
-                            inqRes,
-                            bkRes,
-                            attRes,
-                            leaveRes,
-                            userDocRes,
-                            salDocRes,
-                            userSetRes,
-                            calRes,
-                            holRes,
-                            compRes
-                        ] = await Promise.all([
-                            Promise.allSettled([
-                                F.getDocs(F.query(F.collection(F.db, 'inquiries'), F.where('employeeId', '==', fbUid))),
-                                F.getDocs(F.query(F.collection(F.db, 'inquiries'), F.where('assignedTo', '==', fbUid))),
-                                F.getDocs(F.query(F.collection(F.db, 'inquiries'), F.where('createdBy', '==', fbUid)))
-                            ]),
-                            Promise.allSettled([
-                                F.getDocs(F.query(F.collection(F.db, 'bookings'), F.where('employeeId', '==', fbUid))),
-                                F.getDocs(F.query(F.collection(F.db, 'bookings'), F.where('assignedTo', '==', fbUid))),
-                                F.getDocs(F.query(F.collection(F.db, 'bookings'), F.where('createdBy', '==', fbUid)))
-                            ]),
-                            Promise.allSettled([
-                                F.getDocs(F.query(F.collection(F.db, 'attendance'), F.where('employeeId', '==', fbUid))),
-                                F.getDocs(F.query(F.collection(F.db, 'attendance'), F.where('empId', '==', fbUid)))
-                            ]),
-                            Promise.allSettled([
-                                F.getDocs(F.query(F.collection(F.db, 'leave_requests'), F.where('employeeId', '==', fbUid))),
-                                F.getDocs(F.query(F.collection(F.db, 'leave_requests'), F.where('empId', '==', fbUid)))
-                            ]),
-                            F.getDoc(F.doc(F.db, 'users', fbUid)).catch(() => null),
-                            F.getDoc(F.doc(F.db, 'salary_settings', fbUid)).catch(() => null),
-                            F.getDoc(F.doc(F.db, 'user_settings', fbUid)).catch(() => null),
-                            F.getDocs(F.collection(F.db, 'calendar_events')).catch(() => null),
-                            F.getDocs(F.collection(F.db, 'holidays')).catch(() => null),
-                            F.getDocs(F.collection(F.db, 'company_settings')).catch(() => null)
-                        ]);
+                        this._subscribeMergedQueries('bookings', 'bookings', [
+                            F.query(F.collection(F.db, 'bookings'), F.where('employeeId', '==', fbUid), F.limit(300)),
+                            F.query(F.collection(F.db, 'bookings'), F.where('assignedTo', '==', fbUid), F.limit(300)),
+                            F.query(F.collection(F.db, 'bookings'), F.where('createdBy', '==', fbUid), F.limit(300))
+                        ], initialPromises);
 
-                        const inqs = mergeSnaps('inquiries', inqRes);
-                        if (inqs !== null) updatePayload.inquiries = inqs;
-                        const bks = mergeSnaps('bookings', bkRes);
-                        if (bks !== null) updatePayload.bookings = bks;
-                        const atts = mergeSnaps('attendance', attRes);
-                        if (atts !== null) updatePayload.attendance = atts;
-                        const lvs = mergeSnaps('leave_requests', leaveRes);
-                        if (lvs !== null) updatePayload.leaves = lvs;
-                        if (userDocRes && userDocRes.exists()) updatePayload.employees = [{ id: userDocRes.id, ...userDocRes.data(), _fsDocId: userDocRes.id }];
-                        if (salDocRes && salDocRes.exists()) updatePayload.salary_settings = [{ id: salDocRes.id, ...salDocRes.data(), _fsDocId: salDocRes.id }];
-                        if (userSetRes && userSetRes.exists()) updatePayload.user_settings = { uid: fbUid, data: userSetRes.data() };
-                        if (calRes) updatePayload.calendar_events = this._filterDeleted('calendar_events', calRes.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id })));
-                        if (holRes) updatePayload.holidays = this._filterDeleted('holidays', holRes.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id })));
-                        if (compRes) updatePayload.company_settings = compRes.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id }));
+                        this._subscribeMergedQueries('attendance', 'attendance', [
+                            F.query(F.collection(F.db, 'attendance'), F.where('employeeId', '==', fbUid), F.limit(300)),
+                            F.query(F.collection(F.db, 'attendance'), F.where('empId', '==', fbUid), F.limit(300))
+                        ], initialPromises);
+
+                        this._subscribeMergedQueries('leave_requests', 'leaves', [
+                            F.query(F.collection(F.db, 'leave_requests'), F.where('employeeId', '==', fbUid), F.limit(200)),
+                            F.query(F.collection(F.db, 'leave_requests'), F.where('empId', '==', fbUid), F.limit(200))
+                        ], initialPromises);
+
+                        this._subscribeDoc('employees', F.doc(F.db, 'users', fbUid), snap => (
+                            snap && snap.exists() ? { employees: [{ id: snap.id, ...snap.data(), _fsDocId: snap.id }] } : null
+                        ), initialPromises);
+
+                        this._subscribeDoc('salary_settings', F.doc(F.db, 'salary_settings', fbUid), snap => (
+                            snap && snap.exists() ? { salary_settings: [{ id: snap.id, ...snap.data(), _fsDocId: snap.id }] } : null
+                        ), initialPromises);
+
+                        this._subscribeQuery('calendar_events', 'calendar_events', F.query(F.collection(F.db, 'calendar_events'), F.limit(300)), initialPromises);
+                        this._subscribeQuery('holidays', 'holidays', F.query(F.collection(F.db, 'holidays'), F.limit(100)), initialPromises);
                     }
 
-                    if (Object.keys(updatePayload).length > 0) {
-                        Storage.clearLegacyLocalKeys();
-                        Storage.replaceAll(updatePayload);
-                        window.dispatchEvent(new CustomEvent('storage-synced', { detail: updatePayload }));
-                    }
+                    // Shared single-doc listeners (1 doc each, live updates)
+                    this._subscribeDoc('company_settings', F.doc(F.db, 'company_settings', 'main'), snap => (
+                        snap && snap.exists() ? { company_settings: [{ id: snap.id, ...snap.data(), _fsDocId: snap.id }] } : null
+                    ), initialPromises);
+
+                    this._subscribeDoc('user_settings', F.doc(F.db, 'user_settings', fbUid), snap => (
+                        snap && snap.exists() ? { user_settings: { uid: fbUid, data: snap.data() } } : null
+                    ), initialPromises);
+
+                    await Promise.allSettled(initialPromises);
                 } catch (e) {
-                    console.warn('Firestore fetchInitialData error:', e);
+                    console.warn('Firestore real-time subscription error:', e);
+                }
+            },
+
+            startAuditListener() {
+                const F = window.Firebase;
+                const u = Auth.getUser();
+                if (!F?.db || !F.onSnapshot || !u || u.role !== 'admin') return;
+                if (this._auditUnsub) return; // Already attached cleanly
+                const qRef = F.query(F.collection(F.db, 'audit_logs'), F.orderBy('timestamp', 'desc'), F.limit(150));
+                this._auditUnsub = F.onSnapshot(
+                    qRef,
+                    snap => {
+                        const data = snap ? this._filterDeleted('audit_logs', snap.docs.map(d => ({ id: d.id, ...d.data(), _fsDocId: d.id }))) : [];
+                        this._emitSynced({ audit_logs: data }, true);
+                    },
+                    err => console.warn('Audit listener error:', err?.code || err)
+                );
+            },
+
+            stopAuditListener() {
+                if (this._auditUnsub) {
+                    try { this._auditUnsub(); } catch (_) { }
+                    this._auditUnsub = null;
                 }
             },
 
             listenAll() {
-                // High-speed parallel REST polling via getDocs
+                return this.init(false);
             },
 
             stop() {
-                if (this._syncTimer) {
-                    clearInterval(this._syncTimer);
-                    this._syncTimer = null;
-                }
+                this._unsubscribes.forEach(unsub => {
+                    try { if (typeof unsub === 'function') unsub(); } catch (_) { }
+                });
+                this._unsubscribes = [];
+                this.stopAuditListener();
+                this._activeSessionKey = null;
+                this._initPromise = null;
+                this._isHydrated = false;
             },
 
             async saveDoc(col, id, data) {
@@ -7039,7 +7117,8 @@
             },
 
             async deleteDoc(col, id, extraDocIds = []) {
-                const candidateIds = Array.from(new Set([id, ...(Array.isArray(extraDocIds) ? extraDocIds : [extraDocIds])].filter(x => x != null && x !== '').map(String)));
+                const extraArr = (Array.isArray(extraDocIds) ? extraDocIds : [extraDocIds]).filter(x => x != null && x !== '');
+                const candidateIds = Array.from(new Set([id, ...extraArr].filter(x => x != null && x !== '').map(String)));
                 this._markDeleted(col, candidateIds);
                 if (!this.enabled || !window.Firebase?.db) return false;
                 const F = window.Firebase;
@@ -7049,10 +7128,10 @@
                 }
                 try {
                     const ops = candidateIds.map(docId => F.deleteDoc(F.doc(F.db, col, docId)));
-                    // Fallback: also remove any Firestore doc whose `id` field matches even if auto-ID was used
-                    if (F.query && F.where && id != null && id !== '') {
+                    // Fallback only if caller didn't supply _fsDocId, bounded by limit(5)
+                    if (!extraArr.length && F.query && F.where && id != null && id !== '') {
                         try {
-                            const snap = await F.getDocs(F.query(F.collection(F.db, col), F.where('id', '==', String(id))));
+                            const snap = await F.getDocs(F.query(F.collection(F.db, col), F.where('id', '==', String(id)), F.limit(5)));
                             if (snap && !snap.empty) {
                                 snap.docs.forEach(d => {
                                     this._markDeleted(col, d.id);
@@ -7104,26 +7183,17 @@
                 return String(role || '').trim().toLowerCase() === 'admin';
             },
 
+            _freshLoginProfile: null,
+
             init() {
-                const s = localStorage.getItem(this.USER_KEY);
-                if (s) {
-                    try {
-                        this.currentUser = JSON.parse(s);
-                        if (this.currentUser && this.isBossAdmin(this.currentUser.email, this.currentUser.role)) {
-                            this.currentUser.role = 'admin';
-                            localStorage.setItem(this.USER_KEY, JSON.stringify(this.currentUser));
-                        }
-                    } catch (_) { }
-                }
+                try { localStorage.removeItem(this.USER_KEY); } catch (_) { }
             },
 
             setUser(u) {
                 if (u && this.isBossAdmin(u.email, u.role)) {
                     u.role = 'admin';
                 }
-                this.currentUser = u;
-                if (u) localStorage.setItem(this.USER_KEY, JSON.stringify(u));
-                else localStorage.removeItem(this.USER_KEY);
+                this.currentUser = u || null;
             },
 
             getUser() {
@@ -7141,6 +7211,7 @@
 
                 const F = window.Firebase;
                 if (F) {
+                    this._loginInProgress = true;
                     try {
                         const email = identifier.includes('@') ? identifier.trim() : await FirestoreSync.resolveEmail(identifier).catch(() => identifier);
                         const cred = await F.signInWithEmailAndPassword(F.auth, email, password);
@@ -7155,6 +7226,7 @@
                         if (F.db && FirestoreSync.dbAvailable !== false) {
                             try {
                                 const prof = await F.getDoc(F.doc(F.db, 'users', cred.user.uid));
+                                this._freshLoginProfile = { uid: cred.user.uid, data: prof.exists() ? prof.data() : null, ts: Date.now() };
                                 let userStatus = 'active';
                                 if (prof.exists()) {
                                     const p = prof.data();
@@ -7287,15 +7359,18 @@
                             }
                         }
 
+                        FirestoreSync.stop();
                         Storage.clearAllLocalData();
                         FirestoreSync.enabled = true;
                         this.setUser({ id: cred.user.uid, name, email: cred.user.email, contact, role, rank, source: 'firebase' });
-                        // Wait for initial Firestore hydration so all cloud data renders right away
+                        // Wait for initial Firestore real-time hydration so all cloud data renders right away
                         await FirestoreSync.init().catch(() => { });
                         return { success: true };
                     } catch (fbErr) {
                         const code = fbErr?.code || '';
                         return { success: false, error: this._friendlyAuthError(code) };
+                    } finally {
+                        this._loginInProgress = false;
                     }
                 }
 
@@ -7534,28 +7609,14 @@
                 this._clearedBackup = [...(this._logs.length ? this._logs : this.getDefaultLogs())];
                 this._clearedAt = Date.now();
                 this._logs = [];
-                try {
-                    localStorage.setItem('ajAuditClearedBackup', JSON.stringify({ at: this._clearedAt, logs: this._clearedBackup }));
-                } catch (_) { }
             },
             undoClear() {
                 if (!this._clearedAt) return;
                 this._logs = [...this._clearedBackup];
                 this._clearedBackup = [];
                 this._clearedAt = null;
-                try { localStorage.removeItem('ajAuditClearedBackup'); } catch (_) { }
             },
             checkExpiredClear() {
-                if (!this._clearedAt) {
-                    try {
-                        const saved = localStorage.getItem('ajAuditClearedBackup');
-                        if (saved) {
-                            const parsed = JSON.parse(saved);
-                            this._clearedAt = parsed.at;
-                            this._clearedBackup = parsed.logs || [];
-                        }
-                    } catch (_) { }
-                }
                 if (this._clearedAt && (Date.now() - this._clearedAt > 5 * 60 * 1000)) {
                     this.permanentPurge();
                 }
@@ -7564,11 +7625,11 @@
                 this._clearedBackup = [];
                 this._clearedAt = null;
                 this._logs = [];
-                try { localStorage.removeItem('ajAuditClearedBackup'); } catch (_) { }
                 if (window.Firebase?.db && FirestoreSync.enabled) {
                     try {
                         const F = window.Firebase;
-                        const snap = await F.getDocs(F.collection(F.db, 'audit_logs'));
+                        const qRef = F.limit ? F.query(F.collection(F.db, 'audit_logs'), F.limit(200)) : F.collection(F.db, 'audit_logs');
+                        const snap = await F.getDocs(qRef);
                         const deletes = snap.docs.map(d => F.deleteDoc(d.ref));
                         await Promise.all(deletes);
                     } catch (_) { }
@@ -8428,8 +8489,47 @@
                 'PROFIT', 'RECEIVED PAYMENT', 'PAYMENT DATE', 'ISSUED FROM', 'REMARKS'
             ],
             EXTENDED_BOOKING_HEADERS: [
-                'PASSPORT NO.', 'PASSPORT EXPIRY & STATUS', 'MEAL PREF.', 'SEAT PREF.', 'FREQUENT FLYER', 'SSR / ASSISTANCE'
+                'PASSPORT EXACT NAME', 'PASSPORT NO. & TYPE', 'NATIONALITY', 'SEX', 'DOB',
+                'PLACE OF BIRTH (POB)', 'ISSUE DATE', 'EXPIRY DATE & STATUS', 'ISSUING AUTHORITY',
+                'MEAL PREF.', 'SEAT PREF.', 'FREQUENT FLYER', 'SSR / ASSISTANCE'
             ],
+            formatPaxExtraFields(pax = {}, departureDate = '') {
+                const pp = pax.passport || {};
+                const tp = pax.travelPrefs || {};
+                const pv = this.checkPassportValidity(pp.dateOfExpiry, departureDate);
+                const exactName = [pp.surname, pp.givenNames].filter(Boolean).join(' / ');
+                const typeCountry = [pp.type || 'PP', pp.issuingCountry].filter(Boolean).join(' · ');
+                const ppNumType = pp.number ? `${pp.number}${typeCountry ? ' (' + typeCountry + ')' : ''}` : '';
+                const dobStr = pp.dob ? this.formatSheetDate(pp.dob) : '';
+                const issueStr = pp.dateOfIssue ? this.formatSheetDate(pp.dateOfIssue) : '';
+                const expStatusStr = pp.dateOfExpiry ? `${this.formatSheetDate(pp.dateOfExpiry)} (${pv.label})` : '';
+                const mealStr = (tp.mealCode && tp.mealCode !== 'Standard / None')
+                    ? `${tp.mealCode}${tp.mealNote ? ' - ' + tp.mealNote : ''}`
+                    : (tp.mealNote || '');
+                const seatStr = (tp.seatPref && tp.seatPref !== 'No Preference') ? tp.seatPref : '';
+                const ffStr = [tp.ffAirline, tp.ffNumber].filter(Boolean).join(' · ');
+                const ssrStr = [
+                    Array.isArray(tp.ssrCodes) && tp.ssrCodes.length ? tp.ssrCodes.join(', ') : '',
+                    tp.ssrNote || ''
+                ].filter(Boolean).join(' — ');
+                return {
+                    exactName,
+                    ppNumType,
+                    nationality: pp.nationality || '',
+                    sex: pp.sex || '',
+                    dobStr,
+                    placeOfBirth: pp.placeOfBirth || '',
+                    issueStr,
+                    expStatusStr,
+                    isWarning: pv.isWarning,
+                    hasExpiry: Boolean(pp.dateOfExpiry),
+                    issuingAuthority: pp.issuingAuthority || '',
+                    mealStr,
+                    seatStr,
+                    ffStr,
+                    ssrStr
+                };
+            },
             normalizePaxExtras(p = {}) {
                 const tp = (p && p.travelPrefs) || {};
                 const pp = (p && p.passport) || {};
@@ -8627,7 +8727,9 @@
 
                 const bookingDate = String(rec.bookingDate || rec.issuedDate || rec.closingDate || rec.inquiryDate || '').slice(0, 10);
                 const departureDate = String(rec.departureDate || rec.travelDate || '').slice(0, 10);
-                const returnDate = String(rec.returnDate || '').slice(0, 10);
+                const rawRetDate = String(rec.returnDate || '').slice(0, 10);
+                const tripType = rec.tripType || (rawRetDate ? 'Round Trip' : (Array.isArray(rec.segments) && rec.segments.length ? 'Multi-City' : 'One Way'));
+                const returnDate = tripType === 'One Way' ? '' : rawRetDate;
                 const paymentDate = String(rec.paymentDate || '').slice(0, 10);
                 const systemPNR = rec.systemPNR || rec.gdsPNR || rec.pnr || '';
                 const airlinePNR = rec.airlinePNR || '';
@@ -8644,6 +8746,7 @@
                     bookingDate,
                     departureDate,
                     returnDate,
+                    tripType,
                     systemPNR,
                     airlinePNR,
                     passengersList: paxList,
@@ -8847,12 +8950,16 @@
                         const extraTds = extraCellsFn ? extraCellsFn(raw, n) : '';
                         const actTd = actionsFn ? `<td onclick="event.stopPropagation()">${actionsFn(raw, n)}</td>` : '<td>—</td>';
 
+                        const returnCellHtml = n.tripType === 'One Way'
+                            ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>'
+                            : (n.returnDate ? Utils.escapeHtml(this.formatSheetDate(n.returnDate)) : '<span class="text-muted">—</span>');
+
                         tableRows += `
                         <tr class="month-data-row tr-clickable ${extraCls}" data-month-group="${monthKey}" data-section="${section}" ${clickAttr}>
                             <td style="text-align:center;font-weight:700;color:#475569;">${globalSr}</td>
                             <td>${Utils.escapeHtml(this.formatSheetDate(n.bookingDate))}</td>
                             <td>${Utils.escapeHtml(this.formatSheetDate(n.departureDate))}${routeLine}</td>
-                            <td>${n.returnDate ? Utils.escapeHtml(this.formatSheetDate(n.returnDate)) : '<span class="text-muted">—</span>'}</td>
+                            <td>${returnCellHtml}</td>
                             <td class="font-mono" style="font-weight:700;">${Utils.escapeHtml(n.systemPNR || '—')}</td>
                             <td class="font-mono" style="font-weight:700;color:#0284C7;">${Utils.escapeHtml(n.airlinePNR || '—')}</td>
                             <td style="min-width:210px;">${namesStack}</td>
@@ -8914,7 +9021,7 @@
                                     <div style="font-size:11px;font-weight:700;color:#64748B;">#${mobSr} · ${Utils.escapeHtml(this.formatSheetDate(n.bookingDate))} · ${Utils.escapeHtml(n.issuedFrom || 'Direct')}</div>
                                     <div style="font-weight:800;font-size:15px;color:#0F172A;margin-top:2px;">${Utils.escapeHtml(n.passengersList[0]?.name || 'Passenger')} ${n.paxCounts.total > 1 ? `<span class="pax-cat-tag">+${n.paxCounts.total - 1} more</span>` : ''}</div>
                                     <div style="font-size:12px;color:#2563EB;font-weight:600;margin-top:2px;">
-                                        Dep: ${Utils.escapeHtml(this.formatSheetDate(n.departureDate))}${n.returnDate ? ` · Ret: ${Utils.escapeHtml(this.formatSheetDate(n.returnDate))}` : ''}
+                                        Dep: ${Utils.escapeHtml(this.formatSheetDate(n.departureDate))}${n.tripType === 'One Way' ? ' · One Way' : (n.returnDate ? ` · Ret: ${Utils.escapeHtml(this.formatSheetDate(n.returnDate))}` : '')}
                                     </div>
                                     ${(n.systemPNR || n.airlinePNR) ? `<div style="font-size:11.5px;font-family:monospace;color:#334155;margin-top:2px;">SYS: ${Utils.escapeHtml(n.systemPNR || '—')} | AIR: ${Utils.escapeHtml(n.airlinePNR || '—')}</div>` : ''}
                                 </div>
@@ -9406,25 +9513,13 @@
                                 const remarkColor = n.isCritical ? 'E11D48' : '1E293B';
                                 const remarkFill = n.isCritical ? 'FFF1F2' : rowBg;
 
-                                const pp = pax.passport || {};
-                                const tp = pax.travelPrefs || {};
-                                const pv = TravelRecordUtil.checkPassportValidity(pp.dateOfExpiry, n.departureDate);
-                                const ppExpStr = pp.dateOfExpiry ? `${TravelRecordUtil.formatSheetDate(pp.dateOfExpiry)} (${pv.label})` : '';
-                                const mealStr = (tp.mealCode && tp.mealCode !== 'Standard / None')
-                                    ? `${tp.mealCode}${tp.mealNote ? ' - ' + tp.mealNote : ''}`
-                                    : (tp.mealNote || '');
-                                const seatStr = (tp.seatPref && tp.seatPref !== 'No Preference') ? tp.seatPref : '';
-                                const ffStr = [tp.ffAirline, tp.ffNumber].filter(Boolean).join(' ');
-                                const ssrStr = [
-                                    Array.isArray(tp.ssrCodes) && tp.ssrCodes.length ? tp.ssrCodes.join(', ') : '',
-                                    tp.ssrNote || ''
-                                ].filter(Boolean).join(' — ');
+                                const ex = TravelRecordUtil.formatPaxExtraFields(pax, n.departureDate);
 
                                 const cells = [
                                     { t: 'n', v: isFirst ? globalSr : null },
                                     { t: 's', v: isFirst ? TravelRecordUtil.formatSheetDate(n.bookingDate) : '' },
                                     { t: 's', v: isFirst ? TravelRecordUtil.formatSheetDate(n.departureDate) : '' },
-                                    { t: 's', v: isFirst ? (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '') : '' },
+                                    { t: 's', v: isFirst ? (n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '')) : '' },
                                     { t: 's', v: isFirst ? (n.systemPNR || '') : '', _bold: true },
                                     { t: 's', v: isFirst ? (n.airlinePNR || '') : '', _bold: true, _color: '0284C7' },
                                     { t: 's', v: `${pax.name} (${pax.category})`, _left: true },
@@ -9443,12 +9538,19 @@
                                 ];
                                 if (includeExtras) {
                                     cells.push(
-                                        { t: 's', v: pp.number ? `${pp.type || 'PP'} ${pp.issuingCountry ? pp.issuingCountry + ' ' : ''}${pp.number}`.trim() : '', _bold: Boolean(pp.number) },
-                                        { t: 's', v: ppExpStr, _color: pv.isWarning ? 'E11D48' : (ppExpStr ? '059669' : '1E293B'), _bg: pv.isWarning ? 'FFF1F2' : (ppExpStr ? 'ECFDF5' : undefined), _bold: pv.isWarning },
-                                        { t: 's', v: mealStr, _left: true },
-                                        { t: 's', v: seatStr },
-                                        { t: 's', v: ffStr },
-                                        { t: 's', v: ssrStr, _left: true, _color: ssrStr ? 'D97706' : '1E293B' }
+                                        { t: 's', v: ex.exactName, _left: true, _bold: Boolean(ex.exactName) },
+                                        { t: 's', v: ex.ppNumType, _bold: Boolean(ex.ppNumType) },
+                                        { t: 's', v: ex.nationality, _left: true },
+                                        { t: 's', v: ex.sex },
+                                        { t: 's', v: ex.dobStr },
+                                        { t: 's', v: ex.placeOfBirth, _left: true },
+                                        { t: 's', v: ex.issueStr },
+                                        { t: 's', v: ex.expStatusStr, _color: ex.isWarning ? 'E11D48' : (ex.hasExpiry ? '059669' : '1E293B'), _bg: ex.isWarning ? 'FFF1F2' : (ex.hasExpiry ? 'ECFDF5' : undefined), _bold: ex.isWarning || ex.hasExpiry },
+                                        { t: 's', v: ex.issuingAuthority },
+                                        { t: 's', v: ex.mealStr, _left: true },
+                                        { t: 's', v: ex.seatStr },
+                                        { t: 's', v: ex.ffStr },
+                                        { t: 's', v: ex.ssrStr, _left: true, _color: ex.ssrStr ? 'D97706' : '1E293B' }
                                     );
                                 }
 
@@ -9523,7 +9625,7 @@
                 ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, r - 1), c: colCount - 1 } });
                 ws['!merges'] = merges;
                 ws['!rows'] = rowsMeta;
-                ws['!cols'] = maxColLens.map((len, idx) => ({ wch: idx === 18 ? Math.min(Math.max(len, 28), 46) : Math.min(Math.max(len, 11), 32) }));
+                ws['!cols'] = maxColLens.map((len, idx) => ({ wch: idx === 18 ? Math.min(Math.max(len, 28), 46) : Math.min(Math.max(len, 12), 36) }));
 
                 XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
                 XLSX.writeFile(wb, `${sheetName.replace(/\s+/g, '_')}.xlsx`);
@@ -9549,9 +9651,7 @@
 
                 let startY = 26;
                 const includeExtras = Boolean(options && options.includeTravelAndPassport);
-                const headers = includeExtras
-                    ? [...TravelRecordUtil.SHEET_HEADERS, ...TravelRecordUtil.EXTENDED_BOOKING_HEADERS]
-                    : TravelRecordUtil.SHEET_HEADERS;
+                const headers = TravelRecordUtil.SHEET_HEADERS;
                 const groups = Array.isArray(monthGroups) ? monthGroups : [];
                 let globalSr = 0;
 
@@ -9596,11 +9696,12 @@
                     startY += 10.5;
 
                     const rowMeta = [];
+                    const paxRegisterRows = [];
+                    const paxRegisterMeta = [];
                     const body = items.map(raw => {
                         globalSr++;
                         const n = TravelRecordUtil.normalize(raw);
-                        const hasPpWarn = n.passengersList.some(p => TravelRecordUtil.checkPassportValidity(p.passport?.dateOfExpiry, n.departureDate).isWarning);
-                        rowMeta.push({ profitNeg: n.profit < 0, critical: n.isCritical, ppWarn: hasPpWarn });
+                        rowMeta.push({ profitNeg: n.profit < 0, critical: n.isCritical });
                         const paxNames = n.passengersList.map((p, i) => `${i + 1}. ${p.name} [${p.category}]`).join('\n');
                         const netCol = n.passengersList.map(p => Utils.formatCurrency(p.netFare, n.currencyCode)).join('\n');
                         const quotedCol = n.passengersList.map(p => Utils.formatCurrency(p.quotedFare, n.currencyCode)).join('\n');
@@ -9608,7 +9709,7 @@
                             globalSr,
                             TravelRecordUtil.formatSheetDate(n.bookingDate),
                             TravelRecordUtil.formatSheetDate(n.departureDate),
-                            n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '',
+                            n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : ''),
                             n.systemPNR || '',
                             n.airlinePNR || '',
                             paxNames,
@@ -9626,24 +9727,29 @@
                             n.remarks || ''
                         ];
                         if (includeExtras) {
-                            const ppNumCol = n.passengersList.map(p => p.passport?.number ? `${p.passport.type || 'PP'} ${p.passport.issuingCountry || ''} ${p.passport.number}`.trim() : '-').join('\n');
-                            const ppExpCol = n.passengersList.map(p => {
-                                const exp = p.passport?.dateOfExpiry;
-                                if (!exp) return '-';
-                                const pv = TravelRecordUtil.checkPassportValidity(exp, n.departureDate);
-                                return `${TravelRecordUtil.formatSheetDate(exp)} (${pv.label})`;
-                            }).join('\n');
-                            const mealCol = n.passengersList.map(p => {
-                                const tp = p.travelPrefs || {};
-                                return (tp.mealCode && tp.mealCode !== 'Standard / None') ? `${tp.mealCode.split(' - ')[0]}${tp.mealNote ? ' (' + tp.mealNote + ')' : ''}` : (tp.mealNote || '-');
-                            }).join('\n');
-                            const seatCol = n.passengersList.map(p => (p.travelPrefs?.seatPref && p.travelPrefs.seatPref !== 'No Preference') ? p.travelPrefs.seatPref : '-').join('\n');
-                            const ffCol = n.passengersList.map(p => [p.travelPrefs?.ffAirline, p.travelPrefs?.ffNumber].filter(Boolean).join(' ') || '-').join('\n');
-                            const ssrCol = n.passengersList.map(p => [
-                                p.travelPrefs?.ssrCodes?.length ? p.travelPrefs.ssrCodes.join(',') : '',
-                                p.travelPrefs?.ssrNote || ''
-                            ].filter(Boolean).join(' ') || '-').join('\n');
-                            rowArr.push(ppNumCol, ppExpCol, mealCol, seatCol, ffCol, ssrCol);
+                            const refTag = [n.airlinePNR || n.systemPNR, raw.invoiceNumber].filter(Boolean).join(' / ') || '-';
+                            n.passengersList.forEach((p, idx) => {
+                                const ex = TravelRecordUtil.formatPaxExtraFields(p, n.departureDate);
+                                paxRegisterMeta.push({ ppWarn: ex.isWarning, ppValid: ex.hasExpiry && !ex.isWarning, hasSsr: Boolean(ex.ssrStr) });
+                                paxRegisterRows.push([
+                                    `${globalSr}.${idx + 1}`,
+                                    refTag,
+                                    `${p.name} [${p.category}]`,
+                                    ex.exactName || '-',
+                                    ex.ppNumType || '-',
+                                    ex.nationality || '-',
+                                    ex.sex || '-',
+                                    ex.dobStr || '-',
+                                    ex.placeOfBirth || '-',
+                                    ex.issueStr || '-',
+                                    ex.expStatusStr || '-',
+                                    ex.issuingAuthority || '-',
+                                    ex.mealStr || '-',
+                                    ex.seatStr || '-',
+                                    ex.ffStr || '-',
+                                    ex.ssrStr || '-'
+                                ].map(v => this.sanitizePdfText(v)));
+                            });
                         }
                         return rowArr.map(v => this.sanitizePdfText(v));
                     });
@@ -9657,7 +9763,6 @@
                         this.sanitizePdfText(mTot.totalReceivedText),
                         '', '', ''
                     ];
-                    if (includeExtras) footRow.push('', '', '', '', '', '');
 
                     doc.autoTable({
                         head: [headers],
@@ -9669,8 +9774,8 @@
                         theme: 'grid',
                         rowPageBreak: 'avoid',
                         styles: {
-                            fontSize: includeExtras ? 5.6 : 6.4,
-                            cellPadding: includeExtras ? 1.5 : 1.9,
+                            fontSize: 6.4,
+                            cellPadding: 1.9,
                             overflow: 'linebreak',
                             valign: 'middle',
                             lineColor: [203, 213, 225],
@@ -9682,7 +9787,7 @@
                             fillColor: [238, 242, 255],
                             textColor: [30, 41, 59],
                             fontStyle: 'bold',
-                            fontSize: includeExtras ? 5.8 : 6.6,
+                            fontSize: 6.6,
                             halign: 'center',
                             lineColor: [199, 210, 254]
                         },
@@ -9690,23 +9795,23 @@
                             fillColor: [241, 245, 249],
                             textColor: [30, 41, 59],
                             fontStyle: 'bold',
-                            fontSize: includeExtras ? 6.2 : 7,
+                            fontSize: 6.8,
                             lineColor: [199, 210, 254]
                         },
                         alternateRowStyles: {
                             fillColor: [248, 250, 252]
                         },
                         columnStyles: {
-                            0: { cellWidth: 9, halign: 'center' },
-                            6: { cellWidth: includeExtras ? 30 : 38 },
-                            7: { cellWidth: includeExtras ? 18 : 22 },
+                            0: { cellWidth: 14, halign: 'center' },
+                            6: { cellWidth: 38 },
+                            7: { cellWidth: 22 },
                             10: { halign: 'right' },
                             11: { halign: 'right', fontStyle: 'bold', textColor: [225, 29, 72] },
                             12: { halign: 'right' },
                             13: { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] },
                             14: { halign: 'right', fontStyle: 'bold' },
                             15: { halign: 'right', textColor: [5, 150, 105] },
-                            18: { cellWidth: includeExtras ? 28 : 38 }
+                            18: { cellWidth: 38 }
                         },
                         didParseCell(hook) {
                             if (hook.section === 'body') {
@@ -9720,11 +9825,6 @@
                                     hook.cell.styles.fontStyle = 'bold';
                                     hook.cell.styles.fillColor = [255, 241, 242];
                                 }
-                                if (meta && includeExtras && hook.column.index === 20 && meta.ppWarn) {
-                                    hook.cell.styles.textColor = [225, 29, 72];
-                                    hook.cell.styles.fontStyle = 'bold';
-                                    hook.cell.styles.fillColor = [255, 241, 242];
-                                }
                             } else if (hook.section === 'foot') {
                                 if (hook.column.index === 11) hook.cell.styles.textColor = [225, 29, 72];
                                 if (hook.column.index === 13) hook.cell.styles.textColor = [37, 99, 235];
@@ -9733,7 +9833,86 @@
                             }
                         }
                     });
-                    startY = doc.lastAutoTable.finalY + 8;
+                    startY = doc.lastAutoTable.finalY + 5;
+
+                    if (includeExtras && paxRegisterRows.length) {
+                        if (startY > doc.internal.pageSize.getHeight() - 35) {
+                            doc.addPage();
+                            startY = 16;
+                        }
+                        doc.setFillColor(240, 249, 255);
+                        doc.setDrawColor(186, 230, 253);
+                        doc.roundedRect(marginX, startY, pageWidth - (marginX * 2), 7, 1.5, 1.5, 'FD');
+                        doc.setTextColor(3, 105, 161);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(8.2);
+                        doc.text(this.sanitizePdfText(`Passenger Passport, APIS & Travel Preferences Register — ${monthTitle} (${paxRegisterRows.length} Passenger${paxRegisterRows.length > 1 ? 's' : ''})`), marginX + 3, startY + 4.8);
+                        startY += 8.2;
+
+                        const apisHeaders = ['SR.', 'PNR / INVOICE', 'BOOKING PASSENGER', ...TravelRecordUtil.EXTENDED_BOOKING_HEADERS];
+                        doc.autoTable({
+                            head: [apisHeaders],
+                            body: paxRegisterRows,
+                            startY,
+                            margin: { left: marginX, right: marginX },
+                            tableWidth: pageWidth - (marginX * 2),
+                            theme: 'grid',
+                            rowPageBreak: 'avoid',
+                            styles: {
+                                fontSize: 6.4,
+                                cellPadding: 1.9,
+                                overflow: 'linebreak',
+                                valign: 'middle',
+                                lineColor: [203, 213, 225],
+                                lineWidth: 0.35,
+                                textColor: [30, 41, 59],
+                                fillColor: [255, 255, 255]
+                            },
+                            headStyles: {
+                                fillColor: [224, 242, 254],
+                                textColor: [15, 23, 42],
+                                fontStyle: 'bold',
+                                fontSize: 6.4,
+                                halign: 'center',
+                                lineColor: [186, 230, 253]
+                            },
+                            alternateRowStyles: {
+                                fillColor: [248, 250, 252]
+                            },
+                            columnStyles: {
+                                0: { cellWidth: 11, halign: 'center' },
+                                1: { cellWidth: 25, fontStyle: 'bold' },
+                                2: { cellWidth: 32 },
+                                3: { cellWidth: 36, fontStyle: 'bold' },
+                                4: { cellWidth: 28, fontStyle: 'bold' },
+                                6: { cellWidth: 10, halign: 'center' },
+                                10: { cellWidth: 30 }
+                            },
+                            didParseCell(hook) {
+                                if (hook.section !== 'body') return;
+                                const pMeta = paxRegisterMeta[hook.row.index];
+                                if (!pMeta) return;
+                                if (hook.column.index === 10) {
+                                    if (pMeta.ppWarn) {
+                                        hook.cell.styles.textColor = [225, 29, 72];
+                                        hook.cell.styles.fontStyle = 'bold';
+                                        hook.cell.styles.fillColor = [255, 241, 242];
+                                    } else if (pMeta.ppValid) {
+                                        hook.cell.styles.textColor = [5, 150, 105];
+                                        hook.cell.styles.fontStyle = 'bold';
+                                        hook.cell.styles.fillColor = [236, 253, 245];
+                                    }
+                                }
+                                if (hook.column.index === 15 && pMeta.hasSsr) {
+                                    hook.cell.styles.textColor = [217, 119, 6];
+                                    hook.cell.styles.fontStyle = 'bold';
+                                }
+                            }
+                        });
+                        startY = doc.lastAutoTable.finalY + 8;
+                    } else {
+                        startY += 3;
+                    }
                 });
 
                 doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
@@ -9986,7 +10165,7 @@
                         <div class="preview-neu-tile"><strong>From ➔ Destination</strong>${Utils.escapeHtml(b.fromLocation || inq?.fromLocation || '—')} ➔ ${Utils.escapeHtml(b.destination || '—')}</div>
                         <div class="preview-neu-tile"><strong>Booking Date</strong>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
                         <div class="preview-neu-tile"><strong>Departure Date</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
-                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'}</div>
+                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.tripType === 'One Way' ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—')}</div>
                         <div class="preview-neu-tile"><strong>System PNR</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(n.systemPNR || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>Airline PNR</strong><span class="font-mono" style="font-weight:700;color:#0284C7;">${Utils.escapeHtml(n.airlinePNR || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>Issued From (Supplier)</strong><strong style="display:inline;color:#4338CA;font-size:13px;text-transform:none;">${Utils.escapeHtml(n.issuedFrom || '—')}</strong></div>
@@ -10016,7 +10195,7 @@
                         <div class="preview-neu-tile"><strong>From ➔ Destination</strong>${Utils.escapeHtml(i.fromLocation || '—')} ➔ ${Utils.escapeHtml(i.destination || '—')}</div>
                         <div class="preview-neu-tile"><strong>Booking / Enquiry Date</strong>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
                         <div class="preview-neu-tile"><strong>Departure Date</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
-                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'}</div>
+                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.tripType === 'One Way' ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—')}</div>
                         <div class="preview-neu-tile"><strong>System PNR</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(n.systemPNR || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>Airline PNR</strong><span class="font-mono" style="font-weight:700;color:#0284C7;">${Utils.escapeHtml(n.airlinePNR || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>Issued From</strong><strong style="display:inline;color:#4338CA;font-size:13px;text-transform:none;">${Utils.escapeHtml(n.issuedFrom || '—')}</strong></div>
@@ -10121,7 +10300,7 @@
                     <button type="button" class="modal-close-x" onclick="Modal.close()" title="Close" aria-label="Close modal">&times;</button>
                 </div>
                 <div class="modal-content">${html}</div>
-                ${footer ? `<div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid #e2e8f0;margin-top:16px;">${footer}</div>` : ''}
+                ${footer ? `<div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid #e2e8f0;margin-top:16px; padding-bottom: 15px;">${footer}</div>` : ''}
             </div>`;
                 document.body.appendChild(o);
                 o.addEventListener('click', e => { if (e.target === o) o.remove(); });
@@ -10755,9 +10934,25 @@
 
         /* ---------- Flight Trip & Segments Helper (Reusable across Inquiries & Bookings) ---------- */
         const FlightUtil = {
+            resolveTripType(record = {}) {
+                return record.tripType || (record.returnDate ? 'Round Trip' : (Array.isArray(record.segments) && record.segments.length ? 'Multi-City' : 'One Way'));
+            },
+            DIRECT_RETURN_MAP: {
+                inq: { wrap: 'cReturnDateWrap', input: 'cReturnDate' },
+                einq: { wrap: 'eReturnDateWrap', input: 'eReturnDate' },
+                db: { wrap: 'dbReturnDateWrap', input: 'dbReturnDate' },
+                eb: { wrap: 'ebReturnDateWrap', input: 'ebReturnDate' }
+            },
+            syncReturnDate(prefix, val) {
+                const subInput = document.getElementById(`${prefix}ReturnDate`);
+                if (subInput && subInput.value !== val) subInput.value = val || '';
+                const dId = this.DIRECT_RETURN_MAP[prefix]?.input;
+                const dEl = dId ? document.getElementById(dId) : null;
+                if (dEl && dEl.value !== val) dEl.value = val || '';
+            },
             renderTripFields(prefix, record = {}) {
-                const tripType = record.tripType || (record.returnDate ? 'Round Trip' : (record.segments && record.segments.length ? 'Multi-City' : 'One Way'));
-                const returnDate = record.returnDate || '';
+                const tripType = this.resolveTripType(record);
+                const returnDate = tripType === 'One Way' ? '' : (record.returnDate || '');
                 const returnFrom = record.returnFrom || record.destination || '';
                 const returnTo = record.returnTo || record.fromLocation || '';
                 const segments = Array.isArray(record.segments) ? record.segments : [];
@@ -10828,6 +11023,20 @@
                 if (returnBlock) returnBlock.style.display = type === 'Round Trip' ? 'block' : 'none';
                 if (segBlock) segBlock.style.display = type === 'Multi-City' ? 'block' : 'none';
 
+                const dCfg = this.DIRECT_RETURN_MAP[prefix];
+                const wrapEl = dCfg ? document.getElementById(dCfg.wrap) : null;
+                const inputEl = dCfg ? document.getElementById(dCfg.input) : null;
+                if (wrapEl) wrapEl.style.display = type === 'One Way' ? 'none' : '';
+                if (type === 'One Way') {
+                    if (inputEl) inputEl.value = '';
+                    const subRet = document.getElementById(`${prefix}ReturnDate`);
+                    const subFrom = document.getElementById(`${prefix}ReturnFrom`);
+                    const subTo = document.getElementById(`${prefix}ReturnTo`);
+                    if (subRet) subRet.value = '';
+                    if (subFrom) subFrom.value = '';
+                    if (subTo) subTo.value = '';
+                }
+
                 if (type === 'Round Trip') {
                     const mainFrom = document.getElementById(prefix === 'inq' ? 'cFrom' : (prefix === 'einq' ? 'eFrom' : (prefix === 'db' ? 'dbFrom' : 'ebFrom')))?.value || '';
                     const mainDest = document.getElementById(prefix === 'inq' ? 'cDest' : (prefix === 'einq' ? 'eDest' : (prefix === 'db' ? 'dbDest' : 'ebDest')))?.value || '';
@@ -10880,7 +11089,9 @@
             collectTripData(prefix) {
                 const rad = document.querySelector(`input[name="${prefix}TripType"]:checked`);
                 const tripType = rad ? rad.value : 'One Way';
-                const returnDate = (tripType === 'Round Trip') ? (document.getElementById(`${prefix}ReturnDate`)?.value || '') : '';
+                const dCfg = this.DIRECT_RETURN_MAP[prefix];
+                const directVal = dCfg ? (document.getElementById(dCfg.input)?.value || '') : '';
+                const returnDate = (tripType === 'One Way') ? '' : (document.getElementById(`${prefix}ReturnDate`)?.value || directVal || '');
                 const returnFrom = (tripType === 'Round Trip') ? (document.getElementById(`${prefix}ReturnFrom`)?.value || '') : '';
                 const returnTo = (tripType === 'Round Trip') ? (document.getElementById(`${prefix}ReturnTo`)?.value || '') : '';
 
@@ -11195,7 +11406,7 @@
             <div class="grid grid-cols-3 gap-4">
                 <div class="form-group"><label class="form-label">Booking Date *</label><input type="date" id="ebBookingDate" class="form-input" value="${n.bookingDate}" required></div>
                 <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="ebDate" class="form-input" value="${n.departureDate}" required oninput="Utils.refreshAllPassportWarnings()" onchange="Utils.refreshAllPassportWarnings()"></div>
-                <div class="form-group"><label class="form-label">Return Dates (Optional)</label><input type="date" id="ebReturnDate" class="form-input" value="${n.returnDate}"></div>
+                <div class="form-group" id="ebReturnDateWrap" style="display:${FlightUtil.resolveTripType(b) === 'One Way' ? 'none' : ''};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="ebReturnDate" class="form-input" value="${FlightUtil.resolveTripType(b) === 'One Way' ? '' : n.returnDate}" oninput="FlightUtil.syncReturnDate('eb', this.value)"></div>
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div class="form-group"><label class="form-label">From</label><input type="text" id="ebFrom" class="form-input" value="${Utils.escapeHtml(b.fromLocation || '')}" placeholder="Origin city / airport"></div>
@@ -11272,7 +11483,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('eb');
                     const directReturn = document.getElementById('ebReturnDate')?.value || '';
-                    const finalReturn = directReturn || tripData.returnDate || '';
+                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directReturn || tripData.returnDate || '');
                     b.clientName = document.getElementById('ebClient').value.trim();
                     b.contactNumber = document.getElementById('ebPhone').value.trim();
                     b.email = document.getElementById('ebEmail').value.trim();
@@ -11352,7 +11563,7 @@
                     <div class="grid grid-cols-3 gap-4">
                         <div class="form-group"><label class="form-label">Booking Date *</label><input type="date" id="dbIssuedDate" class="form-input" value="${bookingDateVal}" required></div>
                         <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="dbTravelDate" class="form-input" value="${travelDateVal}" required oninput="Utils.refreshAllPassportWarnings()" onchange="Utils.refreshAllPassportWarnings()"></div>
-                        <div class="form-group"><label class="form-label">Return Dates (Optional)</label><input type="date" id="dbReturnDate" class="form-input" value="${returnDateVal}"></div>
+                        <div class="form-group" id="dbReturnDateWrap" style="display:${FlightUtil.resolveTripType(prefillData) === 'One Way' ? 'none' : ''};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="dbReturnDate" class="form-input" value="${FlightUtil.resolveTripType(prefillData) === 'One Way' ? '' : returnDateVal}" oninput="FlightUtil.syncReturnDate('db', this.value)"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="form-group"><label class="form-label">From</label><input type="text" id="dbFrom" class="form-input" placeholder="Origin city / airport" value="${fromVal}"></div>
@@ -11415,7 +11626,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('db');
                     const directReturn = document.getElementById('dbReturnDate')?.value || '';
-                    const finalReturn = directReturn || tripData.returnDate || '';
+                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directReturn || tripData.returnDate || '');
                     const payStatus = document.getElementById('dbPayStatus').value;
                     let paymentMode = document.getElementById('dbMode')?.value || '';
                     let paidAmount = fareData.receivedPayment || 0;
@@ -11902,7 +12113,7 @@
             <div class="grid grid-cols-3 gap-4">
                 <div class="form-group"><label class="form-label">Booking / Enquiry Date *</label><input type="date" id="cInqDate" class="form-input" value="${today}" required></div>
                 <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="cDate" class="form-input" required></div>
-                <div class="form-group"><label class="form-label">Return Dates (Optional)</label><input type="date" id="cReturnDate" class="form-input"></div>
+                <div class="form-group" id="cReturnDateWrap" style="display:none;"><label class="form-label">Return Dates (Optional)</label><input type="date" id="cReturnDate" class="form-input" oninput="FlightUtil.syncReturnDate('inq', this.value)"></div>
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div class="form-group"><label class="form-label">System PNR</label><input type="text" id="cSystemPNR" class="form-input font-mono" placeholder="e.g. 61550B"></div>
@@ -11947,7 +12158,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('inq');
                     const directRet = document.getElementById('cReturnDate')?.value || '';
-                    const finalReturn = directRet || tripData.returnDate || '';
+                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directRet || tripData.returnDate || '');
                     const sysPnr = document.getElementById('cSystemPNR')?.value?.trim() || '';
                     const sup = TravelRecordUtil.collectSupplierValue('cInq');
                     const inqDateVal = document.getElementById('cInqDate').value;
@@ -12023,7 +12234,7 @@
                 <div class="grid grid-cols-3 gap-4">
                     <div class="form-group"><label class="form-label">Booking / Enquiry Date *</label><input type="date" id="eInqDate" class="form-input" value="${n.bookingDate}" required></div>
                     <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="eDate" class="form-input" value="${n.departureDate}" required></div>
-                    <div class="form-group"><label class="form-label">Return Dates (Optional)</label><input type="date" id="eReturnDate" class="form-input" value="${n.returnDate}"></div>
+                    <div class="form-group" id="eReturnDateWrap" style="display:${FlightUtil.resolveTripType(inq) === 'One Way' ? 'none' : ''};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="eReturnDate" class="form-input" value="${FlightUtil.resolveTripType(inq) === 'One Way' ? '' : n.returnDate}" oninput="FlightUtil.syncReturnDate('einq', this.value)"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-group"><label class="form-label">System PNR</label><input type="text" id="eSystemPNR" class="form-input font-mono" value="${Utils.escapeHtml(n.systemPNR)}" placeholder="e.g. 61550B"></div>
@@ -12073,7 +12284,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('einq');
                     const directRet = document.getElementById('eReturnDate')?.value || '';
-                    const finalReturn = directRet || tripData.returnDate || '';
+                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directRet || tripData.returnDate || '');
                     const sysPnr = document.getElementById('eSystemPNR')?.value?.trim() || '';
                     const sup = TravelRecordUtil.collectSupplierValue('eInq');
                     const inqDateVal = document.getElementById('eInqDate').value;
@@ -16408,7 +16619,7 @@
                         </div>
 
                         <div style="display:flex;justify-content:flex-end;margin-top:12px;">
-                            <button class="btn btn-outline" onclick="Storage.clearLocalCache(); Utils.showToast('Cache Refreshed', 'Local browser cache synced.');"><i class="uil uil-sync"></i> Refresh Local Cache</button>
+                            <button class="btn btn-outline" onclick="Storage.clearLocalCache(); Utils.showToast('Live Sync Refreshed', 'Real-time Firestore sync refreshed.');"><i class="uil uil-sync"></i> Resync Live Cloud Data</button>
                         </div>
 
                         <!-- Danger Zone: Account Deletion -->
@@ -19590,6 +19801,10 @@
 
                 const publicPages = ['login', 'signup'];
                 if (!Auth.isAuthenticated() && !publicPages.includes(page)) { this.renderLogin(); return; }
+                if (typeof FirestoreSync !== 'undefined') {
+                    if (page === 'audit-logs') FirestoreSync.startAuditListener();
+                    else FirestoreSync.stopAuditListener();
+                }
                 const app = document.getElementById('app');
                 let html = '';
                 switch (page) {
@@ -19906,6 +20121,7 @@
                 // Verify real Firebase Auth session and sync all data with Firestore across devices
                 F.onAuthStateChanged(F.auth, async (fbUser) => {
                     if (fbUser) {
+                        if (Auth._loginInProgress) return; // Auth.login handles initial profile verification & FirestoreSync.init()
                         Auth.firebaseUser = fbUser;
                         const resolvedEmailAdmin = Auth.isAdminEmail(fbUser.email);
                         let role = resolvedEmailAdmin ? 'admin' : 'employee';
@@ -19914,9 +20130,16 @@
                         let rank = role === 'admin' ? 'Managing Director / Boss' : 'Travel Consultant';
 
                         try {
-                            const prof = await F.getDoc(F.doc(F.db, 'users', fbUser.uid));
-                            if (prof.exists()) {
-                                const p = prof.data();
+                            let p = null;
+                            const cached = Auth._freshLoginProfile;
+                            if (cached && cached.uid === fbUser.uid && (Date.now() - cached.ts) < 10000) {
+                                p = cached.data;
+                                Auth._freshLoginProfile = null;
+                            } else {
+                                const prof = await F.getDoc(F.doc(F.db, 'users', fbUser.uid));
+                                p = prof.exists() ? prof.data() : null;
+                            }
+                            if (p) {
                                 name = p.fullName || p.name || name;
                                 if (p.role === 'admin' || resolvedEmailAdmin) role = 'admin';
                                 contact = p.contact || p.phone || '';
@@ -19943,6 +20166,7 @@
                     } else {
                         // No active Firebase Auth user: clear stale local session so PC & Mobile stay strictly Firestore-backed
                         Auth.firebaseUser = null;
+                        Auth._freshLoginProfile = null;
                         Auth.setUser(null);
                         Storage.clearAllLocalData();
                         FirestoreSync.stop();
@@ -19955,7 +20179,6 @@
             }
         });
         let _syncDebounceTimer = null;
-        let _lastSyncHash = '';
         window.addEventListener('storage-synced', (e) => {
             if (_syncDebounceTimer) clearTimeout(_syncDebounceTimer);
             _syncDebounceTimer = setTimeout(() => {
@@ -19965,16 +20188,10 @@
                 // Skip if user is actively typing in an input/textarea
                 const ae = document.activeElement;
                 if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
-                // Skip if data payload is unchanged (avoid flicker when nothing changed)
-                const detail = e && e.detail ? e.detail : {};
-                const payloadStr = JSON.stringify(detail);
-                const h = payloadStr.length + '|' + payloadStr.slice(0, 300);
-                if (h === _lastSyncHash) return;
-                _lastSyncHash = h;
                 const cur = window.location.hash.slice(1) || 'dashboard';
                 const refreshable = ['dashboard', 'employees', 'attendance', 'inquiries', 'my-bookings', 'expenses', 'calendar', 'details', 'reports', 'audit-logs', 'settings'];
                 if (refreshable.includes(cur)) Router.navigate(cur);
-            }, 800);
+            }, 350);
         });
     </script>
 </body>
