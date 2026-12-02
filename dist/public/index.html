@@ -112,6 +112,30 @@
             position: relative;
         }
 
+        html[data-font-size="small"] body { font-size: 13px; }
+        html[data-font-size="medium"] body { font-size: 14px; }
+        html[data-font-size="large"] body { font-size: 15.5px; }
+        html[data-font-size="small"] .table td, html[data-font-size="small"] .sheet-table td { font-size: 11.5px; }
+        html[data-font-size="large"] .table td, html[data-font-size="large"] .sheet-table td { font-size: 13.5px; }
+
+        html[data-density="compact"] .table td,
+        html[data-density="compact"] .table th,
+        html[data-density="compact"] .sheet-table td,
+        html[data-density="compact"] .sheet-table th {
+            padding: 6px 8px !important;
+        }
+        html[data-density="compact"] .card,
+        html[data-density="compact"] .settings-section-card {
+            padding: 14px 16px !important;
+        }
+
+        html.no-animations *,
+        html.no-animations *::before,
+        html.no-animations *::after {
+            transition: none !important;
+            animation: none !important;
+        }
+
         /* Welcome Banner & Fraunces Accents */
         .welcome {
             position: relative;
@@ -537,16 +561,16 @@
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #1677e8 0%, #2563eb 100%) !important;
+            background: linear-gradient(135deg, var(--primary, #1677e8) 0%, var(--primary-hover, #2563eb) 100%) !important;
             color: #ffffff !important;
             border: 1px solid rgba(255, 255, 255, 0.4) !important;
-            box-shadow: 5px 5px 12px rgba(22, 119, 232, 0.35), -3px -3px 10px #ffffff !important;
+            box-shadow: 5px 5px 12px var(--primary-glow, rgba(22, 119, 232, 0.35)), -3px -3px 10px #ffffff !important;
         }
 
         .btn-primary:hover {
             opacity: 0.95;
             color: #ffffff !important;
-            box-shadow: 6px 6px 16px rgba(22, 119, 232, 0.45), -4px -4px 12px #ffffff !important;
+            box-shadow: 6px 6px 16px var(--primary-glow, rgba(22, 119, 232, 0.45)), -4px -4px 12px #ffffff !important;
         }
 
         .btn-primary:active {
@@ -2368,9 +2392,9 @@
         }
 
         .bottom-nav-item.active {
-            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+            background: linear-gradient(135deg, var(--primary, #3B82F6) 0%, var(--primary-hover, #2563EB) 100%);
             color: #ffffff !important;
-            box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+            box-shadow: 0 6px 16px -2px var(--primary-glow, rgba(37, 99, 235, 0.45)), inset 0 1px 2px rgba(255, 255, 255, 0.35);
             transform: translateY(-2px);
         }
 
@@ -4136,7 +4160,12 @@
             signOut,
             onAuthStateChanged,
             sendPasswordResetEmail,
-            updateProfile
+            updateProfile,
+            updatePassword,
+            verifyBeforeUpdateEmail,
+            deleteUser,
+            EmailAuthProvider,
+            reauthenticateWithCredential
         } from 'https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js';
         import {
             initializeFirestore,
@@ -4183,6 +4212,11 @@
             onAuthStateChanged,
             sendPasswordResetEmail,
             updateProfile,
+            updatePassword,
+            verifyBeforeUpdateEmail,
+            deleteUser,
+            EmailAuthProvider,
+            reauthenticateWithCredential,
             collection,
             doc,
             getDocs,
@@ -4215,10 +4249,10 @@
         };
 
         // Progressive Web App (PWA) Registration — always force SW update & purge old caches
-        window.AJ_PORTAL_VERSION = '2026-12-02-v7-realtime-opt';
+        window.AJ_PORTAL_VERSION = '2026-12-02-v8-tz-settings';
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('serviceWorker.js?v=7').then(reg => {
+                navigator.serviceWorker.register('serviceWorker.js?v=8').then(reg => {
                     if (reg && typeof reg.update === 'function') reg.update().catch(() => { });
                 }).catch(() => { });
             });
@@ -6076,6 +6110,9 @@
                         await F.setDoc(F.doc(F.db, 'users', uid), { currencyCode: code }, { merge: true });
                     } catch (_) { }
                 }
+                if (uid && typeof Storage !== 'undefined' && typeof Storage.saveUserSettings === 'function') {
+                    Storage.saveUserSettings(uid, { currencyCode: code });
+                }
                 this.refreshDisplayedAmounts();
             },
             syncFromCloud(code) {
@@ -6221,6 +6258,9 @@
                 this._writeInquiries(a);
                 FirestoreSync.saveDoc('inquiries', i.id, i);
                 Audit.log(isNew ? 'create_inquiry' : 'update_inquiry', i.id, { client: i.name || i.clientName, status: i.status });
+                if (isNew && typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
+                    Settings.notifyEvent('bookingAlerts', 'New Enquiry Added', `Enquiry logged for ${i.name || i.clientName || 'Client'}`);
+                }
             },
             _deleteRecord(col, arr, id) {
                 const matches = arr.filter(x => x.id === id || x._fsDocId === id);
@@ -6279,6 +6319,9 @@
                 this._writeBookings(a);
                 FirestoreSync.saveDoc('bookings', b.id, b);
                 Audit.log(isNew ? 'create_booking' : 'update_booking', b.id, { client: b.clientName, pnr: b.airlinePnr });
+                if (isNew && typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
+                    Settings.notifyEvent('bookingAlerts', 'Booking Confirmed', `Booking saved for ${b.clientName || 'Client'}`);
+                }
             },
             deleteBooking(id) {
                 const next = this._deleteRecord('bookings', this._ensureBookings(), id);
@@ -6488,7 +6531,7 @@
                 return this._ensureAttendance();
             },
             getTodayAttendance(empId) {
-                const today = new Date().toISOString().slice(0, 10);
+                const today = (typeof Utils !== 'undefined' && Utils.getNowDateString) ? Utils.getNowDateString() : new Date().toISOString().slice(0, 10);
                 return this._ensureAttendance().find(a => a.employeeId === empId && a.date === today);
             },
             saveAttendanceRecord(rec) {
@@ -6694,6 +6737,11 @@
                 { id: 'flt_active_staff', name: 'Active Staff Members', section: 'employees', type: 'active_status', value: 'active', description: 'Currently active duty team members' }
             ],
             getCustomFilters() {
+                const u = Auth.getUser();
+                const userSet = u?.id ? this.getUserSettings(u.id) : null;
+                if (u && u.role !== 'admin' && Array.isArray(userSet?.customFilters)) {
+                    return userSet.customFilters;
+                }
                 const comp = this.getCompanySettings();
                 if (comp.customFilters && Array.isArray(comp.customFilters)) {
                     return comp.customFilters;
@@ -6701,7 +6749,12 @@
                 return this.DEFAULT_FILTERS;
             },
             saveCustomFilters(filters) {
-                this.saveCompanySettings({ customFilters: filters });
+                const u = Auth.getUser();
+                if (u && u.role !== 'admin') {
+                    this.saveUserSettings(u.id, { customFilters: filters });
+                } else {
+                    this.saveCompanySettings({ customFilters: filters });
+                }
             },
 
             // Customizable Dynamic Settings Fields (Company Operations & Staff Policies)
@@ -6732,25 +6785,21 @@
             _userSettings: {},
             getUserSettings(uid) {
                 if (!uid) return {};
+                const comp = this.getCompanySettings();
                 if (!this._userSettings[uid]) {
                     this._userSettings[uid] = {
                         themeColor: '#1677e8',
                         fontSize: 'medium',
-                        displayMode: 'comfortable',
+                        density: 'comfortable',
                         animations: true,
-                        emailNotifications: true,
-                        pushNotifications: false,
-                        notifyInquiry: true,
-                        notifyBooking: true,
-                        notifyLeave: true,
-                        notifyAttendance: true,
+                        notifications: { pushEnabled: true, emailFollowups: true, bookingAlerts: true, sound: true },
                         dateFormat: 'DD/MM/YYYY',
-                        timeFormat: '12-hour',
-                        timezone: 'Asia/Kolkata',
-                        salaryVisibility: true,
-                        autoClockoutReminder: true,
-                        defaultShiftStart: '09:00',
-                        defaultShiftEnd: '17:30'
+                        timeFormat: '12h',
+                        timezone: comp?.timezone || 'Europe/London',
+                        hideSalary: false,
+                        autoClockOut: true,
+                        defaultShiftStart: comp?.shiftStart || '09:00',
+                        defaultShiftEnd: comp?.shiftEnd || '17:30'
                     };
                 }
                 return this._userSettings[uid];
@@ -6799,6 +6848,9 @@
                 }
                 if (data.user_settings && data.user_settings.uid) {
                     this._userSettings[data.user_settings.uid] = { ...this.getUserSettings(data.user_settings.uid), ...data.user_settings.data };
+                    if (typeof Settings !== 'undefined' && typeof Settings.applyThemePreferences === 'function') {
+                        Settings.applyThemePreferences(this._userSettings[data.user_settings.uid]);
+                    }
                 }
                 if (Array.isArray(data.salary_settings)) {
                     const map = {};
@@ -7365,6 +7417,10 @@
                         this.setUser({ id: cred.user.uid, name, email: cred.user.email, contact, role, rank, source: 'firebase' });
                         // Wait for initial Firestore real-time hydration so all cloud data renders right away
                         await FirestoreSync.init().catch(() => { });
+                        if (typeof Settings !== 'undefined') {
+                            if (typeof Settings.applyThemePreferences === 'function') Settings.applyThemePreferences();
+                            if (typeof Settings.startGlobalTimers === 'function') Settings.startGlobalTimers();
+                        }
                         return { success: true };
                     } catch (fbErr) {
                         const code = fbErr?.code || '';
@@ -7475,6 +7531,7 @@
             },
             async logout() {
                 try {
+                    if (typeof Settings !== 'undefined' && typeof Settings.stopGlobalTimers === 'function') Settings.stopGlobalTimers();
                     FirestoreSync.stop();
                     FirestoreSync.enabled = false;
                 } catch (_) { }
@@ -7651,6 +7708,67 @@
                 } catch (_) { }
                 return 'Europe/London';
             },
+            getTimeFormat() {
+                try {
+                    const u = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+                    if (u && typeof Storage !== 'undefined') {
+                        const tf = Storage.getUserSettings(u.id)?.timeFormat;
+                        if (tf === '24h' || tf === '24-hour') return '24h';
+                    }
+                } catch (_) { }
+                return '12h';
+            },
+            getDateFormat() {
+                try {
+                    const u = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+                    if (u && typeof Storage !== 'undefined') {
+                        const df = Storage.getUserSettings(u.id)?.dateFormat;
+                        if (df === 'MM/DD/YYYY' || df === 'YYYY-MM-DD' || df === 'DD/MM/YYYY') return df;
+                    }
+                } catch (_) { }
+                return 'DD/MM/YYYY';
+            },
+            isSalaryHidden(empId = null) {
+                try {
+                    const u = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+                    if (!u || !u.id || typeof Storage === 'undefined') return false;
+                    if (empId && String(empId) !== String(u.id)) return false;
+                    return Storage.getUserSettings(u.id)?.hideSalary === true;
+                } catch (_) { return false; }
+            },
+            maskSalary(formattedStr, empId = null) {
+                if (this.isSalaryHidden(empId)) {
+                    const sym = (typeof Currency !== 'undefined' && Currency.get) ? (Currency.get().symbol || '') : '';
+                    return sym ? `${sym} ••••` : '••••';
+                }
+                return formattedStr;
+            },
+            applyCustomPreset(presets, presetId, inqs, bks, exp = null) {
+                const p = Array.isArray(presets) ? presets.find(x => x.id === presetId) : null;
+                if (!p) return { inqs, bks, exp };
+                const t = p.type;
+                const val = String(p.value ?? '').trim();
+                const curM = this.getNowDateString().slice(0, 7);
+                if (t === 'status') {
+                    const lv = val.toLowerCase();
+                    inqs = inqs.filter(i => (i.status || '').toLowerCase() === lv);
+                    bks = bks.filter(b => (b.paymentStatus || b.status || '').toLowerCase() === lv);
+                } else if (t === 'min_fare' || t === 'amount_gt') {
+                    const min = Number(val) || 0;
+                    bks = bks.filter(b => this.salesAmount(b) >= min);
+                } else if (t === 'year') {
+                    inqs = inqs.filter(i => (i.createdDate || i.bookingDate || i.date || '').startsWith(val));
+                    bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(val));
+                    if (Array.isArray(exp)) exp = exp.filter(e => (e.date || '').startsWith(val));
+                } else if (t === 'period' && val === 'current_month') {
+                    inqs = inqs.filter(i => (i.createdDate || i.bookingDate || i.date || '').startsWith(curM));
+                    bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(curM));
+                    if (Array.isArray(exp)) exp = exp.filter(e => (e.date || '').startsWith(curM));
+                } else if (t === 'pending_followup') {
+                    inqs = inqs.filter(i => Boolean(i.followUpDate) && !['Successful', 'converted', 'Booked', 'Fail', 'Lost'].includes(i.status));
+                }
+                return { inqs, bks, exp };
+            },
 
             WORLD_TIMEZONES: [
                 { value: 'Europe/London', label: 'London, United Kingdom (GMT / BST)', offset: 'UTC+0' },
@@ -7720,26 +7838,97 @@
                 return new Date().toISOString().slice(0, 10);
             },
 
+            formatClock(dateObj = new Date(), includeSeconds = true, timeZone = null) {
+                const tz = timeZone || this.getTimezone();
+                const is12 = this.getTimeFormat() === '12h';
+                try {
+                    return new Intl.DateTimeFormat(is12 ? 'en-US' : 'en-GB', {
+                        hour: is12 ? 'numeric' : '2-digit',
+                        minute: '2-digit',
+                        ...(includeSeconds ? { second: '2-digit' } : {}),
+                        hour12: is12,
+                        timeZone: tz
+                    }).format(dateObj instanceof Date ? dateObj : new Date(dateObj));
+                } catch (_) {
+                    return new Date().toLocaleTimeString('en-GB');
+                }
+            },
+            formatDateLong(dateObj = new Date(), timeZone = null) {
+                const tz = timeZone || this.getTimezone();
+                try {
+                    return new Intl.DateTimeFormat('en-GB', {
+                        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+                        timeZone: tz
+                    }).format(dateObj instanceof Date ? dateObj : new Date(dateObj));
+                } catch (_) {
+                    return new Date().toLocaleDateString('en-GB');
+                }
+            },
+            formatHeaderDate(dateObj = new Date(), timeZone = null) {
+                const tz = timeZone || this.getTimezone();
+                try {
+                    return new Intl.DateTimeFormat('en-GB', {
+                        weekday: 'short', day: 'numeric', month: 'short',
+                        timeZone: tz
+                    }).format(dateObj instanceof Date ? dateObj : new Date(dateObj));
+                } catch (_) {
+                    return new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+                }
+            },
             formatDate(d) {
                 if (!d) return '—';
                 try {
-                    const dateObj = (typeof d === 'string' && d.length === 10) ? new Date(d + 'T12:00:00Z') : new Date(d);
-                    return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: this.getTimezone() }).format(dateObj);
+                    const raw = String(d).trim();
+                    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
+                    const dateObj = isDateOnly ? new Date(raw + 'T12:00:00Z') : new Date(d);
+                    if (isNaN(dateObj.getTime())) return String(d);
+                    const tz = this.getTimezone();
+                    const fmt = this.getDateFormat();
+                    let yyyy, mm, dd;
+                    if (isDateOnly) {
+                        [yyyy, mm, dd] = raw.split('-');
+                    } else {
+                        const parts = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz }).formatToParts(dateObj);
+                        yyyy = parts.find(p => p.type === 'year')?.value;
+                        mm = parts.find(p => p.type === 'month')?.value;
+                        dd = parts.find(p => p.type === 'day')?.value;
+                    }
+                    if (!yyyy || !mm || !dd) return String(d);
+                    if (fmt === 'YYYY-MM-DD') return `${yyyy}-${mm}-${dd}`;
+                    if (fmt === 'MM/DD/YYYY') return `${mm}/${dd}/${yyyy}`;
+                    return `${dd}/${mm}/${yyyy}`;
                 } catch (_) {
-                    return new Date(d).toLocaleDateString();
+                    return String(d);
                 }
             },
 
             formatDateTime(d) {
                 if (!d) return '—';
                 try {
-                    return new Intl.DateTimeFormat('en-GB', {
-                        day: '2-digit', month: '2-digit', year: 'numeric',
-                        hour: '2-digit', minute: '2-digit',
-                        timeZone: this.getTimezone()
-                    }).format(new Date(d));
+                    const dateObj = new Date(d);
+                    if (isNaN(dateObj.getTime())) return String(d);
+                    return `${this.formatDate(dateObj)} ${this.formatClock(dateObj, false)}`;
                 } catch (_) {
                     return new Date(d).toLocaleString();
+                }
+            },
+            formatWeekday(dateStr) {
+                if (!dateStr) return '—';
+                try {
+                    const raw = String(dateStr).slice(0, 10);
+                    const dateObj = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T12:00:00Z') : new Date(dateStr);
+                    if (isNaN(dateObj.getTime())) return '—';
+                    return new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(dateObj);
+                } catch (_) {
+                    return '—';
+                }
+            },
+            formatMonthYear(dateObj = new Date(), timeZone = null) {
+                const tz = timeZone || this.getTimezone();
+                try {
+                    return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: tz }).format(dateObj instanceof Date ? dateObj : new Date(dateObj));
+                } catch (_) {
+                    return new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
                 }
             },
 
@@ -7757,15 +7946,21 @@
                 document.body.appendChild(c);
                 return c;
             },
-            formatTime12(timeStr) {
+            formatShiftTime(timeStr) {
                 if (!timeStr || timeStr === '—') return '—';
                 const parts = String(timeStr).split(':');
                 const h = parseInt(parts[0], 10);
                 const m = parseInt(parts[1] || '0', 10);
                 if (Number.isNaN(h)) return timeStr;
+                if (this.getTimeFormat() === '24h') {
+                    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                }
                 const period = h >= 12 ? 'PM' : 'AM';
                 const h12 = (h % 12) || 12;
                 return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+            },
+            formatTime12(timeStr) {
+                return this.formatShiftTime(timeStr);
             },
             escape(s) { return this.escapeHtml(s); },
             truncCellHtml(text, lines = 4) {
@@ -7873,7 +8068,7 @@
             issuedAmount(b) { return Number(b?.totalNet ?? b?.amount ?? 0); },
             profitAmount(b) { return this.salesAmount(b) - this.issuedAmount(b); },
             monthHeaderRow(colspan, label) { return MonthGroups.headerRow(colspan, null, label, 'generic', null); },
-            currentMonthKey() { return this.monthKey(new Date()); },
+            currentMonthKey() { return this.getNowDateString().slice(0, 7); },
             formatPaymentDisplay(b) {
                 if (!b) return '—';
                 const cur = b.currencyCode || b.currency || null;
@@ -8769,6 +8964,10 @@
             },
             formatSheetDate(d) {
                 if (!d) return '—';
+                const fmt = (typeof Utils !== 'undefined' && Utils.getDateFormat) ? Utils.getDateFormat() : 'DD/MM/YYYY';
+                if (fmt === 'MM/DD/YYYY' || fmt === 'YYYY-MM-DD') {
+                    return Utils.formatDate(d);
+                }
                 const parsed = Utils.parseDateOnly(String(d).slice(0, 10));
                 if (!parsed) return Utils.formatDate(d);
                 return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(parsed).replace(/ /g, '-');
@@ -9319,7 +9518,7 @@
                 const wb = XLSX.utils.book_new();
                 const aoa = [];
                 aoa.push(['AJ Tours & Travels — World Wide Flight & Package Specialists']);
-                aoa.push([sheetName.replace(/_/g, ' '), `Exported: ${new Date().toLocaleString('en-GB')}`]);
+                aoa.push([sheetName.replace(/_/g, ' '), `Exported: ${Utils.formatDateTime(new Date())}`]);
                 aoa.push([]);
 
                 const hasGroups = Array.isArray(monthGroups) && monthGroups.length > 0;
@@ -9415,7 +9614,7 @@
                 let r = 0;
 
                 // Top title banner (Royal Indigo-Blue gradient tone)
-                const titleText = `AJ Tours & Travels — ${sheetName.replace(/_/g, ' ')} (Exported ${new Date().toLocaleDateString('en-GB')})`;
+                const titleText = `AJ Tours & Travels — ${sheetName.replace(/_/g, ' ')} (Exported ${Utils.formatDate(new Date())})`;
                 for (let c = 0; c < colCount; c++) {
                     setCell(r, c, {
                         t: 's',
@@ -9647,7 +9846,7 @@
                 doc.text('AJ Tours & Travels — Official Travel Spreadsheet Report', marginX, 9);
                 doc.setFontSize(8.5);
                 doc.setFont('helvetica', 'normal');
-                doc.text(this.sanitizePdfText(`${title.replace(/_/g, ' ')}  |  Generated: ${new Date().toLocaleString('en-GB')}  |  Author: ${Auth.getUser()?.name || 'Staff User'}`), marginX, 15.5);
+                doc.text(this.sanitizePdfText(`${title.replace(/_/g, ' ')}  |  Generated: ${Utils.formatDateTime(new Date())}  |  Author: ${Auth.getUser()?.name || 'Staff User'}`), marginX, 15.5);
 
                 let startY = 26;
                 const includeExtras = Boolean(options && options.includeTravelAndPassport);
@@ -9962,7 +10161,7 @@
                 doc.setFontSize(8.5);
                 doc.setFont('helvetica', 'normal');
                 doc.setTextColor(100, 116, 139);
-                doc.text(this.sanitizePdfText(`Generated: ${new Date().toLocaleString('en-GB')}  |  Author: ${Auth.getUser()?.name || 'Staff User'}`), marginX, 38);
+                doc.text(this.sanitizePdfText(`Generated: ${Utils.formatDateTime(new Date())}  |  Author: ${Auth.getUser()?.name || 'Staff User'}`), marginX, 38);
 
                 let startY = 44;
                 const colStyles = (headers[0] === 'Sr. No.' || headers[0] === 'Sr No')
@@ -10328,7 +10527,7 @@
                         </div>
                         <div class="header-actions">
                             ${u.role === 'admin' ? `
-                            <button class="btn btn-sm header-action-btn" style="background:#2563eb;color:#ffffff;border:none;font-weight:700;padding:6px 14px;border-radius:12px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(37,99,235,0.35);cursor:pointer;" onclick="Router.navigate('employees')" title="Manage Staff & Employees">
+                            <button class="btn btn-sm header-action-btn" style="background:var(--primary, #2563eb);color:#ffffff;border:none;font-weight:700;padding:6px 14px;border-radius:12px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(37,99,235,0.35);cursor:pointer;" onclick="Router.navigate('employees')" title="Manage Staff & Employees">
                                 <i class="uil uil-users-alt"></i> <span>Employees</span>
                             </button>
                             ` : ''}
@@ -10354,15 +10553,16 @@
                             </div>
 
                             <div class="header-date-chip">
-                                <i class="uil uil-calendar-alt"></i> <span>${new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                                <i class="uil uil-calendar-alt"></i> <span id="headerDateChipText">${Utils.formatHeaderDate()}</span>
                             </div>
 
-                            <div class="header-user-avatar" title="${Utils.escape(u.name)} (${Utils.escape(u.role)})" style="${u.role === 'admin' ? 'border:2px solid #2563eb;background:#2563eb;color:#fff;' : ''}">
+                            <div class="header-user-avatar" title="${Utils.escape(u.name)} (${Utils.escape(u.role)})" style="${u.role === 'admin' ? 'border:2px solid var(--primary, #2563eb);background:var(--primary, #2563eb);color:#fff;' : ''}">
                                 ${initials}
                             </div>
                             <button class="btn btn-outline btn-sm" onclick="handleLogout()" title="Sign out" style="padding: 7px 11px;"><i class="uil uil-signout"></i></button>
                         </div>
                     </header>
+                    ${Storage.getCompanySettings()?.maintenanceMode ? `<div style="margin:10px 24px 0;padding:10px 16px;background:#FFFBEB;border:1.5px solid #FDE68A;border-radius:14px;color:#92400E;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;"><i class="uil uil-wrench" style="font-size:16px;color:#D97706;"></i> <span>System Advisory: Scheduled Sabre / GDS maintenance notice is currently active.</span></div>` : ''}
                     <main class="content">${content}</main>
                 </div>
 
@@ -10504,23 +10704,9 @@
                 // 3. Filter Preset from Storage.getCustomFilters()
                 if (this.filterPreset !== 'all') {
                     const presets = Storage.getCustomFilters();
-                    const p = presets.find(x => x.id === this.filterPreset);
-                    if (p) {
-                        if (p.type === 'status') {
-                            inqs = inqs.filter(i => (i.status || '').toLowerCase() === p.value.toLowerCase());
-                            bks = bks.filter(b => (b.status || '').toLowerCase() === p.value.toLowerCase());
-                        } else if (p.type === 'min_fare') {
-                            const min = Number(p.value) || 0;
-                            bks = bks.filter(b => Utils.salesAmount(b) >= min);
-                        } else if (p.type === 'year') {
-                            inqs = inqs.filter(i => (i.createdDate || i.date || '').startsWith(p.value));
-                            bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(p.value));
-                        } else if (p.type === 'period' && p.value === 'current_month') {
-                            const curM = new Date().toISOString().slice(0, 7);
-                            inqs = inqs.filter(i => (i.createdDate || i.date || '').startsWith(curM));
-                            bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(curM));
-                        }
-                    }
+                    const applied = Utils.applyCustomPreset(presets, this.filterPreset, inqs, bks);
+                    inqs = applied.inqs;
+                    bks = applied.bks;
                 }
 
                 return { inqs, bks };
@@ -10534,7 +10720,7 @@
 
                 const { inqs, bks } = this.applyFilters(rawInqs, rawBks);
 
-                const thisMonthKey = new Date().toISOString().slice(0, 7);
+                const thisMonthKey = Utils.currentMonthKey();
                 const bksThisMonth = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(thisMonthKey));
                 const conv = TravelRecordUtil.computeConversionMetrics(inqs, bks);
                 const openInqs = conv.openEnquiries;
@@ -10542,7 +10728,7 @@
                 const convLabel = conv.label;
 
                 // Follow-up reminders (exclude converted/closed inquiries)
-                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayStr = Utils.getNowDateString();
                 const activeInqs = conv.activeEnquiries;
                 const followUps = activeInqs.filter(i => i.followUpDate && i.status !== 'Successful' && i.status !== 'Fail' && i.status !== 'lost');
                 const overdue = followUps.filter(i => i.followUpDate < todayStr);
@@ -12089,7 +12275,7 @@
             PAY_MODES: ['Cash', 'Card', 'Online-Bank Transfer', 'Others'],
             add() {
                 Inquiries._uploadedDocs = [];
-                const today = new Date().toISOString().slice(0, 10);
+                const today = Utils.getNowDateString();
                 const html = `<form id="addForm" class="space-y-4">
             <div class="grid grid-cols-2 gap-4">
                 <div class="form-group"><label class="form-label">Client / Main Contact Name *</label><input type="text" id="cName" class="form-input" required></div>
@@ -12707,25 +12893,10 @@
                 // Custom Presets
                 if (this.filterPreset !== 'all') {
                     const presets = Storage.getCustomFilters();
-                    const p = presets.find(x => x.id === this.filterPreset);
-                    if (p) {
-                        if (p.type === 'status') {
-                            inqs = inqs.filter(i => (i.status || '').toLowerCase() === p.value.toLowerCase());
-                            bks = bks.filter(b => (b.status || '').toLowerCase() === p.value.toLowerCase());
-                        } else if (p.type === 'min_fare') {
-                            const min = Number(p.value) || 0;
-                            bks = bks.filter(b => Utils.salesAmount(b) >= min);
-                        } else if (p.type === 'year') {
-                            inqs = inqs.filter(i => (i.createdDate || i.date || '').startsWith(p.value));
-                            bks = bks.filter(b => (b.travelDate || b.issuedDate || '').startsWith(p.value));
-                            exp = exp.filter(e => (e.date || '').startsWith(p.value));
-                        } else if (p.type === 'period' && p.value === 'current_month') {
-                            const curM = new Date().toISOString().slice(0, 7);
-                            inqs = inqs.filter(i => (i.createdDate || i.date || '').startsWith(curM));
-                            bks = bks.filter(b => (b.travelDate || b.issuedDate || '').startsWith(curM));
-                            exp = exp.filter(e => (e.date || '').startsWith(curM));
-                        }
-                    }
+                    const applied = Utils.applyCustomPreset(presets, this.filterPreset, inqs, bks, exp);
+                    inqs = applied.inqs;
+                    bks = applied.bks;
+                    exp = applied.exp;
                 }
 
                 return { inqs, bks, exp };
@@ -13205,7 +13376,7 @@
                         <div class="card metric-card">
                             <div class="metric-card-header"><div class="metric-card-title">This Month Expenses</div></div>
                             <div class="metric-value" style="color:var(--destructive)">${Utils.formatCurrency(totalMonth)}</div>
-                            <div class="metric-label">${new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</div>
+                            <div class="metric-label">${Utils.formatMonthYear()}</div>
                         </div>
                         <div class="card metric-card">
                             <div class="metric-card-header"><div class="metric-card-title">Total Overheads Recorded</div></div>
@@ -13360,7 +13531,7 @@
                             <div class="grid grid-cols-2 gap-4">
                                 <div class="form-group">
                                     <label class="form-label">Date *</label>
-                                    <input type="date" id="expDate" class="form-input" value="${exp?.date || new Date().toISOString().slice(0, 10)}" required>
+                                    <input type="date" id="expDate" class="form-input" value="${exp?.date || Utils.getNowDateString()}" required>
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">Payment Method *</label>
@@ -13476,7 +13647,7 @@
             showEmployeeManualModal() {
                 const u = Auth.getUser() || {};
                 const emp = Storage.getEmployees().find(e => e.id === u.id) || u;
-                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayStr = Utils.getNowDateString();
                 const shiftIn = emp.shiftIn || '09:00';
                 const shiftOut = emp.shiftOut || '17:30';
 
@@ -13593,7 +13764,7 @@
 
             render() {
                 const u = Auth.getUser() || { id: 'anon', name: 'Employee', role: 'employee' };
-                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayStr = Utils.getNowDateString();
                 const thisMonthStr = todayStr.slice(0, 7);
                 const allRaw = Storage.getAllAttendanceRaw();
 
@@ -13672,14 +13843,14 @@
                 if (todayAttendance) {
                     if (todayAttendance.clockIn && todayAttendance.clockIn !== '—' && !todayAttendance.clockOut) {
                         isClockedIn = true;
-                        statusBadge = `<span class="badge badge-success" style="font-size:12.5px;padding:6px 14px;animation:pulse 2s infinite">● Active Shift (Clocked in at ${todayAttendance.clockIn})</span>`;
+                        statusBadge = `<span class="badge badge-success" style="font-size:12.5px;padding:6px 14px;animation:pulse 2s infinite">● Active Shift (Clocked in at ${Utils.formatShiftTime(todayAttendance.clockIn)})</span>`;
                     } else if (todayAttendance.clockOut && todayAttendance.clockOut !== '—') {
                         isClockedOut = true;
-                        statusBadge = `<span class="badge badge-primary" style="font-size:12.5px;padding:6px 14px">✓ Shift Completed (${todayAttendance.clockIn} – ${todayAttendance.clockOut})</span>`;
+                        statusBadge = `<span class="badge badge-primary" style="font-size:12.5px;padding:6px 14px">✓ Shift Completed (${Utils.formatShiftTime(todayAttendance.clockIn)} – ${Utils.formatShiftTime(todayAttendance.clockOut)})</span>`;
                     } else if (todayAttendance.status === 'On Leave') {
                         statusBadge = '<span class="badge badge-secondary" style="font-size:12.5px;padding:6px 14px">🌴 On Leave Today</span>';
                     }
-                } else if (Storage.isEmployeeWeekOff(u.id, new Date().toISOString().slice(0, 10))) {
+                } else if (Storage.isEmployeeWeekOff(u.id, Utils.getNowDateString())) {
                     statusBadge = '<span class="badge" style="background:#e0f2fe;color:#0369a1;font-size:12.5px;padding:6px 14px;font-weight:700;"><i class="uil uil-desert"></i> Today is your Scheduled Week Off</span>';
                 }
 
@@ -13718,9 +13889,9 @@
                                     <h2 style="font-size:23px;font-weight:700;margin:4px 0 2px">${Utils.escapeHtml(u.name)}</h2>
                                     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:6px">
                                         <p class="text-muted" style="font-size:13.5px;margin:0">
-                                            <span id="attLiveDate">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                                            <span id="attLiveDate">${Utils.formatDateLong()}</span>
                                             <span style="margin:0 8px">·</span>
-                                            <strong id="attLiveClock" style="font-size:16px;color:#0f172a;letter-spacing:0.5px">${new Date().toLocaleTimeString('en-GB')}</strong>
+                                            <strong id="attLiveClock" style="font-size:16px;color:#0f172a;letter-spacing:0.5px">${Utils.formatClock(new Date(), true)}</strong>
                                         </p>
                                         <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:rgba(22,119,232,0.08);border:1.5px solid rgba(22,119,232,0.25);border-radius:20px;font-size:12.5px;font-weight:600;color:var(--primary)">
                                             <i class="uil uil-schedule" style="font-size:15px"></i> Assigned Shift: <strong>${shiftInDisplay} – ${shiftOutDisplay}</strong>
@@ -13729,7 +13900,7 @@
                                 </div>
                                 <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
                                     ${statusBadge}
-                                    ${todayAttendance?.clockIn && todayAttendance.clockIn !== '—' ? `<small class="text-muted">Clock In: <strong>${todayAttendance.clockIn}</strong> ${todayAttendance.clockOut ? `· Out: <strong>${todayAttendance.clockOut}</strong>` : ''}</small>` : ''}
+                                    ${todayAttendance?.clockIn && todayAttendance.clockIn !== '—' ? `<small class="text-muted">Clock In: <strong>${Utils.formatShiftTime(todayAttendance.clockIn)}</strong> ${todayAttendance.clockOut ? `· Out: <strong>${Utils.formatShiftTime(todayAttendance.clockOut)}</strong>` : ''}</small>` : ''}
                                 </div>
                             </div>
 
@@ -13850,7 +14021,7 @@
                         const badgeClass = st === 'Present' ? 'badge-success' : st === 'Late' ? 'badge-warning' : st === 'Absent' ? 'badge-danger' : (st === 'On Leave' || st === 'Week Off') ? 'badge-secondary' : 'badge-primary';
                         const lateText = st === 'Late' ? (graceDisplay ? `⚠️ Late (>${graceDisplay})` : '⚠️ Late') : (a.clockIn && a.clockIn !== '—' ? (showEmployeeCol ? 'On-Time' : '✓ On-Time') : '—');
                         const earlyText = (a.durationMinutes && a.durationMinutes < 420 && st !== 'On Leave' && st !== 'Week Off') ? (showEmployeeCol ? '⚠️ Early' : '⚠️ Early Leave') : (a.clockOut && a.clockOut !== '—' ? (showEmployeeCol ? 'Standard' : '✓ Standard') : '—');
-                        const dayLabel = a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—';
+                        const dayLabel = Utils.formatWeekday(a.date);
                         return `
                             <tr>
                                 <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
@@ -13860,8 +14031,8 @@
                                     </a>
                                 </td>` : ''}
                                 <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${dayLabel})</small></td>
-                                <td><strong>${a.clockIn || '—'}</strong></td>
-                                <td>${a.clockOut || '—'}</td>
+                                <td><strong>${Utils.formatShiftTime(a.clockIn || '—')}</strong></td>
+                                <td>${Utils.formatShiftTime(a.clockOut || '—')}</td>
                                 <td><span style="font-size:12px;color:${st === 'Late' ? 'var(--warning)' : 'var(--success)'}">${lateText}</span></td>
                                 <td><span style="font-size:12px;color:${earlyText.includes('Early') ? 'var(--destructive)' : 'var(--muted-foreground)'}">${earlyText}</span></td>
                                 <td><strong>${hrs}</strong></td>
@@ -13920,28 +14091,29 @@
                 const c = this.calculateSalary(empId, monthStr);
                 const pct = c.baseSalary > 0 ? Math.min(100, Math.round((c.earnedSalaryToDate / c.baseSalary) * 100)) : 0;
                 const monthTitle = TravelRecordUtil.monthDisplayTitle(c.targetMonth);
+                const m = v => Utils.maskSalary(Utils.formatCurrency(v), empId);
                 return `
                 <div class="pro-rata-card">
                     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
                         <div>
                             <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#059669;text-transform:uppercase;"><i class="uil uil-wallet"></i> Daily Attendance &amp; Live Earned Salary Tracker</div>
                             <div style="font-size:17px;font-weight:800;color:#0F172A;margin-top:2px;">${Utils.escapeHtml(monthTitle)}</div>
-                            <div style="font-size:12px;color:#64748B;margin-top:2px;">Pro-rata accrued pay: <strong>${c.effectivePresentDays} Present day(s)</strong> × <strong>${Utils.formatCurrency(c.perDayRate)}/day</strong></div>
+                            <div style="font-size:12px;color:#64748B;margin-top:2px;">Pro-rata accrued pay: <strong>${c.effectivePresentDays} Present day(s)</strong> × <strong>${m(c.perDayRate)}/day</strong></div>
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <span class="badge badge-success" style="font-size:12px;padding:6px 12px;">Earned to Date: ${Utils.formatCurrency(c.earnedSalaryToDate)}</span>
+                            <span class="badge badge-success" style="font-size:12px;padding:6px 12px;">Earned to Date: ${m(c.earnedSalaryToDate)}</span>
                             <button type="button" class="btn btn-outline btn-sm" onclick="Attendance.activeTab='salary'; Router.navigate('attendance');"><i class="uil uil-receipt"></i> View Full Payroll</button>
                         </div>
                     </div>
                     <div class="pro-rata-grid">
                         <div class="pro-rata-tile">
                             <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Monthly Base Salary</div>
-                            <div style="font-size:20px;font-weight:800;color:#0F172A;margin-top:4px;">${Utils.formatCurrency(c.baseSalary)}</div>
+                            <div style="font-size:20px;font-weight:800;color:#0F172A;margin-top:4px;">${m(c.baseSalary)}</div>
                             <div style="font-size:11px;color:#64748B;">${c.workingDaysBasis} working days basis</div>
                         </div>
                         <div class="pro-rata-tile">
                             <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">Per-Day Salary Rate</div>
-                            <div style="font-size:20px;font-weight:800;color:#0284C7;margin-top:4px;">${Utils.formatCurrency(c.perDayRate)} <span style="font-size:12px;font-weight:600;">/ day</span></div>
+                            <div style="font-size:20px;font-weight:800;color:#0284C7;margin-top:4px;">${m(c.perDayRate)} <span style="font-size:12px;font-weight:600;">/ day</span></div>
                             <div style="font-size:11px;color:#64748B;">Contract daily rate</div>
                         </div>
                         <div class="pro-rata-tile">
@@ -13951,7 +14123,7 @@
                         </div>
                         <div class="pro-rata-tile" style="background:linear-gradient(135deg,#ECFDF5 0%,#FFFFFF 100%);border-color:#A7F3D0;">
                             <div style="font-size:11px;font-weight:800;color:#059669;text-transform:uppercase;">Live Earned Salary</div>
-                            <div style="font-size:22px;font-weight:800;color:#059669;margin-top:4px;">${Utils.formatCurrency(c.earnedSalaryToDate)}</div>
+                            <div style="font-size:22px;font-weight:800;color:#059669;margin-top:4px;">${m(c.earnedSalaryToDate)}</div>
                             <div style="font-size:11px;color:#047857;font-weight:600;">${pct}% of base salary accrued</div>
                         </div>
                     </div>
@@ -14032,7 +14204,7 @@
             renderAdminTeamView(months = []) {
                 const employees = Storage.getEmployees();
                 const allAttendance = Storage.getAllAttendanceRaw();
-                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayStr = Utils.getNowDateString();
                 const todayLogs = allAttendance.filter(a => a.date === todayStr);
 
                 const filteredAdminList = allAttendance.filter(a => {
@@ -14048,7 +14220,7 @@
                     <div class="card-header card-header-flex">
                         <div>
                             <div class="card-title">Staff Daily Attendance Monitor (Boss / Admin)</div>
-                            <div class="card-description">Live roster of team check-ins, punctuality, and working hours for today (${todayStr})</div>
+                            <div class="card-description">Live roster of team check-ins, punctuality, and working hours for today (${Utils.formatDate(todayStr)})</div>
                         </div>
                         <div style="display:flex;gap:8px">
                             <button class="btn btn-outline btn-sm" onclick="Attendance.showStaffTimingsModal()"><i class="uil uil-schedule"></i> Set Staff Shift Timings</button>
@@ -14090,11 +14262,11 @@
                                                 <td><span class="rank-badge">${Utils.escapeHtml(e.rank || 'Consultant')}</span></td>
                                                 <td>
                                                     <span class="badge badge-secondary" style="font-family:monospace;font-size:12px;font-weight:600">
-                                                        <i class="uil uil-clock-three" style="margin-right:2px"></i> ${e.shiftIn || '09:00'} - ${e.shiftOut || '17:30'}
+                                                        <i class="uil uil-clock-three" style="margin-right:2px"></i> ${Utils.formatShiftTime(e.shiftIn || '09:00')} - ${Utils.formatShiftTime(e.shiftOut || '17:30')}
                                                     </span>
                                                 </td>
-                                                <td>${log?.clockIn ? `<strong>${log.clockIn}</strong>` : '<span class="text-muted">—</span>'}</td>
-                                                <td>${log?.clockOut ? `<strong>${log.clockOut}</strong>` : '<span class="text-muted">—</span>'}</td>
+                                                <td>${log?.clockIn ? `<strong>${Utils.formatShiftTime(log.clockIn)}</strong>` : '<span class="text-muted">—</span>'}</td>
+                                                <td>${log?.clockOut ? `<strong>${Utils.formatShiftTime(log.clockOut)}</strong>` : '<span class="text-muted">—</span>'}</td>
                                                 <td><strong>${hrs}</strong></td>
                                                 <td><span class="badge ${badgeClass}">${status}</span></td>
                                                 <td>
@@ -14167,7 +14339,7 @@
                 const comp = Storage.getCompanySettings();
                 const allRaw = Storage.getAllAttendanceRaw();
                 const allLeaves = Storage.getAllLeavesRaw();
-                const targetMonth = (!monthStr || monthStr === 'all') ? new Date().toISOString().slice(0, 7) : monthStr;
+                const targetMonth = (!monthStr || monthStr === 'all') ? Utils.currentMonthKey() : monthStr;
 
                 const logs = allRaw.filter(a => (a.employeeId === empId || a.empId === empId) && (a.date || '').startsWith(targetMonth));
                 const halfDays = logs.filter(a => {
@@ -14490,6 +14662,7 @@
 
                 // Employee Personal Salary View
                 const myCalc = this.calculateSalary(u.id, targetMonth);
+                const mSal = v => Utils.maskSalary(Utils.formatCurrency(v), u.id);
                 return `
                 <div class="space-y-6">
                     ${this.renderEmployeeEarnedSalaryCard(u.id, targetMonth)}
@@ -14512,22 +14685,22 @@
                             <div class="grid grid-cols-4 gap-4" style="margin-bottom:24px">
                                 <div class="card metric-card">
                                     <div class="metric-card-header"><div class="metric-card-title">Gross Monthly Salary</div></div>
-                                    <div class="metric-value" style="color:#0f172a">${Utils.formatCurrency(myCalc.grossSalary)}</div>
-                                    <div class="metric-label">Base ${Utils.formatCurrency(myCalc.baseSalary)} ${myCalc.bonus ? '+ ' + Utils.formatCurrency(myCalc.bonus) + ' Bonus' : ''}</div>
+                                    <div class="metric-value" style="color:#0f172a">${mSal(myCalc.grossSalary)}</div>
+                                    <div class="metric-label">Base ${mSal(myCalc.baseSalary)} ${myCalc.bonus ? '+ ' + mSal(myCalc.bonus) + ' Bonus' : ''}</div>
                                 </div>
                                 <div class="card metric-card">
                                     <div class="metric-card-header"><div class="metric-card-title">Per-Day Rate &amp; Duty</div></div>
-                                    <div class="metric-value" style="color:#0284c7">${Utils.formatCurrency(myCalc.perDayRate)} <span style="font-size:13px;font-weight:500;">/ day</span></div>
+                                    <div class="metric-value" style="color:#0284c7">${mSal(myCalc.perDayRate)} <span style="font-size:13px;font-weight:500;">/ day</span></div>
                                     <div class="metric-label">${myCalc.presentDays} Days Present (${myCalc.workingDaysBasis} working days basis)</div>
                                 </div>
                                 <div class="card metric-card">
                                     <div class="metric-card-header"><div class="metric-card-title">Total Deductions Applied</div></div>
-                                    <div class="metric-value" style="color:var(--destructive)">-${Utils.formatCurrency(myCalc.totalDeductions)}</div>
+                                    <div class="metric-value" style="color:var(--destructive)">-${mSal(myCalc.totalDeductions)}</div>
                                     <div class="metric-label">${myCalc.unpaidLeaveDays}d Unpaid · ${myCalc.lateDays} Late · ${myCalc.earlyDays} Early</div>
                                 </div>
                                 <div class="card metric-card" style="background:rgba(22,119,232,0.06);border:2px solid #93c5fd;">
                                     <div class="metric-card-header"><div class="metric-card-title" style="color:var(--primary);font-weight:700">Net Disbursable Salary</div></div>
-                                    <div class="metric-value" style="color:var(--primary);font-size:26px">${Utils.formatCurrency(myCalc.netSalary)}</div>
+                                    <div class="metric-value" style="color:var(--primary);font-size:26px">${mSal(myCalc.netSalary)}</div>
                                     <div class="metric-label">${myCalc.status === 'Paid' ? '<span class="badge badge-success">✓ Disbursed / Paid</span>' : '<span class="badge badge-warning">⏳ Payout Processing</span>'}</div>
                                 </div>
                             </div>
@@ -14553,7 +14726,7 @@
                                                 <td>Standard Month</td>
                                                 <td>—</td>
                                                 <td>Full contracted pay</td>
-                                                <td><strong style="color:#0f172a">${Utils.formatCurrency(myCalc.baseSalary)}</strong></td>
+                                                <td><strong style="color:#0f172a">${mSal(myCalc.baseSalary)}</strong></td>
                                             </tr>
                                             <tr>
                                                 <td><strong>Paid / Festive Leaves</strong></td>
@@ -14566,24 +14739,24 @@
                                             <tr>
                                                 <td><strong>Unpaid Leaves (LWP)</strong></td>
                                                 <td>${myCalc.unpaidLeaveDays} day(s) taken</td>
-                                                <td>${Utils.formatCurrency(myCalc.perDayRate)} / day</td>
+                                                <td>${mSal(myCalc.perDayRate)} / day</td>
                                                 <td>Salary deduction for unapproved / exhausted leaves</td>
-                                                <td><strong style="color:var(--destructive)">-${Utils.formatCurrency(myCalc.unpaidLeaveDeduction)}</strong></td>
+                                                <td><strong style="color:var(--destructive)">-${mSal(myCalc.unpaidLeaveDeduction)}</strong></td>
                                             </tr>
                                             ` : ''}
                                             <tr>
                                                 <td><strong>Late Arrival Deductions</strong></td>
                                                 <td>${myCalc.lateDays} shift(s)</td>
-                                                <td>${Utils.formatCurrency(myCalc.set.latePenalty || 10)} / late mark</td>
+                                                <td>${mSal(myCalc.set.latePenalty || 10)} / late mark</td>
                                                 <td>Arrival after grace threshold</td>
-                                                <td><strong style="color:var(--destructive)">-${Utils.formatCurrency(myCalc.latePenalty)}</strong></td>
+                                                <td><strong style="color:var(--destructive)">-${mSal(myCalc.latePenalty)}</strong></td>
                                             </tr>
                                             <tr>
                                                 <td><strong>Early Leave Deductions</strong></td>
                                                 <td>${myCalc.earlyDays} shift(s)</td>
-                                                <td>${Utils.formatCurrency(myCalc.set.earlyPenalty || 100)} / event</td>
+                                                <td>${mSal(myCalc.set.earlyPenalty || 100)} / event</td>
                                                 <td>Shift duration under standard hours</td>
-                                                <td><strong style="color:var(--destructive)">-${Utils.formatCurrency(myCalc.earlyPenalty)}</strong></td>
+                                                <td><strong style="color:var(--destructive)">-${mSal(myCalc.earlyPenalty)}</strong></td>
                                             </tr>
                                             ${myCalc.halfDays ? `
                                             <tr>
@@ -14591,7 +14764,7 @@
                                                 <td>${myCalc.halfDays} day(s)</td>
                                                 <td>50% per-day rate</td>
                                                 <td>Under 4 hours logged</td>
-                                                <td><strong style="color:var(--destructive)">-${Utils.formatCurrency(myCalc.halfDayDeduction)}</strong></td>
+                                                <td><strong style="color:var(--destructive)">-${mSal(myCalc.halfDayDeduction)}</strong></td>
                                             </tr>
                                             ` : ''}
                                             ${myCalc.customDeductions ? `
@@ -14600,7 +14773,7 @@
                                                 <td>1 adjustment</td>
                                                 <td>—</td>
                                                 <td>Administrative deductions</td>
-                                                <td><strong style="color:var(--destructive)">-${Utils.formatCurrency(myCalc.customDeductions)}</strong></td>
+                                                <td><strong style="color:var(--destructive)">-${mSal(myCalc.customDeductions)}</strong></td>
                                             </tr>
                                             ` : ''}
                                             <tr>
@@ -14608,11 +14781,11 @@
                                                 <td>Discretionary / Target</td>
                                                 <td>—</td>
                                                 <td>Monthly bonus allocation</td>
-                                                <td><strong style="color:var(--success)">+${Utils.formatCurrency(myCalc.bonus)}</strong></td>
+                                                <td><strong style="color:var(--success)">+${mSal(myCalc.bonus)}</strong></td>
                                             </tr>
                                             <tr style="background:#f1f5f9;font-size:14px;">
                                                 <td colspan="4"><strong>FINAL NET SALARY PAYABLE</strong></td>
-                                                <td><strong style="color:var(--primary);font-size:16px">${Utils.formatCurrency(myCalc.netSalary)}</strong></td>
+                                                <td><strong style="color:var(--primary);font-size:16px">${mSal(myCalc.netSalary)}</strong></td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -14767,7 +14940,7 @@
                 doc.setFontSize(8.5);
                 doc.setTextColor(71, 85, 105);
                 doc.text(`Designation: ${emp?.rank || 'Travel Consultant'}   |   Staff ID: ${emp?.uid || empId}`, 14, 44);
-                doc.text(`Period: ${Utils.monthLabel(calc.targetMonth)}   |   Status: ${calc.status}   |   Issued: ${new Date().toLocaleDateString('en-GB')}`, 14, 50);
+                doc.text(`Period: ${Utils.monthLabel(calc.targetMonth)}   |   Status: ${calc.status}   |   Issued: ${Utils.formatDate(new Date())}`, 14, 50);
 
                 // Table
                 const headers = ['Compensation Component', 'Calculation Basis', 'Earnings', 'Deductions'];
@@ -15062,9 +15235,9 @@
                                         ${empMonthLogs.length ? empMonthLogs.map((a, idx) => `
                                             <tr>
                                                 <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
-                                                <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' })})</small></td>
-                                                <td>${a.clockIn || '—'}</td>
-                                                <td>${a.clockOut || '—'}</td>
+                                                <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${Utils.formatWeekday(a.date)})</small></td>
+                                                <td>${Utils.formatShiftTime(a.clockIn || '—')}</td>
+                                                <td>${Utils.formatShiftTime(a.clockOut || '—')}</td>
                                                 <td><strong>${a.durationMinutes ? Math.floor(a.durationMinutes / 60) + 'h ' + (a.durationMinutes % 60) + 'm' : '—'}</strong></td>
                                                 <td><span class="badge ${a.status === 'Present' ? 'badge-success' : a.status === 'Late' ? 'badge-warning' : a.status === 'On Leave' ? 'badge-secondary' : 'badge-primary'}">${a.status || 'Present'}</span></td>
                                                 <td><span class="text-muted" style="font-size:11px;">${Utils.escapeHtml(a.notes || '—')}</span></td>
@@ -15181,12 +15354,56 @@
                 Router.navigate('attendance');
             },
 
+            _shiftPromptShownDate: null,
+            checkShiftEndPrompt() {
+                try {
+                    const authU = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+                    if (!authU || !authU.id) return;
+                    const userSet = Storage.getUserSettings(authU.id);
+                    if (userSet.autoClockOut === false) return;
+                    const tz = Utils.getTimezone();
+                    const todayTz = Utils.getNowDateString(tz);
+                    if (this._shiftPromptShownDate === todayTz) return;
+                    const todayAtt = Storage.getTodayAttendance(authU.id);
+                    if (!todayAtt || !todayAtt.clockIn || todayAtt.clockIn === '—' || (todayAtt.clockOut && todayAtt.clockOut !== '—')) return;
+                    const emp = Storage.getEmployees().find(e => e.id === authU.id) || authU;
+                    const shiftOut = emp.shiftOut || '17:30';
+                    const nowHHMM = Utils.getNowTimeString(tz);
+                    const toMins = s => { const p = String(s).split(':').map(Number); return (p[0] || 0) * 60 + (p[1] || 0); };
+                    if (toMins(nowHHMM) >= toMins(shiftOut)) {
+                        this._shiftPromptShownDate = todayTz;
+                        if (typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
+                            Settings.notifyEvent('sound', 'Shift Completed', `Your scheduled shift ended at ${Utils.formatShiftTime(shiftOut)}. Remember to clock out.`);
+                        }
+                        if (!document.querySelector('.modal-overlay')) {
+                            Modal.open({
+                                title: '⏰ Scheduled Shift Completed',
+                                html: `<div style="font-size:13.5px;color:#334155;line-height:1.55;">
+                                    Your scheduled shift end time (<strong>${Utils.formatShiftTime(shiftOut)}</strong>) has arrived in <strong>${Utils.escapeHtml(tz)}</strong>, and you are still clocked in (started at <strong>${Utils.formatShiftTime(todayAtt.clockIn)}</strong>).
+                                    Would you like to clock out now?
+                                </div>`,
+                                footer: `
+                                    <button type="button" class="btn btn-outline btn-sm" onclick="Modal.close()">Remind Me Tomorrow</button>
+                                    <button type="button" class="btn btn-primary btn-sm" onclick="Modal.close(); Attendance.clockOut();"><i class="uil uil-stopwatch"></i> Clock Out Now</button>
+                                `
+                            });
+                        }
+                    }
+                } catch (_) { }
+            },
             afterRender() {
                 if (this.clockTimer) clearInterval(this.clockTimer);
                 this.clockTimer = setInterval(() => {
-                    const el = document.getElementById('attLiveClock');
-                    if (el) el.textContent = new Date().toLocaleTimeString('en-GB');
+                    const now = new Date();
+                    const clockEl = document.getElementById('attLiveClock');
+                    if (clockEl) clockEl.textContent = Utils.formatClock(now, true);
+                    const dateEl = document.getElementById('attLiveDate');
+                    if (dateEl) dateEl.textContent = Utils.formatDateLong(now);
+                    const hdrDate = document.getElementById('headerDateChipText');
+                    if (hdrDate) hdrDate.textContent = Utils.formatHeaderDate(now);
+                    this.checkShiftEndPrompt();
                 }, 1000);
+                this.checkShiftEndPrompt();
                 MonthGroups.apply('attendance-my');
                 MonthGroups.apply('attendance-admin');
             },
@@ -15196,7 +15413,6 @@
                 if (!authU) return;
                 const emp = Storage.getEmployees().find(e => e.id === authU.id) || authU;
                 const u = { ...authU, ...emp };
-                const todayStr = new Date().toISOString().slice(0, 10);
                 const existing = Storage.getTodayAttendance(u.id);
                 if (existing?.clockIn && existing.clockIn !== '—') return Utils.showToast('Already Clocked In', 'You have already clocked in today.', 'warning');
 
@@ -15216,11 +15432,11 @@
                 const notes = document.getElementById('attNotes')?.value?.trim() || '';
 
                 const record = {
-                    id: 'ATT_' + u.id + '_' + todayStr,
+                    id: 'ATT_' + u.id + '_' + todayTzStr,
                     employeeId: u.id,
                     employeeName: u.name,
                     employeeEmail: u.email,
-                    date: todayStr,
+                    date: todayTzStr,
                     clockIn: timeStr,
                     clockInTimestamp: now.toISOString(),
                     clockOut: '',
@@ -15230,7 +15446,10 @@
                 };
                 Storage.saveAttendanceRecord(record);
                 await Audit.log('clock_in', u.id, { time: timeStr, shiftIn, status: record.status });
-                Utils.showToast('Clocked In!', `Shift started at ${timeStr} (${record.status}). Assigned Shift: ${Utils.formatTime12(shiftIn)}`);
+                if (typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
+                    Settings.notifyEvent('sound', 'Clocked In', `Shift started at ${Utils.formatShiftTime(timeStr)}`);
+                }
+                Utils.showToast('Clocked In!', `Shift started at ${Utils.formatShiftTime(timeStr)} (${record.status}). Assigned Shift: ${Utils.formatShiftTime(shiftIn)}`);
                 Router.navigate('attendance');
             },
 
@@ -15259,7 +15478,10 @@
 
                 Storage.saveAttendanceRecord(todayAttendance);
                 await Audit.log('clock_out', u.id, { time: timeStr, durationMinutes: diffMins });
-                Utils.showToast('Clocked Out!', `Shift ended at ${timeStr} (${Math.floor(diffMins / 60)}h ${diffMins % 60}m)`);
+                if (typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
+                    Settings.notifyEvent('sound', 'Clocked Out', `Shift ended at ${Utils.formatShiftTime(timeStr)}`);
+                }
+                Utils.showToast('Clocked Out!', `Shift ended at ${Utils.formatShiftTime(timeStr)} (${Math.floor(diffMins / 60)}h ${diffMins % 60}m)`);
                 Router.navigate('attendance');
             },
 
@@ -15425,7 +15647,7 @@
                                 const statusIcon = isPending ? '⏳' : isApproved ? '✓' : '✕';
                                 const dateRangeStr = `${Utils.formatDate(l.startDate)} ${l.startDate !== l.endDate ? `– ${Utils.formatDate(l.endDate)}` : ''}`;
                                 const daysStr = `${l.daysCount || 1} day${(l.daysCount || 1) > 1 ? 's' : ''}`;
-                                const appliedStr = l.appliedAt ? new Date(l.appliedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+                                const appliedStr = l.appliedAt ? Utils.formatDateTime(l.appliedAt) : '—';
                                 const remarks = l.actionNotes ? Utils.escapeHtml(l.actionNotes) : (isApproved && l.actionBy ? `Approved by ${Utils.escapeHtml(l.actionBy)}` : '—');
 
                                 return `
@@ -15498,7 +15720,7 @@
                 const u = Auth.getUser() || {};
                 const isAdmin = u.role === 'admin';
                 const employees = Storage.getEmployees() || [];
-                const today = new Date().toISOString().slice(0, 10);
+                const today = Utils.getNowDateString();
 
                 Modal.open({
                     title: isAdmin ? 'Record / Approve Leave for Staff' : 'Request Time Off / Leave',
@@ -15936,7 +16158,7 @@
 
             onAdminMarkEmpChange() {
                 const empId = document.getElementById('admAttEmp')?.value;
-                const date = document.getElementById('admAttDate')?.value || new Date().toISOString().slice(0, 10);
+                const date = document.getElementById('admAttDate')?.value || Utils.getNowDateString();
                 const emp = Storage.getEmployees().find(e => e.id === empId);
                 const log = Storage.getAllAttendanceRaw().find(a => a.employeeId === empId && a.date === date);
 
@@ -15962,7 +16184,7 @@
                 const employees = Storage.getEmployees();
                 const initialEmpId = presetEmpId || employees[0]?.id || '';
                 const emp = employees.find(e => e.id === initialEmpId);
-                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayStr = Utils.getNowDateString();
                 const log = Storage.getAllAttendanceRaw().find(a => a.employeeId === initialEmpId && a.date === todayStr);
 
                 const defaultIn = log?.clockIn && log.clockIn !== '—' ? log.clockIn : (emp?.shiftIn || '09:00');
@@ -16077,9 +16299,9 @@
                             ++sr,
                             a.employeeName || '',
                             Utils.formatDate(a.date),
-                            a.date ? new Date(a.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) : '—',
-                            a.clockIn || '—',
-                            a.clockOut || '—',
+                            Utils.formatWeekday(a.date),
+                            Utils.formatShiftTime(a.clockIn || '—'),
+                            Utils.formatShiftTime(a.clockOut || '—'),
                             a.status || 'Present',
                             a.notes || ''
                         ])
@@ -16207,7 +16429,7 @@
                                 </div>
                                 <div>
                                     <label class="form-label">Official Work Email</label>
-                                    <input type="email" class="form-input" value="${Utils.escape(u.email || '')}" disabled style="background:#f1f5f9;cursor:not-allowed;">
+                                    <input type="email" id="setProfEmail" class="form-input" value="${Utils.escape(u.email || '')}" required>
                                 </div>
                                 <div>
                                     <label class="form-label">Contact / Mobile Number</label>
@@ -16215,7 +16437,7 @@
                                 </div>
                                 <div>
                                     <label class="form-label">Job Title / Rank</label>
-                                    <input type="text" id="setProfRank" class="form-input" value="${Utils.escape(u.rank || 'Travel Consultant')}" ${u.role !== 'admin' ? 'disabled style="background:#f1f5f9;"' : ''}>
+                                    <input type="text" id="setProfRank" class="form-input" value="${Utils.escape(u.rank || 'Travel Consultant')}">
                                 </div>
                             </div>
 
@@ -16232,12 +16454,12 @@
                             <div class="settings-form-grid">
                                 <div>
                                     <label class="form-label">New Password</label>
-                                    <input type="password" id="setNewPass" class="form-input" placeholder="••••••••" minlength="6" oninput="Settings.checkPasswordStrength(this.value)">
+                                    <input type="password" id="setNewPass" class="form-input" placeholder="••••••••" minlength="8" oninput="Settings.checkPasswordStrength(this.value)">
                                     <div id="passStrengthMeter" style="height:4px;border-radius:2px;background:#e2e8f0;margin-top:6px;transition:all 0.3s;"></div>
                                 </div>
                                 <div>
                                     <label class="form-label">Confirm New Password</label>
-                                    <input type="password" id="setConfirmPass" class="form-input" placeholder="••••••••">
+                                    <input type="password" id="setConfirmPass" class="form-input" placeholder="••••••••" minlength="8">
                                 </div>
                             </div>
 
@@ -16266,12 +16488,79 @@
                 meter.style.background = colors[Math.min(score - 1, 4)] || '#ef4444';
             },
 
-            saveProfile(e) {
+            promptReauth(reasonText, onVerified) {
+                const u = Auth.getUser() || {};
+                const F = window.Firebase;
+                if (!F?.auth?.currentUser || !F?.EmailAuthProvider || !F?.reauthenticateWithCredential) {
+                    return Utils.showToast('Session Check Required', 'Please sign out and log back in before retrying.', 'error');
+                }
+                const run = async (ev) => {
+                    ev.preventDefault();
+                    const pw = document.getElementById('reauthCurrPass')?.value || '';
+                    if (!pw) return;
+                    try {
+                        const cred = F.EmailAuthProvider.credential(F.auth.currentUser.email || u.email, pw);
+                        await F.reauthenticateWithCredential(F.auth.currentUser, cred);
+                        Modal.close();
+                        await onVerified();
+                    } catch (err) {
+                        Utils.showToast('Verification Failed', err?.message || 'Incorrect current password.', 'error');
+                    }
+                };
+                this._pendingReauthHandler = run;
+                Modal.open({
+                    title: '🔐 Verify Current Password',
+                    html: `
+                        <form onsubmit="Settings._pendingReauthHandler(event)" style="display:flex;flex-direction:column;gap:12px;">
+                            <div style="font-size:13px;color:#475569;line-height:1.5;">${Utils.escapeHtml(reasonText)}</div>
+                            <div>
+                                <label class="form-label">Account Email</label>
+                                <input type="email" class="form-input" value="${Utils.escapeHtml(F.auth.currentUser.email || u.email || '')}" disabled style="background:#f1f5f9;">
+                            </div>
+                            <div>
+                                <label class="form-label">Current Password *</label>
+                                <input type="password" id="reauthCurrPass" class="form-input" placeholder="Enter your current password" required autofocus>
+                            </div>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="Modal.close()">Cancel</button>
+                                <button type="submit" class="btn btn-primary btn-sm">Confirm &amp; Continue</button>
+                            </div>
+                        </form>
+                    `
+                });
+            },
+
+            async saveProfile(e) {
                 e.preventDefault();
                 const u = Auth.getUser() || {};
-                const name = document.getElementById('setProfName').value.trim();
-                const phone = document.getElementById('setProfPhone').value.trim();
-                const rank = u.role === 'admin' ? (document.getElementById('setProfRank')?.value?.trim() || u.rank) : u.rank;
+                const name = document.getElementById('setProfName')?.value.trim() || u.name;
+                const emailInput = document.getElementById('setProfEmail')?.value.trim().toLowerCase() || u.email;
+                const phone = document.getElementById('setProfPhone')?.value.trim() || '';
+                const rank = document.getElementById('setProfRank')?.value?.trim() || u.rank || 'Travel Consultant';
+
+                const F = window.Firebase;
+                if (F?.auth?.currentUser) {
+                    if (F.updateProfile && name && F.auth.currentUser.displayName !== name) {
+                        try { await F.updateProfile(F.auth.currentUser, { displayName: name }); } catch (_) { }
+                    }
+                    if (emailInput && u.email && emailInput !== String(u.email).toLowerCase()) {
+                        if (F.verifyBeforeUpdateEmail) {
+                            try {
+                                await F.verifyBeforeUpdateEmail(F.auth.currentUser, emailInput);
+                                Utils.showToast('Verification Email Sent', `A verification link was sent to ${emailInput}. Email will update after confirmation.`);
+                            } catch (err) {
+                                if (err?.code === 'auth/requires-recent-login') {
+                                    this.promptReauth('To update your login email address, please confirm your current password.', async () => {
+                                        await F.verifyBeforeUpdateEmail(F.auth.currentUser, emailInput);
+                                        Utils.showToast('Verification Email Sent', `A verification link was sent to ${emailInput}.`);
+                                    });
+                                } else {
+                                    Utils.showToast('Email Change Notice', err?.message || 'Could not initiate email update.', 'warning');
+                                }
+                            }
+                        }
+                    }
+                }
 
                 u.name = name;
                 u.phone = phone;
@@ -16300,20 +16589,34 @@
                 if (p1 !== p2) return Utils.showToast('Mismatch', 'Passwords do not match.', 'error');
                 if (p1.length < 8) return Utils.showToast('Too Short', 'Password must be at least 8 characters.', 'error');
 
+                const clearFields = () => {
+                    const f1 = document.getElementById('setNewPass');
+                    const f2 = document.getElementById('setConfirmPass');
+                    if (f1) f1.value = '';
+                    if (f2) f2.value = '';
+                    this.checkPasswordStrength('');
+                };
+
                 const F = window.Firebase;
                 if (F?.auth?.currentUser) {
                     try {
                         await F.updatePassword(F.auth.currentUser, p1);
                         Utils.showToast('Password Changed', 'Firebase account password updated successfully.');
-                        document.getElementById('setNewPass').value = '';
-                        document.getElementById('setConfirmPass').value = '';
+                        clearFields();
                     } catch (err) {
-                        Utils.showToast('Update Failed', err.message || 'Please log in again before changing password.', 'error');
+                        if (err?.code === 'auth/requires-recent-login') {
+                            this.promptReauth('For your security, please verify your current password to set the new password.', async () => {
+                                await F.updatePassword(F.auth.currentUser, p1);
+                                Utils.showToast('Password Changed', 'Firebase account password updated successfully.');
+                                clearFields();
+                            });
+                        } else {
+                            Utils.showToast('Update Failed', err.message || 'Please log in again before changing password.', 'error');
+                        }
                     }
                 } else {
-                    Utils.showToast('Password Updated', 'Local password updated successfully.');
-                    document.getElementById('setNewPass').value = '';
-                    document.getElementById('setConfirmPass').value = '';
+                    Utils.showToast('Password Updated', 'Password preferences updated.');
+                    clearFields();
                 }
             },
 
@@ -16386,13 +16689,51 @@
                 `;
             },
 
+            _adjustHex(hex, amount = -20) {
+                try {
+                    const clean = String(hex || '#1677e8').replace('#', '');
+                    const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+                    const num = parseInt(full, 16);
+                    if (isNaN(num)) return '#1565c0';
+                    const clamp = v => Math.max(0, Math.min(255, v));
+                    const r = clamp((num >> 16) + amount);
+                    const g = clamp(((num >> 8) & 0xff) + amount);
+                    const b = clamp((num & 0xff) + amount);
+                    return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+                } catch (_) { return '#1565c0'; }
+            },
+            _hexToGlow(hex) {
+                try {
+                    const clean = String(hex || '#1677e8').replace('#', '');
+                    const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+                    const num = parseInt(full, 16);
+                    if (isNaN(num)) return 'rgba(22, 119, 232, 0.30)';
+                    return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, 0.30)`;
+                } catch (_) { return 'rgba(22, 119, 232, 0.30)'; }
+            },
+            applyThemePreferences(userSet) {
+                try {
+                    const u = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+                    const s = userSet || (u?.id && typeof Storage !== 'undefined' ? Storage.getUserSettings(u.id) : {}) || {};
+                    const root = document.documentElement;
+                    const hex = s.themeColor || '#1677e8';
+                    root.style.setProperty('--primary', hex);
+                    root.style.setProperty('--primary-dark', this._adjustHex(hex, -28));
+                    root.style.setProperty('--primary-hover', this._adjustHex(hex, -18));
+                    root.style.setProperty('--primary-glow', this._hexToGlow(hex));
+                    root.setAttribute('data-font-size', s.fontSize || 'medium');
+                    root.setAttribute('data-density', s.density || 'comfortable');
+                    if (s.animations === false) root.classList.add('no-animations');
+                    else root.classList.remove('no-animations');
+                } catch (_) { }
+            },
+
             setThemeColor(hex) {
                 const u = Auth.getUser() || {};
                 const set = Storage.getUserSettings(u.id);
                 set.themeColor = hex;
                 Storage.saveUserSettings(u.id, set);
-                document.documentElement.style.setProperty('--primary', hex);
-                document.documentElement.style.setProperty('--primary-dark', hex);
+                this.applyThemePreferences(set);
                 Utils.showToast('Accent Updated', 'Portal accent color applied.');
                 Router.navigate('settings');
             },
@@ -16402,7 +16743,7 @@
                 const set = Storage.getUserSettings(u.id);
                 set.fontSize = size;
                 Storage.saveUserSettings(u.id, set);
-                document.documentElement.setAttribute('data-font-size', size);
+                this.applyThemePreferences(set);
                 Utils.showToast('Font Scale Updated', `Font sizing switched to ${size}.`);
             },
 
@@ -16411,7 +16752,7 @@
                 const set = Storage.getUserSettings(u.id);
                 set.density = density;
                 Storage.saveUserSettings(u.id, set);
-                document.documentElement.setAttribute('data-density', density);
+                this.applyThemePreferences(set);
                 Utils.showToast('Layout Density', `Density preference set to ${density}.`);
             },
 
@@ -16420,8 +16761,7 @@
                 const set = Storage.getUserSettings(u.id);
                 set.animations = enabled;
                 Storage.saveUserSettings(u.id, set);
-                if (enabled) document.documentElement.classList.remove('no-animations');
-                else document.documentElement.classList.add('no-animations');
+                this.applyThemePreferences(set);
                 Utils.showToast('Animation Preferences', enabled ? 'Animations enabled.' : 'Animations reduced.');
             },
 
@@ -16430,8 +16770,9 @@
                 const n = userSet.notifications || { pushEnabled: true, emailFollowups: true, bookingAlerts: true, sound: true };
                 return `
                     <div class="settings-section-card">
-                        <div class="settings-group-title">
-                            <i class="uil uil-bell"></i> Operational Alerts & Reminders
+                        <div class="settings-group-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                            <span><i class="uil uil-bell"></i> Operational Alerts &amp; Reminders</span>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="Settings.playChime(true); Settings.notifyEvent('bookingAlerts', 'AJ Portal Test Alert', 'Real-time notifications and audio chime are working properly.', true)"><i class="uil uil-volume-up"></i> Test Alert &amp; Chime</button>
                         </div>
 
                         <div style="display:flex;flex-direction:column;gap:14px;">
@@ -16442,6 +16783,28 @@
                                 </div>
                                 <div class="neu-switch">
                                     <input type="checkbox" ${n.pushEnabled ? 'checked' : ''} onchange="Settings.togglePush(this.checked)">
+                                    <span class="neu-slider"></span>
+                                </div>
+                            </label>
+
+                            <label class="neu-switch-label">
+                                <div>
+                                    <div style="font-weight:600;color:#1e293b;font-size:14px;">Booking &amp; Inquiry Creation Alerts</div>
+                                    <div style="font-size:12px;color:#64748b;">Notify immediately when new bookings or enquiries are created or updated</div>
+                                </div>
+                                <div class="neu-switch">
+                                    <input type="checkbox" ${n.bookingAlerts !== false ? 'checked' : ''} onchange="Settings.toggleNotifPref('bookingAlerts', this.checked, 'Booking Alerts')">
+                                    <span class="neu-slider"></span>
+                                </div>
+                            </label>
+
+                            <label class="neu-switch-label">
+                                <div>
+                                    <div style="font-weight:600;color:#1e293b;font-size:14px;">Follow-Up Due Reminders</div>
+                                    <div style="font-size:12px;color:#64748b;">Receive alerts for overdue and today-scheduled client follow-ups</div>
+                                </div>
+                                <div class="neu-switch">
+                                    <input type="checkbox" ${n.emailFollowups !== false ? 'checked' : ''} onchange="Settings.toggleNotifPref('emailFollowups', this.checked, 'Follow-Up Reminders')">
                                     <span class="neu-slider"></span>
                                 </div>
                             </label>
@@ -16461,16 +16824,30 @@
                 `;
             },
 
-            togglePush(val) {
+            async togglePush(val) {
                 const u = Auth.getUser() || {};
                 const set = Storage.getUserSettings(u.id);
                 set.notifications = set.notifications || {};
+                if (val && typeof Notification !== 'undefined') {
+                    if (Notification.permission === 'default' && typeof Notification.requestPermission === 'function') {
+                        try { await Notification.requestPermission(); } catch (_) { }
+                    }
+                    if (Notification.permission === 'denied') {
+                        Utils.showToast('Browser Permission Blocked', 'Desktop push permission is blocked in browser settings; preference saved.', 'warning');
+                    }
+                }
                 set.notifications.pushEnabled = val;
                 Storage.saveUserSettings(u.id, set);
-                if (val && Notification.permission !== 'granted') {
-                    Notification.requestPermission();
-                }
                 Utils.showToast('Notification Saved', val ? 'Push notifications enabled.' : 'Push notifications disabled.');
+            },
+
+            toggleNotifPref(key, val, label = 'Preference') {
+                const u = Auth.getUser() || {};
+                const set = Storage.getUserSettings(u.id);
+                set.notifications = set.notifications || {};
+                set.notifications[key] = Boolean(val);
+                Storage.saveUserSettings(u.id, set);
+                Utils.showToast('Preference Saved', `${label} ${val ? 'enabled' : 'disabled'}.`);
             },
 
             toggleSound(val) {
@@ -16479,7 +16856,45 @@
                 set.notifications = set.notifications || {};
                 set.notifications.sound = val;
                 Storage.saveUserSettings(u.id, set);
+                if (val) this.playChime(true);
                 Utils.showToast('Audio Alerts', val ? 'Sound effects enabled.' : 'Sound effects muted.');
+            },
+
+            playChime(force = false) {
+                try {
+                    const u = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+                    const n = (u?.id && typeof Storage !== 'undefined') ? (Storage.getUserSettings(u.id).notifications || {}) : {};
+                    if (!force && n.sound === false) return;
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return;
+                    const ctx = new Ctx();
+                    const now = ctx.currentTime;
+                    [587.33, 880].forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+                        gain.gain.setValueAtTime(0.08, now + i * 0.11);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.22);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.11);
+                        osc.stop(now + i * 0.11 + 0.24);
+                    });
+                    setTimeout(() => { try { ctx.close(); } catch (_) { } }, 600);
+                } catch (_) { }
+            },
+
+            notifyEvent(category, title, body, force = false) {
+                try {
+                    const u = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+                    const n = (u?.id && typeof Storage !== 'undefined') ? (Storage.getUserSettings(u.id).notifications || {}) : {};
+                    if (!force && category && category !== 'sound' && n[category] === false) return;
+                    if (n.sound !== false || force) this.playChime(force);
+                    if ((n.pushEnabled || force) && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                        new Notification(title, { body });
+                    }
+                } catch (_) { }
             },
 
             /* ---------------- 4. Regional & Currency Tab ---------------- */
@@ -16508,7 +16923,7 @@
                                         </optgroup>
                                     </select>
                                     <div id="tzLivePreview" style="margin-top:6px;font-size:12px;color:var(--primary);font-weight:600;display:flex;align-items:center;gap:6px;">
-                                        <i class="uil uil-clock"></i> Current Local Time: <span id="tzLiveTimeText">${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: userSet.timezone || comp.timezone || 'Europe/London' }).format(new Date())}</span>
+                                        <i class="uil uil-clock"></i> Current Local Time: <span id="tzLiveTimeText">${Utils.formatDateLong(new Date(), userSet.timezone || comp.timezone || 'Europe/London')} at ${Utils.formatClock(new Date(), true, userSet.timezone || comp.timezone || 'Europe/London')}</span>
                                     </div>
                                     <div style="font-size:11px;color:#64748b;margin-top:2px;">All attendance logs, shift timers, and date displays adjust dynamically to your chosen timezone.</div>
                                 </div>
@@ -16531,7 +16946,7 @@
                                 </div>
                                 <div>
                                     <label class="form-label">Time Representation</label>
-                                    <select id="regTimeFormat" class="form-select">
+                                    <select id="regTimeFormat" class="form-select" onchange="Settings.onTimezonePreviewChange(document.getElementById('regTimezone')?.value)">
                                         <option value="12h" ${curTimeFormat === '12h' ? 'selected' : ''}>12-Hour Clock (09:30 AM / 06:30 PM)</option>
                                         <option value="24h" ${curTimeFormat === '24h' ? 'selected' : ''}>24-Hour Military Format (09:30 / 18:30)</option>
                                     </select>
@@ -16558,12 +16973,35 @@
                 const el = document.getElementById('tzLiveTimeText');
                 if (!el) return;
                 try {
-                    el.textContent = new Intl.DateTimeFormat('en-GB', {
-                        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-                        hour: '2-digit', minute: '2-digit', second: '2-digit',
-                        timeZone: tz
-                    }).format(new Date());
+                    const fmtSel = document.getElementById('regTimeFormat')?.value;
+                    const u = Auth.getUser() || {};
+                    const use12 = fmtSel ? (fmtSel === '12h') : (Utils.getTimeFormat() === '12h');
+                    const now = new Date();
+                    const datePart = Utils.formatDateLong(now, tz);
+                    const timePart = new Intl.DateTimeFormat(use12 ? 'en-US' : 'en-GB', {
+                        hour: use12 ? 'numeric' : '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: use12,
+                        timeZone: tz || Utils.getTimezone()
+                    }).format(now);
+                    el.textContent = `${datePart} at ${timePart}`;
                 } catch (_) { }
+            },
+
+            applyAllLivePreferences() {
+                const u = Auth.getUser();
+                const userSet = u?.id ? Storage.getUserSettings(u.id) : {};
+                this.applyThemePreferences(userSet);
+                const now = new Date();
+                const hdrDate = document.getElementById('headerDateChipText');
+                if (hdrDate) hdrDate.textContent = Utils.formatHeaderDate(now);
+                const attClock = document.getElementById('attLiveClock');
+                if (attClock) attClock.textContent = Utils.formatClock(now, true);
+                const attDate = document.getElementById('attLiveDate');
+                if (attDate) attDate.textContent = Utils.formatDateLong(now);
+                const tzPrev = document.getElementById('tzLiveTimeText');
+                if (tzPrev) this.onTimezonePreviewChange(document.getElementById('regTimezone')?.value || Utils.getTimezone());
             },
 
             async saveRegional(e) {
@@ -16589,7 +17027,8 @@
                 set.dateFormat = dateFormat;
                 Storage.saveUserSettings(u.id, set);
 
-                Utils.showToast('Settings Saved', 'Currency and regional formats updated across the portal.');
+                this.applyAllLivePreferences();
+                Utils.showToast('Settings Saved', 'Currency, timezone, and regional formats updated live across the portal.');
                 Router.navigate('settings');
             },
 
@@ -16713,62 +17152,124 @@
                     return;
                 }
                 Modal.close();
-                await Storage.permanentDeleteEmployee(u.id);
                 const F = window.Firebase;
-                if (F?.auth?.currentUser) {
-                    try {
+                const executeWipe = async () => {
+                    if (F?.auth?.currentUser) {
                         await F.deleteUser(F.auth.currentUser);
-                    } catch (_) { }
+                    }
+                    await Storage.permanentDeleteEmployee(u.id);
+                    if (F?.db && u.contact && typeof FirestoreSync !== 'undefined' && FirestoreSync.normalizeContact) {
+                        try {
+                            const cKey = FirestoreSync.normalizeContact(u.contact);
+                            if (cKey) await F.deleteDoc(F.doc(F.db, 'contactIndex', cKey));
+                        } catch (_) { }
+                    }
+                    this.stopGlobalTimers();
+                    if (typeof FirestoreSync !== 'undefined') FirestoreSync.stop();
+                    Auth.firebaseUser = null;
+                    Auth.setUser(null);
+                    Storage.clearAllLocalData();
+                    Utils.showToast('Account Permanently Deleted', 'Your account has been permanently removed.', 'destructive');
+                    setTimeout(() => {
+                        Router.navigate('login');
+                    }, 900);
+                };
+
+                try {
+                    await executeWipe();
+                } catch (err) {
+                    if (err?.code === 'auth/requires-recent-login') {
+                        this.promptReauth('For security, please enter your current password to permanently delete your account.', executeWipe);
+                    } else {
+                        Utils.showToast('Deletion Failed', err?.message || 'Unable to delete account right now.', 'error');
+                    }
                 }
-                Auth.setUser(null);
-                Utils.showToast('Account Permanently Deleted', 'Your account has been permanently removed.', 'destructive');
-                setTimeout(() => {
-                    Router.navigate('login');
-                }, 1200);
+            },
+
+            _getMyExportData(u) {
+                const isAdmin = u?.role === 'admin';
+                const uEmail = String(u?.email || '').toLowerCase();
+                const matchOwner = (x) => isAdmin
+                    || x.employeeId === u.id
+                    || x.assignedTo === u.id
+                    || x.createdBy === u.id
+                    || x.consultantId === u.id
+                    || (uEmail && String(x.employeeEmail || '').toLowerCase() === uEmail);
+                const inqs = (Storage.getAllInquiriesRaw() || []).filter(matchOwner);
+                const bks = (Storage.getAllBookingsRaw() || []).filter(matchOwner);
+                const att = (Storage.getAllAttendanceRaw() || []).filter(x => isAdmin || x.empId === u.id || x.employeeId === u.id);
+                return { inqs, bks, att };
             },
 
             downloadMyDataExcel() {
                 const u = Auth.getUser() || {};
-                const inqs = (Storage.getAllInquiriesRaw() || []).filter(x => x.assignedTo === u.id || x.createdBy === u.name);
-                const bks = (Storage.getAllBookingsRaw() || []).filter(x => x.consultantId === u.id || x.createdBy === u.name);
-                const att = (Storage.getAttendance() || []).filter(x => x.empId === u.id || x.employeeId === u.id);
+                const { inqs, bks, att } = this._getMyExportData(u);
 
                 const wb = XLSX.utils.book_new();
 
                 const profData = [
                     ['Employee ID', u.employeeId || u.uid || u.id],
-                    ['Full Name', u.name],
-                    ['Email', u.email],
-                    ['Role', u.role],
-                    ['Phone', u.phone || ''],
-                    ['Export Date', new Date().toLocaleString('en-GB')]
+                    ['Full Name', u.name || ''],
+                    ['Email', u.email || ''],
+                    ['Role', u.role || 'employee'],
+                    ['Rank', u.rank || 'Travel Consultant'],
+                    ['Phone', u.phone || u.contact || ''],
+                    ['Operational Timezone', Utils.getTimezone()],
+                    ['Export Date', Utils.formatDateTime(new Date())]
                 ];
-                const wsProf = XLSX.utils.aoa_to_sheet(profData);
-                XLSX.utils.book_append_sheet(wb, wsProf, 'My Profile');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(profData), 'My Profile');
 
-                const bkRows = [['Sr. No.', 'Booking ID', 'Client Name', 'Destination', 'Travel Date', 'Sales Fare', 'Status']];
+                const bkRows = [['Sr. No.', 'Booking Date', 'Booking ID', 'Client Name', 'Route', 'Departure', 'System PNR', 'Airline PNR', 'Sales Fare', 'Status']];
                 let myBkSr = 0;
                 bks.forEach(b => {
-                    bkRows.push([++myBkSr, b.bookingId || b.id, b.clientName, b.destination, b.travelDate, Utils.salesAmount(b), b.status]);
+                    const n = TravelRecordUtil.normalize(b);
+                    bkRows.push([
+                        ++myBkSr,
+                        Utils.formatDate(n.bookingDate),
+                        b.bookingId || b.id,
+                        n.clientName,
+                        `${n.origin || ''} -> ${n.destination || ''}`,
+                        Utils.formatDate(n.departureDate),
+                        n.systemPnr || '—',
+                        n.airlinePnr || '—',
+                        n.totalQuoted,
+                        n.paymentStatus || b.status || 'Confirmed'
+                    ]);
                 });
-                const wsBk = XLSX.utils.aoa_to_sheet(bkRows);
-                XLSX.utils.book_append_sheet(wb, wsBk, 'My Bookings');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bkRows), 'My Bookings');
 
-                const inqRows = [['Sr. No.', 'Inquiry ID', 'Client Name', 'Destination', 'Follow Up', 'Status']];
+                const inqRows = [['Sr. No.', 'Inquiry Date', 'Inquiry ID', 'Client Name', 'Route', 'Departure', 'Follow Up', 'Quoted Fare', 'Status']];
                 let myInqSr = 0;
                 inqs.forEach(i => {
-                    inqRows.push([++myInqSr, i.id, i.clientName, i.destination, i.followUpDate, i.status]);
+                    const n = TravelRecordUtil.normalize(i);
+                    inqRows.push([
+                        ++myInqSr,
+                        Utils.formatDate(n.bookingDate),
+                        i.id,
+                        n.clientName,
+                        `${n.origin || ''} -> ${n.destination || ''}`,
+                        Utils.formatDate(n.departureDate),
+                        i.followUpDate ? Utils.formatDate(i.followUpDate) : '—',
+                        n.totalQuoted,
+                        i.status || 'New'
+                    ]);
                 });
-                const wsInq = XLSX.utils.aoa_to_sheet(inqRows);
-                XLSX.utils.book_append_sheet(wb, wsInq, 'My Inquiries');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(inqRows), 'My Inquiries');
 
-                const attRows = [['Sr. No.', 'Date', 'Clock In', 'Clock Out', 'Status', 'Duration (Mins)']];
+                const attRows = [['Sr. No.', 'Date', 'Clock In', 'Clock Out', 'Status', 'Duration (Mins)', 'Notes']];
                 let myAttSr = 0;
                 att.forEach(a => {
-                    attRows.push([++myAttSr, a.date, a.clockIn || '', a.clockOut || '', a.status, a.durationMinutes || 0]);
+                    attRows.push([
+                        ++myAttSr,
+                        Utils.formatDate(a.date),
+                        Utils.formatShiftTime(a.clockIn || '—'),
+                        Utils.formatShiftTime(a.clockOut || '—'),
+                        a.status || 'Present',
+                        a.durationMinutes || 0,
+                        a.notes || ''
+                    ]);
                 });
-                const wsAtt = XLSX.utils.aoa_to_sheet(attRows);
-                XLSX.utils.book_append_sheet(wb, wsAtt, 'My Attendance');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(attRows), 'My Attendance');
 
                 XLSX.writeFile(wb, `AJ_Travels_Personal_Data_${(u.name || 'User').replace(/\s+/g, '_')}.xlsx`);
                 Utils.showToast('Data Exported', 'Your personal workbook has downloaded.');
@@ -16776,42 +17277,118 @@
 
             downloadMyDataPDF() {
                 const u = Auth.getUser() || {};
-                const inqs = (Storage.getAllInquiriesRaw() || []).filter(x => x.assignedTo === u.id || x.createdBy === u.name);
-                const bks = (Storage.getAllBookingsRaw() || []).filter(x => x.consultantId === u.id || x.createdBy === u.name);
-                const att = (Storage.getAttendance() || []).filter(x => x.empId === u.id || x.employeeId === u.id);
+                const { inqs, bks, att } = this._getMyExportData(u);
 
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF();
+                const sTxt = v => ExportUtil.sanitizePdfText(v);
 
                 doc.setFillColor(22, 119, 232);
                 doc.rect(0, 0, 210, 24, 'F');
-                doc.setFontSize(16);
+                doc.setFontSize(15);
                 doc.setTextColor(255, 255, 255);
                 doc.setFont('helvetica', 'bold');
-                doc.text('AJ TOURS & TRAVELS — PERSONAL DATA DOSSIER', 14, 16);
+                doc.text('AJ TOURS & TRAVELS - PERSONAL DATA DOSSIER', 14, 15.5);
 
-                doc.setFontSize(10);
+                doc.setFontSize(9.5);
                 doc.setTextColor(30, 41, 59);
                 doc.setFont('helvetica', 'normal');
-                doc.text(`Staff Member: ${u.name || 'Staff'} (${u.email || ''})`, 14, 34);
-                doc.text(`Role: ${u.role || 'employee'} | Export Date: ${new Date().toLocaleDateString('en-GB')}`, 14, 40);
+                doc.text(sTxt(`Staff Member: ${u.name || 'Staff'} (${u.email || ''})  |  UID: ${u.employeeId || u.uid || u.id}`), 14, 32);
+                doc.text(sTxt(`Role: ${u.role || 'employee'}  |  Timezone: ${Utils.getTimezone()}  |  Export Date: ${Utils.formatDateTime(new Date())}`), 14, 38);
 
                 doc.autoTable({
-                    startY: 46,
+                    startY: 44,
                     margin: { left: 14, right: 14 },
-                    head: [['Sr. No.', 'Category', 'Summary Value', 'Status']],
+                    head: [['Sr. No.', 'Category', 'Record Count', 'Status']],
                     body: [
-                        [1, 'Assigned Bookings', `${bks.length} Confirmed Files`, 'Active in CRM'],
-                        [2, 'Active Inquiries', `${inqs.length} Client Leads`, 'Logged'],
-                        [3, 'Attendance Records', `${att.length} Duty Days Tracked`, 'Synced']
+                        [1, 'Bookings', `${bks.length} Booking Record(s)`, 'Synced'],
+                        [2, 'Inquiries', `${inqs.length} Client Enquiry Record(s)`, 'Synced'],
+                        [3, 'Attendance Logs', `${att.length} Attendance Record(s)`, 'Synced']
                     ],
                     theme: 'grid',
-                    styles: { overflow: 'linebreak', valign: 'middle' },
-                    headStyles: { fillColor: [22, 119, 232], textColor: 255, overflow: 'linebreak' }
+                    styles: { fontSize: 8.5, overflow: 'linebreak', valign: 'middle' },
+                    headStyles: { fillColor: [22, 119, 232], textColor: 255 }
                 });
 
+                if (bks.length) {
+                    const y = (doc.lastAutoTable?.finalY || 80) + 8;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10.5);
+                    doc.text('Bookings History', 14, y);
+                    doc.autoTable({
+                        startY: y + 3,
+                        margin: { left: 14, right: 14 },
+                        head: [['#', 'Date', 'Client', 'Route', 'PNR', 'Quoted', 'Status']],
+                        body: bks.map((b, i) => {
+                            const n = TravelRecordUtil.normalize(b);
+                            return [
+                                i + 1,
+                                sTxt(Utils.formatDate(n.bookingDate)),
+                                sTxt(n.clientName),
+                                sTxt(`${n.origin || ''} -> ${n.destination || ''}`),
+                                sTxt(n.airlinePnr || n.systemPnr || '-'),
+                                sTxt(Utils.formatCurrency(n.totalQuoted, n.currencyCode)),
+                                sTxt(n.paymentStatus || b.status || 'Confirmed')
+                            ];
+                        }),
+                        theme: 'grid',
+                        styles: { fontSize: 7.5, overflow: 'linebreak' },
+                        headStyles: { fillColor: [30, 58, 138], textColor: 255 }
+                    });
+                }
+
+                if (inqs.length) {
+                    const y = (doc.lastAutoTable?.finalY || 120) + 8;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10.5);
+                    doc.text('Inquiries History', 14, y);
+                    doc.autoTable({
+                        startY: y + 3,
+                        margin: { left: 14, right: 14 },
+                        head: [['#', 'Date', 'Client', 'Route', 'Follow-Up', 'Quoted', 'Status']],
+                        body: inqs.map((inq, i) => {
+                            const n = TravelRecordUtil.normalize(inq);
+                            return [
+                                i + 1,
+                                sTxt(Utils.formatDate(n.bookingDate)),
+                                sTxt(n.clientName),
+                                sTxt(`${n.origin || ''} -> ${n.destination || ''}`),
+                                sTxt(inq.followUpDate ? Utils.formatDate(inq.followUpDate) : '-'),
+                                sTxt(Utils.formatCurrency(n.totalQuoted, n.currencyCode)),
+                                sTxt(inq.status || 'New')
+                            ];
+                        }),
+                        theme: 'grid',
+                        styles: { fontSize: 7.5, overflow: 'linebreak' },
+                        headStyles: { fillColor: [5, 150, 105], textColor: 255 }
+                    });
+                }
+
+                if (att.length) {
+                    const y = (doc.lastAutoTable?.finalY || 160) + 8;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10.5);
+                    doc.text('Attendance Logs', 14, y);
+                    doc.autoTable({
+                        startY: y + 3,
+                        margin: { left: 14, right: 14 },
+                        head: [['#', 'Date', 'Clock In', 'Clock Out', 'Duration', 'Status']],
+                        body: att.map((a, i) => [
+                            i + 1,
+                            sTxt(Utils.formatDate(a.date)),
+                            sTxt(Utils.formatShiftTime(a.clockIn || '-')),
+                            sTxt(Utils.formatShiftTime(a.clockOut || '-')),
+                            `${Math.floor((a.durationMinutes || 0) / 60)}h ${(a.durationMinutes || 0) % 60}m`,
+                            sTxt(a.status || 'Present')
+                        ]),
+                        theme: 'grid',
+                        styles: { fontSize: 7.5, overflow: 'linebreak' },
+                        headStyles: { fillColor: [71, 85, 105], textColor: 255 }
+                    });
+                }
+
                 doc.save(`AJ_Travels_Personal_Dossier_${(u.name || 'User').replace(/\s+/g, '_')}.pdf`);
-                Utils.showToast('PDF Exported', 'Personal PDF dossier generated.');
+                Utils.showToast('PDF Exported', 'Personal PDF dossier generated with all sections.');
             },
 
             /* ---------------- 6. Work Preferences Tab (Employee) ---------------- */
@@ -16855,16 +17432,20 @@
             toggleSalaryVisibility(val) {
                 const u = Auth.getUser() || {};
                 const set = Storage.getUserSettings(u.id);
-                set.hideSalary = val;
+                set.hideSalary = Boolean(val);
                 Storage.saveUserSettings(u.id, set);
-                Utils.showToast('Preference Saved', val ? 'Salary masked.' : 'Salary visible.');
+                Utils.showToast('Preference Saved', val ? 'Personal salary figures masked across dashboard & payroll.' : 'Personal salary figures visible.');
             },
 
             toggleAutoClockOut(val) {
                 const u = Auth.getUser() || {};
                 const set = Storage.getUserSettings(u.id);
-                set.autoClockOut = val;
+                set.autoClockOut = Boolean(val);
                 Storage.saveUserSettings(u.id, set);
+                if (val && typeof Attendance !== 'undefined') {
+                    Attendance._shiftPromptShownDate = null;
+                    Attendance.checkShiftEndPrompt();
+                }
                 Utils.showToast('Preference Saved', val ? 'Shift reminders enabled.' : 'Shift reminders muted.');
             },
 
@@ -17525,7 +18106,7 @@
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `AJ_Travels_Enterprise_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+                a.download = `AJ_Travels_Enterprise_Backup_${Utils.getNowDateString()}.json`;
                 a.click();
                 URL.revokeObjectURL(url);
                 Utils.showToast('JSON Backup Ready', 'Raw enterprise JSON database snapshot downloaded.');
@@ -17564,7 +18145,7 @@
                 exp.forEach(e => expRows.push([++expSr, e.id, e.title, e.category, e.amount, e.date, e.paidBy || '']));
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(expRows), 'Expenses');
 
-                XLSX.writeFile(wb, `AJ_Travels_Enterprise_Consolidated_${new Date().toISOString().slice(0, 10)}.xlsx`);
+                XLSX.writeFile(wb, `AJ_Travels_Enterprise_Consolidated_${Utils.getNowDateString()}.xlsx`);
                 Utils.showToast('Workbook Exported', 'Full consolidated company workbook downloaded with serial numbers.');
             },
 
@@ -17573,9 +18154,34 @@
                 comp.maintenanceMode = enabled;
                 Storage.saveCompanySettings(comp);
                 Utils.showToast('System Maintenance', enabled ? 'Maintenance advisory broadcast enabled.' : 'Maintenance advisory deactivated.');
+                Router.navigate('settings');
             },
 
-            afterRender() { }
+            _regionalTicker: null,
+            _globalTimer: null,
+            startGlobalTimers() {
+                if (this._globalTimer) clearInterval(this._globalTimer);
+                this._globalTimer = setInterval(() => {
+                    const hdrDate = document.getElementById('headerDateChipText');
+                    if (hdrDate) hdrDate.textContent = Utils.formatHeaderDate(new Date());
+                    if (typeof Attendance !== 'undefined' && typeof Attendance.checkShiftEndPrompt === 'function') {
+                        Attendance.checkShiftEndPrompt();
+                    }
+                }, 30000);
+            },
+            stopGlobalTimers() {
+                if (this._regionalTicker) { clearInterval(this._regionalTicker); this._regionalTicker = null; }
+                if (this._globalTimer) { clearInterval(this._globalTimer); this._globalTimer = null; }
+            },
+            afterRender() {
+                if (this._regionalTicker) clearInterval(this._regionalTicker);
+                if (this.activeTab === 'regional') {
+                    this._regionalTicker = setInterval(() => {
+                        const tz = document.getElementById('regTimezone')?.value || Utils.getTimezone();
+                        this.onTimezonePreviewChange(tz);
+                    }, 1000);
+                }
+            }
         };
 
         /* ---------- Employees Module (Admin Portal) ---------- */
@@ -17683,7 +18289,7 @@
                                                         <div class="text-muted" style="font-size:11px;">${Utils.escapeHtml(t.uid || 'AJ-EMP-RESTORE')}</div>
                                                     </td>
                                                     <td>${Utils.escapeHtml(t.email || '')}</td>
-                                                    <td>${new Date(t.deletedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</td>
+                                                    <td>${Utils.formatDateTime(t.deletedAt)}</td>
                                                     <td>
                                                         <span class="badge badge-warning" style="font-weight:700;font-size:12px;">
                                                             ⏳ ${timeString}
@@ -18283,7 +18889,7 @@
                     { wch: 26 }, { wch: 12 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
                 ];
                 XLSX.utils.book_append_sheet(wb, ws, 'Staff Directory');
-                XLSX.writeFile(wb, `AJ_Tours_Employees_Roster_${new Date().toISOString().slice(0, 10)}.xlsx`);
+                XLSX.writeFile(wb, `AJ_Tours_Employees_Roster_${Utils.getNowDateString()}.xlsx`);
                 Utils.showToast('Excel Downloaded', 'Complete employee directory exported.');
             },
 
@@ -18309,7 +18915,7 @@
                 doc.text('OFFICIAL STAFF DIRECTORY & HUMAN RESOURCE DOSSIER', 40, 48);
 
                 doc.setFontSize(9);
-                doc.text(`Generated: ${new Date().toLocaleString('en-GB')}  |  Total Staff: ${emps.length}`, 802, 48, { align: 'right' });
+                doc.text(`Generated: ${Utils.formatDateTime(new Date())}  |  Total Staff: ${emps.length}`, 802, 48, { align: 'right' });
 
                 const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                 const body = emps.map((e, idx) => {
@@ -18365,7 +18971,7 @@
                     }
                 });
 
-                doc.save(`AJ_Tours_Employees_Roster_${new Date().toISOString().slice(0, 10)}.pdf`);
+                doc.save(`AJ_Tours_Employees_Roster_${Utils.getNowDateString()}.pdf`);
                 Utils.showToast('PDF Exported', 'Employee dossier PDF downloaded successfully.');
             }
         };
@@ -18442,7 +19048,7 @@
                                 act.includes('auth') || act.includes('clock') ? 'audit-auth' : 'audit-update';
                     return `
                                             <tr>
-                                                <td style="white-space:nowrap;font-size:12.5px;color:var(--muted-foreground)">${new Date(l.timestamp).toLocaleDateString('en-GB')} <small>${new Date(l.timestamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></td>
+                                                <td style="white-space:nowrap;font-size:12.5px;color:var(--muted-foreground)">${Utils.formatDate(l.timestamp)} <small>${Utils.formatClock(l.timestamp, false)}</small></td>
                                                 <td>
                                                     <div style="display:flex;align-items:center;gap:8px">
                                                         <div style="width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px">
@@ -19010,8 +19616,8 @@
                 `;
 
                 days.forEach(d => {
-                    const dStr = d.toISOString().slice(0, 10);
-                    const isToday = dStr === new Date().toISOString().slice(0, 10);
+                    const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    const isToday = dStr === Utils.getNowDateString();
                     const dayEvents = events.filter(e => e.date && e.date.slice(0, 10) === dStr);
 
                     html += `
@@ -19039,9 +19645,9 @@
 
             // Day View
             renderDayView() {
-                const dStr = this.currentDate.toISOString().slice(0, 10);
+                const dStr = `${this.currentDate.getFullYear()}-${String(this.currentDate.getMonth() + 1).padStart(2, '0')}-${String(this.currentDate.getDate()).padStart(2, '0')}`;
                 const events = this.getAllEvents().filter(e => e.date && e.date.slice(0, 10) === dStr);
-                const dayLabel = this.currentDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                const dayLabel = Utils.formatDateLong(this.currentDate);
 
                 return `
                     <div class="calendar-header-card" style="gap:14px;">
@@ -19086,8 +19692,7 @@
                 return `
                     <div class="cal-agenda-container">
                         ${Object.keys(groups).map(dateStr => {
-                    const dateObj = new Date(dateStr);
-                    const label = !isNaN(dateObj) ? dateObj.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : dateStr;
+                    const label = `${Utils.formatWeekday(dateStr)}, ${Utils.formatDate(dateStr)}`;
                     return `
                                 <div class="cal-agenda-group">
                                     <div class="cal-agenda-date-hdr">
@@ -19310,8 +19915,7 @@
                     const u = Auth.getUser() || {};
                     const isAdmin = u.role === 'admin';
                     const targetEmpId = this.filterEmp !== 'all' ? this.filterEmp : u.id;
-                    const dateObj = new Date(dateStr + 'T12:00:00');
-                    const formattedDate = dateObj.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                    const formattedDate = Utils.formatDateLong(new Date(dateStr + 'T12:00:00Z'));
 
                     const holidays = (typeof Storage.getHolidays === 'function' ? Storage.getHolidays() : []) || [];
                     const hol = holidays.find(h => h && h.date === dateStr);
@@ -19337,7 +19941,7 @@
                     });
 
                     let headerBadges = '';
-                    if (dateStr === new Date().toISOString().slice(0, 10)) {
+                    if (dateStr === Utils.getNowDateString()) {
                         headerBadges += `<span class="badge badge-primary" style="padding:5px 12px;font-size:12px;">🌟 Today</span> `;
                     }
                     if (isWeekOff) {
@@ -19504,7 +20108,7 @@
 
             // Add Event Modal
             showAddEventModal(prefillDate) {
-                const defaultDate = prefillDate || new Date().toISOString().slice(0, 10);
+                const defaultDate = prefillDate || Utils.getNowDateString();
                 const content = `
                     <form onsubmit="Calendar.saveAddEvent(event)" style="display:flex;flex-direction:column;gap:14px;">
                         <div>
@@ -19801,6 +20405,12 @@
 
                 const publicPages = ['login', 'signup'];
                 if (!Auth.isAuthenticated() && !publicPages.includes(page)) { this.renderLogin(); return; }
+                if (typeof Attendance !== 'undefined' && page !== 'attendance' && Attendance.clockTimer) {
+                    clearInterval(Attendance.clockTimer); Attendance.clockTimer = null;
+                }
+                if (typeof Settings !== 'undefined' && page !== 'settings' && Settings._regionalTicker) {
+                    clearInterval(Settings._regionalTicker); Settings._regionalTicker = null;
+                }
                 if (typeof FirestoreSync !== 'undefined') {
                     if (page === 'audit-logs') FirestoreSync.startAuditListener();
                     else FirestoreSync.stopAuditListener();
@@ -20159,12 +20769,17 @@
                         Auth.setUser({ id: fbUser.uid, name, email: fbUser.email, contact, role, rank, source: 'firebase' });
                         FirestoreSync.enabled = true;
                         await FirestoreSync.init();
+                        if (typeof Settings !== 'undefined') {
+                            if (typeof Settings.applyThemePreferences === 'function') Settings.applyThemePreferences();
+                            if (typeof Settings.startGlobalTimers === 'function') Settings.startGlobalTimers();
+                        }
                         const cur = window.location.hash.slice(1) || 'dashboard';
                         if (!document.querySelector('.modal-overlay')) {
                             Router.navigate(['login', 'signup'].includes(cur) ? 'dashboard' : cur);
                         }
                     } else {
                         // No active Firebase Auth user: clear stale local session so PC & Mobile stay strictly Firestore-backed
+                        if (typeof Settings !== 'undefined' && typeof Settings.stopGlobalTimers === 'function') Settings.stopGlobalTimers();
                         Auth.firebaseUser = null;
                         Auth._freshLoginProfile = null;
                         Auth.setUser(null);
