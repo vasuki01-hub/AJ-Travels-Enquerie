@@ -50,10 +50,10 @@
     <!-- IconScout Unicons 3D & Modern Icons CDN -->
     <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.8/css/line.css">
     <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.8/css/solid.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
     <style>
         * {
             overflow: visible;
@@ -106,6 +106,7 @@
         body {
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: linear-gradient(145deg, #F4F7FE 0%, #EBF3FA 100%);
+            min-height: 100vh;
             color: var(--foreground);
             line-height: 1.6;
             transition: background .3s, color .3s;
@@ -778,13 +779,13 @@
         /* ================= NEUMORPHIC CARDS ================= */
         .card {
             background: #FFFFFF;
-            border: 1.5px solid rgba(255, 255, 255, 0.95);
+            border: 1.5px solid #E2E8F0;
             border-radius: 22px;
             box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 14px -4px rgba(59, 130, 246, 0.05), -6px -6px 18px rgba(255, 255, 255, 0.85);
             overflow: hidden;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            opacity: 0;
-            transform: translateY(16px);
+            opacity: 1;
+            transform: translateY(0);
         }
 
         .card.animate {
@@ -1012,13 +1013,19 @@
             transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
         }
 
-        .read-more-btn:hover {
-            background: #dbeafe;
-            color: #1d4ed8;
+        .pax-tags-extra {
+            display: none;
+            gap: 3px;
+            flex-wrap: wrap;
+        }
+
+        .stack-trunc-wrap.is-expanded .pax-tags-extra {
+            display: inline-flex;
         }
 
         .read-more-btn:hover {
             background: #dbeafe;
+            color: #1d4ed8;
         }
 
         .table tbody tr:last-child td {
@@ -1365,8 +1372,8 @@
             box-shadow: 0 20px 50px -10px rgba(22, 119, 232, 0.16), 0 0 0 1px rgba(22, 119, 232, 0.08);
             display: grid;
             grid-template-columns: 1.15fr 1fr;
-            opacity: 0;
-            transform: translateY(16px);
+            opacity: 1;
+            transform: translateY(0);
             transition: opacity .5s cubic-bezier(0.16, 1, 0.3, 1), transform .5s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
@@ -5045,11 +5052,18 @@
             updateToggle() { }
         };
 
-        // Progressive Web App (PWA) Registration — always force SW update & purge old caches
-        window.AJ_PORTAL_VERSION = '2026-12-02-v8-tz-settings';
+        // Progressive Web App (PWA) Registration — unregister stale SW on localhost, register in prod
+        window.AJ_PORTAL_VERSION = '2026-12-03-v9-fix';
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('serviceWorker.js?v=8').then(reg => {
+                const isLocalDev = ['localhost', '127.0.0.1'].includes(window.location.hostname) || window.location.protocol === 'file:';
+                if (isLocalDev) {
+                    navigator.serviceWorker.getRegistrations().then(regs => {
+                        regs.forEach(r => r.unregister().catch(() => { }));
+                    }).catch(() => { });
+                    return;
+                }
+                navigator.serviceWorker.register('serviceWorker.js?v=9').then(reg => {
                     if (reg && typeof reg.update === 'function') reg.update().catch(() => { });
                 }).catch(() => { });
             });
@@ -10755,9 +10769,9 @@
                 } else {
                     label = `${wonCount} won of ${totalHandled} total`;
                 }
-                const underProcessCount = liveInqs.filter(i => i.status === 'Under Process').length;
-                const successfulCount = liveInqs.filter(i => ['Successful', 'converted', 'Booked'].includes(i.status) || Boolean(i.convertedBookingId) || linkedBookingInqIds.has(i.id)).length;
-                const unsuccessfulCount = liveInqs.filter(i => ['Unsuccessful', 'Fail', 'Lost'].includes(i.status)).length;
+                const underProcessCount = activeEnquiries.filter(i => i.status === 'Under Process').length;
+                const successfulCount = wonCount;
+                const unsuccessfulCount = activeEnquiries.filter(i => ['Unsuccessful', 'Fail', 'Lost'].includes(i.status)).length;
                 return {
                     activeEnquiries,
                     openEnquiries,
@@ -10773,19 +10787,42 @@
                     label
                 };
             },
-            _baggageCellHtml(baggageSummary, paxList = []) {
+            _baggageCellHtml(baggageSummary, paxList = [], opts = {}) {
                 const sum = baggageSummary || this.computeBaggageSummary(paxList);
-                const hasPaxRows = Array.isArray(paxList) && paxList.some(p => p.baggage && (p.baggage.checkIn || p.baggage.cabin || p.baggage.extra));
-                if (!sum.hasAny && !hasPaxRows) return '<span class="text-muted">—</span>';
-                const perPaxHtml = hasPaxRows ? paxList.map((p, pi) => {
-                    const b = this.normalizeBaggage(p.baggage);
-                    const line = this.formatPaxBaggage(b);
-                    return `<div class="pax-sub-item ${pi % 2 ? 'pax-sub-alt' : ''}" style="font-size:11px;justify-content:flex-start;gap:4px;"><span style="color:#475569;font-weight:700;">${Utils.escapeHtml(p.category)}:</span><span>${Utils.escapeHtml(line)}</span></div>`;
-                }).join('') : '';
-                return `<div style="min-width:190px;white-space:normal;">
-                    ${perPaxHtml ? `<div class="pax-stack" style="margin:-8px -9px 6px -9px;">${perPaxHtml}</div>` : ''}
-                    ${sum.hasAny ? `<div style="font-size:11px;font-weight:800;color:#0369A1;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:7px;padding:4px 7px;line-height:1.35;">${Utils.escapeHtml(sum.combinedText)}</div>` : ''}
-                </div>`;
+                const perPaxItems = Array.isArray(paxList)
+                    ? paxList
+                        .filter(p => p.baggage && (p.baggage.checkIn || p.baggage.cabin || p.baggage.extra))
+                        .map((p, pi) => {
+                            const b = this.normalizeBaggage(p.baggage);
+                            const line = this.formatPaxBaggage(b);
+                            return `<div class="pax-sub-item ${pi % 2 ? 'pax-sub-alt' : ''}" style="font-size:11px;justify-content:flex-start;gap:4px;"><span style="color:#475569;font-weight:700;">${Utils.escapeHtml(p.category)}:</span><span>${Utils.escapeHtml(line)}</span></div>`;
+                        })
+                    : [];
+                if (!sum.hasAny && !perPaxItems.length) return '<span class="text-muted">—</span>';
+                const longSummary = Boolean(sum.hasAny && String(sum.combinedText || '').length > 75);
+                const summaryHtml = sum.hasAny
+                    ? `<div style="font-size:11px;font-weight:800;color:#0369A1;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:7px;padding:4px 7px;line-height:1.35;margin-top:${perPaxItems.length ? '4px' : '0'};"><div class="${opts.compact && longSummary ? 'stack-clamp-text' : ''}">${Utils.escapeHtml(sum.combinedText)}</div></div>`
+                    : '';
+                if (!opts.compact) {
+                    return `<div style="min-width:190px;white-space:normal;">
+                        ${perPaxItems.length ? `<div class="pax-stack" style="margin:-8px -9px 6px -9px;">${perPaxItems.join('')}</div>` : ''}
+                        ${summaryHtml}
+                    </div>`;
+                }
+                const maxPerPaxVisible = sum.hasAny ? 1 : 2;
+                const extraPerPax = perPaxItems.slice(maxPerPaxVisible);
+                const needsToggle = extraPerPax.length > 0 || longSummary;
+                const visiblePerPax = perPaxItems.slice(0, maxPerPaxVisible);
+                const visibleHtml = `
+                    ${visiblePerPax.length ? `<div class="pax-stack">${visiblePerPax.join('')}</div>` : ''}
+                    ${summaryHtml}`;
+                if (!needsToggle) {
+                    return `<div style="min-width:190px;white-space:normal;">${visibleHtml}</div>`;
+                }
+                const extraHtml = extraPerPax.length
+                    ? `<div class="stack-trunc-extra"><div class="stack-trunc-extra-inner"><div class="pax-stack" style="margin-top:4px;">${extraPerPax.join('')}</div></div></div>`
+                    : '';
+                return `<div class="stack-trunc-wrap" style="min-width:190px;white-space:normal;"><div class="stack-trunc-body">${visibleHtml}</div>${extraHtml}<button type="button" class="read-more-btn" onclick="event.stopPropagation(); Utils.toggleReadMore(this);">Read More ▾</button></div>`;
             },
             compactStackHtml(items, maxVisible = 2, opts = {}) {
                 const list = Array.isArray(items) ? items.filter(Boolean) : [];
@@ -10825,6 +10862,8 @@
                         const extraCls = rowClassFn ? (rowClassFn(raw) || '') : '';
                         const clickAttr = rowClickFn ? `onclick="${rowClickFn(raw)}"` : '';
 
+                        let hasHiddenTags = false;
+                        let bookingRichPaxCount = 0;
                         const nameItems = n.passengersList.map((p, pi) => {
                             const tags = [];
                             if (!isEnquiry && p.passport?.number) {
@@ -10840,12 +10879,15 @@
                             if (!isEnquiry && p.travelPrefs?.ssrCodes?.length) {
                                 tags.push(`<span class="pax-mini-tag warn">${Utils.escapeHtml(p.travelPrefs.ssrCodes.join(','))}</span>`);
                             }
-                            const tagRow = tags.length ? `<div style="margin-top:2px;">${tags.join('')}</div>` : '';
+                            if (tags.length > 0) bookingRichPaxCount++;
+                            if (tags.length > 2) hasHiddenTags = true;
+                            const tagRow = tags.length
+                                ? `<div style="margin-top:2px;display:flex;flex-wrap:wrap;gap:3px;">${tags.slice(0, 2).join('')}${tags.length > 2 ? `<span class="pax-tags-extra">${tags.slice(2).join('')}</span>` : ''}</div>`
+                                : '';
                             return `<div class="pax-sub-item ${pi % 2 ? 'pax-sub-alt' : ''}" style="flex-direction:column;align-items:stretch;gap:2px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span>${Utils.escapeHtml(p.name)}</span><span class="pax-cat-tag">${Utils.escapeHtml(p.category)}</span></div>${tagRow}</div>`;
                         });
-                        const namesStack = isEnquiry
-                            ? this.compactStackHtml(nameItems, 2, { wrapStack: true })
-                            : `<div class="pax-stack">${nameItems.join('')}</div>`;
+                        const maxVisibleNames = (!isEnquiry && bookingRichPaxCount > 1) ? 1 : 2;
+                        const namesStack = this.compactStackHtml(nameItems, maxVisibleNames, { wrapStack: true, forceToggle: !isEnquiry && hasHiddenTags });
                         const remCls = n.isCritical ? 'remarks-critical' : '';
                         const remHtml = n.isCritical
                             ? `<div class="wrap-cell">${Utils.truncCellHtml('⚠️ ' + (n.remarks || ''), 3)}</div>`
@@ -10933,11 +10975,18 @@
                                 ${actTd}
                             </tr>`;
                         } else {
-                            const netStack = `<div class="pax-stack">${n.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.netFare, n.currencyCode))}</div>`).join('')}</div>`;
-                            const quoteStack = `<div class="pax-stack">${n.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, n.currencyCode))}</div>`).join('')}</div>`;
+                            const netItems = n.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.netFare, n.currencyCode))}</div>`);
+                            const netStack = this.compactStackHtml(netItems, 2, { wrapStack: true });
+                            const quoteItems = n.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, n.currencyCode))}</div>`);
+                            const quoteStack = this.compactStackHtml(quoteItems, 2, { wrapStack: true });
                             const profitCls = n.profit < 0 ? 'profit-loss' : 'profit-gain';
-                            const cabinCellHtml = this.cabinBadgeHtml(n.cabinClass);
-                            const bagCellHtml = this._baggageCellHtml(n.baggageSummary, n.passengersList);
+                            const cabinList = Array.isArray(n.classQuotes) && n.classQuotes.length > 1
+                                ? n.classQuotes.map((q, qi) => `<div style="${qi > 0 ? 'margin-top:4px;' : ''}">${this.cabinBadgeHtml(q.cabinClass || n.cabinClass)}</div>`)
+                                : String(n.cabinClass || '').split(',').map(s => s.trim()).filter(Boolean).map((cls, ci) => `<div style="${ci > 0 ? 'margin-top:4px;' : ''}">${this.cabinBadgeHtml(cls)}</div>`);
+                            const cabinCellHtml = cabinList.length > 1
+                                ? this.compactStackHtml(cabinList, 2)
+                                : this.cabinBadgeHtml(n.cabinClass);
+                            const bagCellHtml = this._baggageCellHtml(n.baggageSummary, n.passengersList, { compact: true });
 
                             tableRows += `
                             <tr class="month-data-row tr-clickable ${extraCls}" data-month-group="${monthKey}" data-section="${section}" ${clickAttr}>
@@ -11168,6 +11217,10 @@
             createDonut3D(canvasId, config) {
                 const canvas = document.getElementById(canvasId);
                 if (!canvas) return null;
+                if (typeof Chart === 'undefined') {
+                    setTimeout(() => ChartHelper.createDonut3D(canvasId, config), 200);
+                    return null;
+                }
                 if (this._instances[canvasId]) {
                     this._instances[canvasId].destroy();
                     delete this._instances[canvasId];
@@ -12609,7 +12662,7 @@
                 <div class="main-content">
                     <header class="header">
                         <div class="header-left">
-                            <img src="logo.png" alt="AJ Tours & Travels" class="header-brand-logo" onerror="this.onerror=null; this.src='logo.jpg';">
+                            <img src="logo.png" alt="AJ Tours & Travels" class="header-brand-logo" onerror="const s=['public/logo.png','logo.jpg','public/logo.jpg'];const n=Number(this.dataset.f||0);if(n<s.length){this.dataset.f=String(n+1);this.src=s[n];}else{this.onerror=null;this.style.display='none';}">
                             <div class="header-breadcrumb">
                                 <h1 class="header-page-title">${pageTitle}</h1>
                             </div>
@@ -22752,24 +22805,31 @@
                     else FirestoreSync.stopAuditListener();
                 }
                 const app = document.getElementById('app');
+                if (!app) return;
                 let html = '';
-                switch (page) {
-                    case 'login': this.renderLogin(); return;
-                    case 'signup': this.renderSignup(); return;
-                    case 'dashboard': html = Dashboard.render(); break;
-                    case 'my-bookings': html = MyBookings.render(); break;
-                    case 'inquiries': html = Inquiries.render(); break;
-                    case 'attendance': html = Attendance.render(); break;
-                    case 'employees': html = Employees.render(); break;
-                    case 'expenses': html = Expenses.render(); break;
-                    case 'audit-logs': html = AuditLogs.render(); break;
-                    case 'details': html = Details.render(); break;
-                    case 'reports': html = Reports.render(); break;
-                    case 'calendar': html = Calendar.render(); break;
-                    case 'settings': html = Settings.render(); break;
-                    default: html = Dashboard.render();
+                try {
+                    switch (page) {
+                        case 'login': this.renderLogin(); return;
+                        case 'signup': this.renderSignup(); return;
+                        case 'dashboard': html = Dashboard.render(); break;
+                        case 'my-bookings': html = MyBookings.render(); break;
+                        case 'inquiries': html = Inquiries.render(); break;
+                        case 'attendance': html = Attendance.render(); break;
+                        case 'employees': html = Employees.render(); break;
+                        case 'expenses': html = Expenses.render(); break;
+                        case 'audit-logs': html = AuditLogs.render(); break;
+                        case 'details': html = Details.render(); break;
+                        case 'reports': html = Reports.render(); break;
+                        case 'calendar': html = Calendar.render(); break;
+                        case 'settings': html = Settings.render(); break;
+                        default: html = Dashboard.render();
+                    }
+                    app.innerHTML = html;
+                } catch (err) {
+                    console.error('Router render error:', err);
+                    app.innerHTML = `<div style="max-width:560px;margin:48px auto;padding:24px;background:#fff;border:1.5px solid #fecdd3;border-radius:16px;box-shadow:0 12px 28px rgba(15,23,42,0.08);font-family:inherit;"><h2 style="color:#e11d48;margin-bottom:8px;font-size:18px;">Unable to render view (${Utils.escapeHtml(page || 'unknown')})</h2><p style="color:#475569;font-size:13px;margin-bottom:14px;">${Utils.escapeHtml(err?.message || String(err))}</p><button class="btn btn-primary btn-sm" onclick="Router.navigate('login')">Reload Portal</button></div>`;
+                    return;
                 }
-                app.innerHTML = html;
                 Layout.updateActiveNav(page);
                 Theme.renderToggle();
                 setTimeout(animateElements, 50);
@@ -22847,7 +22907,7 @@
                     <div class="auth-form-panel">
                         <div>
                             <div style="margin-bottom: 18px;">
-                                <img src="logo.png" alt="AJ Tours & Travels" style="height: 40px; width: auto; max-width: 210px; object-fit: contain;" onerror="this.onerror=null; this.src='logo.jpg';">
+                                <img src="logo.png" alt="AJ Tours & Travels" style="height: 40px; width: auto; max-width: 210px; object-fit: contain;" onerror="const s=['public/logo.png','logo.jpg','public/logo.jpg'];const n=Number(this.dataset.f||0);if(n<s.length){this.dataset.f=String(n+1);this.src=s[n];}else{this.onerror=null;this.style.display='none';}">
                             </div>
                             <div class="auth-staff-access">STAFF ACCESS</div>
                             <h2 id="authHeading" class="auth-title">${activeTab === 'signin' ? 'Sign in to your travel desk' : 'Request employee access'}</h2>
@@ -23050,7 +23110,9 @@
             }
         };
 
-        document.addEventListener('DOMContentLoaded', () => {
+        function bootPortalApp() {
+            if (window.__ajPortalBooted) return;
+            window.__ajPortalBooted = true;
             Theme.init();
             Storage.clearLegacyLocalKeys();
             Auth.init();
@@ -23060,7 +23122,12 @@
                 const nav = e.target.closest('.nav-item');
                 if (nav?.dataset?.page) Router.navigate(nav.dataset.page);
             });
-        });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootPortalApp);
+        } else {
+            bootPortalApp();
+        }
         window.addEventListener('firebase-ready', () => {
             const F = window.Firebase;
             if (F?.auth) {
