@@ -7046,6 +7046,15 @@
             getAllInquiriesRaw() {
                 return this._ensureInquiries();
             },
+            _inferCreatedAt(rec = {}) {
+                if (rec.createdAt && !isNaN(Date.parse(rec.createdAt))) return rec.createdAt;
+                const m = /(?:INQ-|BK|EXP-|ATT-|LV-)(\d{13})/.exec(String(rec.id || ''));
+                if (m) return new Date(Number(m[1])).toISOString();
+                const histTs = Array.isArray(rec.statusHistory) && rec.statusHistory[0]?.timestamp;
+                if (histTs && !isNaN(Date.parse(histTs))) return histTs;
+                if (rec.appliedAt && !isNaN(Date.parse(rec.appliedAt))) return rec.appliedAt;
+                return '';
+            },
             saveInquiry(i, opts = {}) {
                 const u = Auth.getUser();
                 const fbUid = window.Firebase?.auth?.currentUser?.uid || u?.id;
@@ -7072,6 +7081,7 @@
                         } while (existingIds.has(candidate));
                         record.id = candidate;
                     }
+                    record.createdAt = record.createdAt || new Date().toISOString();
                     a.push(record);
                     this._writeInquiries(a);
                     FirestoreSync.saveDoc('inquiries', record.id, record);
@@ -7092,9 +7102,14 @@
                     } while (existingIds.has(candidate));
                     record.id = candidate;
                 }
-                if (!isNew && u) {
-                    record.lastEditedByName = u.name;
-                    record.lastEditedAt = new Date().toISOString();
+                if (isNew) {
+                    record.createdAt = record.createdAt || new Date().toISOString();
+                } else {
+                    record.createdAt = a[idx].createdAt || record.createdAt || this._inferCreatedAt(a[idx]) || a[idx].bookingDate || a[idx].inquiryDate || '';
+                    if (u) {
+                        record.lastEditedByName = u.name;
+                        record.lastEditedAt = new Date().toISOString();
+                    }
                 }
                 if (idx >= 0) a[idx] = record;
                 else a.push(record);
@@ -7144,27 +7159,33 @@
             saveBooking(b) {
                 const u = Auth.getUser();
                 const fbUid = window.Firebase?.auth?.currentUser?.uid || u?.id;
+                const rec = { ...b };
                 if (u && fbUid) {
-                    b.employeeId = b.employeeId || fbUid;
-                    b.employeeName = b.employeeName || u.name;
-                    b.employeeEmail = b.employeeEmail || u.email;
-                    b.assignedTo = b.assignedTo || fbUid;
-                    b.createdBy = b.createdBy || fbUid;
-                    b.createdByName = b.createdByName || u.name;
+                    rec.employeeId = rec.employeeId || fbUid;
+                    rec.employeeName = rec.employeeName || u.name;
+                    rec.employeeEmail = rec.employeeEmail || u.email;
+                    rec.assignedTo = rec.assignedTo || fbUid;
+                    rec.createdBy = rec.createdBy || fbUid;
+                    rec.createdByName = rec.createdByName || u.name;
                 }
-                const a = this._ensureBookings();
-                const idx = a.findIndex(x => x.id === b.id);
+                const a = [...this._ensureBookings()];
+                const idx = a.findIndex(x => x.id === rec.id);
                 const isNew = idx < 0;
-                if (!isNew && u) {
-                    b.lastEditedByName = u.name;
-                    b.lastEditedAt = new Date().toISOString();
+                if (isNew) {
+                    rec.createdAt = rec.createdAt || new Date().toISOString();
+                } else {
+                    rec.createdAt = a[idx].createdAt || rec.createdAt || this._inferCreatedAt(a[idx]) || a[idx].bookingDate || a[idx].issuedDate || '';
+                    if (u) {
+                        rec.lastEditedByName = u.name;
+                        rec.lastEditedAt = new Date().toISOString();
+                    }
                 }
-                idx >= 0 ? a[idx] = b : a.push(b);
+                idx >= 0 ? a[idx] = rec : a.push(rec);
                 this._writeBookings(a);
-                FirestoreSync.saveDoc('bookings', b.id, b);
-                Audit.log(isNew ? 'create_booking' : 'update_booking', b.id, { client: b.clientName, pnr: b.airlinePnr });
+                FirestoreSync.saveDoc('bookings', rec.id, rec);
+                Audit.log(isNew ? 'create_booking' : 'update_booking', rec.id, { client: rec.clientName, pnr: rec.airlinePnr });
                 if (isNew && typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
-                    Settings.notifyEvent('bookingAlerts', 'Booking Confirmed', `Booking saved for ${b.clientName || 'Client'}`);
+                    Settings.notifyEvent('bookingAlerts', 'Booking Confirmed', `Booking saved for ${rec.clientName || 'Client'}`);
                 }
             },
             deleteBooking(id) {
@@ -7381,12 +7402,18 @@
             saveAttendanceRecord(rec) {
                 const u = Auth.getUser();
                 const fbUid = window.Firebase?.auth?.currentUser?.uid || u?.id;
-                if (fbUid && !rec.employeeId) rec.employeeId = fbUid;
-                const a = this._ensureAttendance();
-                const idx = a.findIndex(x => x.id === rec.id);
-                idx >= 0 ? a[idx] = rec : a.push(rec);
+                const copy = { ...rec };
+                if (fbUid && !copy.employeeId) copy.employeeId = fbUid;
+                const a = [...this._ensureAttendance()];
+                const idx = a.findIndex(x => x.id === copy.id);
+                if (idx >= 0) {
+                    copy.createdAt = a[idx].createdAt || copy.createdAt || this._inferCreatedAt(a[idx]) || a[idx].date || '';
+                } else {
+                    copy.createdAt = copy.createdAt || new Date().toISOString();
+                }
+                idx >= 0 ? a[idx] = copy : a.push(copy);
                 this._writeAttendance(a);
-                FirestoreSync.saveDoc('attendance', rec.id, rec);
+                FirestoreSync.saveDoc('attendance', copy.id, copy);
             },
             deleteAttendanceRecord(id) {
                 const a = this._ensureAttendance();
@@ -7412,16 +7439,25 @@
             saveLeave(leave) {
                 const u = Auth.getUser();
                 const fbUid = window.Firebase?.auth?.currentUser?.uid || u?.id;
-                if (fbUid && !leave.employeeId) leave.employeeId = fbUid;
-                const a = this._leaves || [];
-                const idx = a.findIndex(x => x.id === leave.id);
-                idx >= 0 ? a[idx] = leave : a.push(leave);
+                const copy = { ...leave };
+                if (fbUid && !copy.employeeId) copy.employeeId = fbUid;
+                const a = [...(this._leaves || [])];
+                const idx = a.findIndex(x => x.id === copy.id);
+                if (idx >= 0) {
+                    copy.appliedAt = a[idx].appliedAt || copy.appliedAt || a[idx].createdAt || '';
+                    copy.createdAt = a[idx].createdAt || copy.createdAt || copy.appliedAt || '';
+                } else {
+                    const nowIso = new Date().toISOString();
+                    copy.appliedAt = copy.appliedAt || nowIso;
+                    copy.createdAt = copy.createdAt || nowIso;
+                }
+                idx >= 0 ? a[idx] = copy : a.push(copy);
                 this._writeLeaves(a);
                 if (typeof FirestoreSync !== 'undefined' && FirestoreSync.saveDoc) {
-                    FirestoreSync.saveDoc('leave_requests', leave.id, leave);
+                    FirestoreSync.saveDoc('leave_requests', copy.id, copy);
                 }
                 if (typeof Audit !== 'undefined' && Audit.log) {
-                    Audit.log('save_leave_request', leave.id, { employee: leave.employeeName, status: leave.status, type: leave.leaveType });
+                    Audit.log('save_leave_request', copy.id, { employee: copy.employeeName, status: copy.status, type: copy.leaveType });
                 }
             },
             deleteLeave(id) {
@@ -7444,13 +7480,19 @@
                 return [];
             },
             saveExpense(exp) {
-                const a = this.getExpenses();
-                const idx = a.findIndex(x => x.id === exp.id);
+                const a = [...this.getExpenses()];
+                const copy = { ...exp };
+                const idx = a.findIndex(x => x.id === copy.id);
                 const isNew = idx < 0;
-                idx >= 0 ? a[idx] = exp : a.push(exp);
+                if (isNew) {
+                    copy.createdAt = copy.createdAt || new Date().toISOString();
+                } else {
+                    copy.createdAt = a[idx].createdAt || copy.createdAt || this._inferCreatedAt(a[idx]) || a[idx].date || '';
+                }
+                idx >= 0 ? a[idx] = copy : a.push(copy);
                 this._writeExpenses(a);
-                FirestoreSync.saveDoc('expenses', exp.id, exp);
-                Audit.log(isNew ? 'add_expense' : 'edit_expense', exp.id, { title: exp.title, amount: exp.amount, category: exp.category });
+                FirestoreSync.saveDoc('expenses', copy.id, copy);
+                Audit.log(isNew ? 'add_expense' : 'edit_expense', copy.id, { title: copy.title, amount: copy.amount, category: copy.category });
             },
             deleteExpense(id) {
                 const a = this.getExpenses();
@@ -8805,6 +8847,41 @@
             },
             formatTime12(timeStr) {
                 return this.formatShiftTime(timeStr);
+            },
+            getRecordDateMs(rec = {}, keys = ['bookingDate', 'issuedDate', 'closingDate', 'date', 'inquiryDate', 'departureDate', 'travelDate']) {
+                for (const k of keys) {
+                    const v = rec && rec[k];
+                    if (!v) continue;
+                    const s = String(v).trim();
+                    const ts = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(s + 'T00:00:00Z') : Date.parse(s);
+                    if (!isNaN(ts)) return ts;
+                }
+                return 0;
+            },
+            getRecordCreationMs(rec = {}) {
+                if (rec && rec.createdAt) {
+                    const ts = Date.parse(rec.createdAt);
+                    if (!isNaN(ts)) return ts;
+                }
+                const m = /(?:INQ-|BK|EXP-|ATT-|LV-)(\d{13})/.exec(String(rec?.id || ''));
+                if (m) return Number(m[1]);
+                const histTs = Array.isArray(rec?.statusHistory) && rec.statusHistory[0]?.timestamp;
+                if (histTs) {
+                    const ts = Date.parse(histTs);
+                    if (!isNaN(ts)) return ts;
+                }
+                if (rec && rec.appliedAt) {
+                    const ts = Date.parse(rec.appliedAt);
+                    if (!isNaN(ts)) return ts;
+                }
+                return 0;
+            },
+            compareNewestFirst(a, b, primaryKeys = ['bookingDate', 'issuedDate', 'closingDate', 'date', 'inquiryDate', 'departureDate', 'travelDate']) {
+                const dateDiff = this.getRecordDateMs(b, primaryKeys) - this.getRecordDateMs(a, primaryKeys);
+                if (dateDiff !== 0) return dateDiff;
+                const createdDiff = this.getRecordCreationMs(b) - this.getRecordCreationMs(a);
+                if (createdDiff !== 0) return createdDiff;
+                return String(b?.id || '').localeCompare(String(a?.id || ''));
             },
             escape(s) { return this.escapeHtml(s); },
             truncCellHtml(text, lines = 3) {
@@ -10608,7 +10685,7 @@
                 const departureDate = String(rec.departureDate || rec.travelDate || '').slice(0, 10);
                 const rawRetDate = String(rec.returnDate || '').slice(0, 10);
                 const tripType = rec.tripType || (rawRetDate ? 'Round Trip' : (Array.isArray(rec.segments) && rec.segments.length ? 'Multi-City' : 'One Way'));
-                const returnDate = tripType === 'One Way' ? '' : rawRetDate;
+                const returnDate = tripType === 'Round Trip' ? rawRetDate : '';
                 const paymentDate = String(rec.paymentDate || '').slice(0, 10);
                 const systemPNR = rec.systemPNR || rec.gdsPNR || rec.pnr || '';
                 const airlinePNR = rec.airlinePNR || '';
@@ -10626,6 +10703,9 @@
                     departureDate,
                     returnDate,
                     tripType,
+                    segments: Array.isArray(rec.segments) ? rec.segments : [],
+                    fromLocation: rec.fromLocation || '',
+                    destination: rec.destination || '',
                     systemPNR,
                     airlinePNR,
                     cabinClass,
@@ -10896,13 +10976,21 @@
                         const routeLine = (raw.fromLocation || raw.destination)
                             ? `<div style="font-size:10px;color:#2563EB;font-weight:700;margin-top:2px;">${Utils.escapeHtml(raw.fromLocation || '?')} ➔ ${Utils.escapeHtml(raw.destination || '?')}</div>`
                             : '';
+                        const isMultiCity = FlightUtil.isMultiCity(raw, n);
+                        const mcLegs = isMultiCity ? FlightUtil.buildLegs(raw, n) : [];
+                        const departureCellHtml = isMultiCity
+                            ? FlightUtil.formatLegsCellHtml(raw, n)
+                            : `${Utils.escapeHtml(this.formatSheetDate(n.departureDate))}${routeLine}`;
+                        const depCellStyle = isMultiCity ? ' style="min-width:220px;white-space:normal;"' : '';
 
                         const extraTds = extraCellsFn ? extraCellsFn(raw, n) : '';
                         const actTd = actionsFn ? `<td onclick="event.stopPropagation()">${actionsFn(raw, n)}</td>` : '<td>—</td>';
 
-                        const returnCellHtml = n.tripType === 'One Way'
-                            ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>'
-                            : (n.returnDate ? Utils.escapeHtml(this.formatSheetDate(n.returnDate)) : '<span class="text-muted">—</span>');
+                        const returnCellHtml = isMultiCity
+                            ? FlightUtil.formatMultiCityReturnBadge(mcLegs)
+                            : (n.tripType === 'One Way'
+                                ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>'
+                                : (n.returnDate ? Utils.escapeHtml(this.formatSheetDate(n.returnDate)) : '<span class="text-muted">—</span>'));
 
                         if (isEnquiry) {
                             const quotes = n.classQuotes && n.classQuotes.length ? n.classQuotes : [{
@@ -10957,7 +11045,7 @@
                             <tr class="month-data-row tr-clickable ${extraCls}" data-month-group="${monthKey}" data-section="${section}" ${clickAttr}>
                                 <td style="text-align:center;font-weight:700;color:#475569;">${globalSr}</td>
                                 <td>${Utils.escapeHtml(this.formatSheetDate(n.bookingDate))}</td>
-                                <td>${Utils.escapeHtml(this.formatSheetDate(n.departureDate))}${routeLine}</td>
+                                <td${depCellStyle}>${departureCellHtml}</td>
                                 <td>${returnCellHtml}</td>
                                 <td style="min-width:140px;">${classBadgesHtml}</td>
                                 <td style="min-width:190px;">${namesStack}</td>
@@ -10992,7 +11080,7 @@
                             <tr class="month-data-row tr-clickable ${extraCls}" data-month-group="${monthKey}" data-section="${section}" ${clickAttr}>
                                 <td style="text-align:center;font-weight:700;color:#475569;">${globalSr}</td>
                                 <td>${Utils.escapeHtml(this.formatSheetDate(n.bookingDate))}</td>
-                                <td>${Utils.escapeHtml(this.formatSheetDate(n.departureDate))}${routeLine}</td>
+                                <td${depCellStyle}>${departureCellHtml}</td>
                                 <td>${returnCellHtml}</td>
                                 <td class="font-mono" style="font-weight:700;">${Utils.escapeHtml(n.systemPNR || '—')}</td>
                                 <td class="font-mono" style="font-weight:700;color:#0284C7;">${Utils.escapeHtml(n.airlinePNR || '—')}</td>
@@ -11655,11 +11743,15 @@
                                             ? (paxBagLine !== '—' && qPaxList.length > 1 ? `${qBagText}` : qBagText)
                                             : '';
                                         const rowBg = qi % 2 ? 'F8FAFC' : 'FFFFFF';
+                                        const isMultiCity = FlightUtil.isMultiCity(raw, n);
+                                        const mcLegs = isMultiCity ? FlightUtil.buildLegs(raw, n) : [];
+                                        const expDepVal = isMultiCity ? FlightUtil.formatLegsExportText(raw, n) : TravelRecordUtil.formatSheetDate(n.departureDate);
+                                        const expRetVal = isMultiCity ? `Multi-City (${mcLegs.length} Legs)` : (n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : ''));
                                         const cells = [
                                             { t: 'n', v: isRecFirst ? globalSr : null, _bg: rowBg },
                                             { t: 's', v: isRecFirst ? TravelRecordUtil.formatSheetDate(n.bookingDate) : '', _bg: rowBg },
-                                            { t: 's', v: isRecFirst ? TravelRecordUtil.formatSheetDate(n.departureDate) : '', _bg: rowBg },
-                                            { t: 's', v: isRecFirst ? (n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '')) : '', _bg: rowBg },
+                                            { t: 's', v: isRecFirst ? expDepVal : '', _left: isMultiCity, _bg: rowBg },
+                                            { t: 's', v: isRecFirst ? expRetVal : '', _bg: rowBg },
                                             { t: 's', v: isQFirst ? (q.cabinClass || '—') : '', _bold: true, _color: '1D4ED8', _bg: rowBg },
                                             { t: 's', v: `${pax.name} (${pax.category})${paxBagLine !== '—' ? ' · ' + paxBagLine : ''}`, _left: true, _bg: rowBg },
                                             { t: 's', v: isQFirst ? (q.paxCounts?.summary || n.paxCounts.summary) : '', _bg: rowBg },
@@ -11673,7 +11765,7 @@
                                             { t: 'n', v: isQFirst ? q.profit : null, z: qNumFmt, _right: true, _bold: true, _color: qProfitColor, _bg: qProfitFill },
                                             { t: 's', v: isRecFirst ? (n.remarks || '') : '', _left: true, _color: remarkColor, _bg: remarkFill, _bold: n.isCritical }
                                         ];
-                                        const lineEst = Math.max(1, Math.ceil(Math.max((n.remarks || '').length, qBagText.length) / 34));
+                                        const lineEst = Math.max(1, isMultiCity ? mcLegs.length : 1, Math.ceil(Math.max((n.remarks || '').length, qBagText.length) / 34));
                                         writeCellsRow(curR, cells, isRecFirst || isQFirst, Math.max(22, Math.min(54, lineEst * 14)));
                                         r++;
                                         recRowOffset++;
@@ -11701,6 +11793,11 @@
                                 const profitFill = n.profit < 0 ? 'FFF1F2' : 'ECFDF5';
                                 const bagTotalText = n.baggageSummary?.combinedText || '—';
 
+                                const isMultiCity = FlightUtil.isMultiCity(raw, n);
+                                const mcLegs = isMultiCity ? FlightUtil.buildLegs(raw, n) : [];
+                                const expDepVal = isMultiCity ? FlightUtil.formatLegsExportText(raw, n) : TravelRecordUtil.formatSheetDate(n.departureDate);
+                                const expRetVal = isMultiCity ? `Multi-City (${mcLegs.length} Legs)` : (n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : ''));
+
                                 paxList.forEach((pax, pi) => {
                                     const curR = firstRow + pi;
                                     const isFirst = pi === 0;
@@ -11710,8 +11807,8 @@
                                     const cells = [
                                         { t: 'n', v: isFirst ? globalSr : null, _bg: rowBg },
                                         { t: 's', v: isFirst ? TravelRecordUtil.formatSheetDate(n.bookingDate) : '', _bg: rowBg },
-                                        { t: 's', v: isFirst ? TravelRecordUtil.formatSheetDate(n.departureDate) : '', _bg: rowBg },
-                                        { t: 's', v: isFirst ? (n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '')) : '', _bg: rowBg },
+                                        { t: 's', v: isFirst ? expDepVal : '', _left: isMultiCity, _bg: rowBg },
+                                        { t: 's', v: isFirst ? expRetVal : '', _bg: rowBg },
                                         { t: 's', v: isFirst ? (n.systemPNR || '') : '', _bold: true, _bg: rowBg },
                                         { t: 's', v: isFirst ? (n.airlinePNR || '') : '', _bold: true, _color: '0284C7', _bg: rowBg },
                                         { t: 's', v: isFirst ? (n.cabinClass || '—') : '', _bold: true, _color: '4338CA', _bg: rowBg },
@@ -11751,7 +11848,7 @@
                                             { t: 's', v: ex.ssrStr, _left: true, _color: ex.ssrStr ? 'D97706' : '1E293B', _bg: rowBg }
                                         );
                                     }
-                                    const lineEst = Math.max(1, Math.ceil(Math.max((n.remarks || '').length, bagTotalText.length) / 36));
+                                    const lineEst = Math.max(1, isMultiCity ? mcLegs.length : 1, Math.ceil(Math.max((n.remarks || '').length, bagTotalText.length) / 36));
                                     writeCellsRow(curR, cells, isFirst, paxCount === 1 ? Math.max(22, lineEst * 14) : 22);
                                 });
 
@@ -11923,11 +12020,13 @@
                             const totalQuotedCol = quotes.map(q => `${multi ? `${q.cabinClass.replace(' Class', '')}: ` : ''}${Utils.formatCurrency(q.totalQuoted, q.currencyCode || n.currencyCode)}`).join('\n');
                             const profitCol = quotes.map(q => `${multi ? `${q.cabinClass.replace(' Class', '')}: ` : ''}${Utils.formatCurrency(q.profit, q.currencyCode || n.currencyCode)}`).join('\n');
 
+                            const isMultiCity = FlightUtil.isMultiCity(raw, n);
+                            const mcLegs = isMultiCity ? FlightUtil.buildLegs(raw, n) : [];
                             const rowArr = [
                                 globalSr,
                                 TravelRecordUtil.formatSheetDate(n.bookingDate),
-                                TravelRecordUtil.formatSheetDate(n.departureDate),
-                                n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : ''),
+                                isMultiCity ? FlightUtil.formatLegsExportText(raw, n) : TravelRecordUtil.formatSheetDate(n.departureDate),
+                                isMultiCity ? `Multi-City (${mcLegs.length} Legs)` : (n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '')),
                                 classCol,
                                 paxNames,
                                 n.paxCounts.summary,
@@ -11947,11 +12046,13 @@
                         const paxNames = n.passengersList.map((p, i) => `${i + 1}. ${p.name} [${p.category}]`).join('\n');
                         const netCol = n.passengersList.map(p => Utils.formatCurrency(p.netFare, n.currencyCode)).join('\n');
                         const quotedCol = n.passengersList.map(p => Utils.formatCurrency(p.quotedFare, n.currencyCode)).join('\n');
+                        const isMultiCity = FlightUtil.isMultiCity(raw, n);
+                        const mcLegs = isMultiCity ? FlightUtil.buildLegs(raw, n) : [];
                         const rowArr = [
                             globalSr,
                             TravelRecordUtil.formatSheetDate(n.bookingDate),
-                            TravelRecordUtil.formatSheetDate(n.departureDate),
-                            n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : ''),
+                            isMultiCity ? FlightUtil.formatLegsExportText(raw, n) : TravelRecordUtil.formatSheetDate(n.departureDate),
+                            isMultiCity ? `Multi-City (${mcLegs.length} Legs)` : (n.tripType === 'One Way' ? 'One Way' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '')),
                             n.systemPNR || '',
                             n.airlinePNR || '',
                             n.cabinClass || '-',
@@ -12429,6 +12530,14 @@
                 const inq = Storage.getInquiries().find(i => i.id === b.inquiryId);
                 const n = TravelRecordUtil.normalize(b);
                 const bagSum = n.baggageSummary;
+                const isMultiCity = FlightUtil.isMultiCity(b, n);
+                const mcLegs = isMultiCity ? FlightUtil.buildLegs(b, n) : [];
+                const routeSummaryText = isMultiCity && mcLegs.length
+                    ? mcLegs.map(l => `${l.from} → ${l.to}`).join(' · ')
+                    : `${b.fromLocation || inq?.fromLocation || '—'} ➔ ${b.destination || '—'}`;
+                const returnPreviewHtml = isMultiCity
+                    ? FlightUtil.formatMultiCityReturnBadge(mcLegs)
+                    : (n.tripType === 'One Way' ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'));
                 return `
                     <div class="preview-neu-grid">
                         <div class="preview-neu-tile"><strong>Invoice</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(b.invoiceNumber || '—')}</span></div>
@@ -12436,10 +12545,10 @@
                         <div class="preview-neu-tile"><strong>Client / Main Pax</strong>${Utils.escapeHtml(b.clientName || n.passengersList[0]?.name || '—')}</div>
                         <div class="preview-neu-tile"><strong>Contact No.</strong><span class="font-mono">${Utils.escapeHtml(n.contactNumber || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>E-Mail ID</strong>${Utils.escapeHtml(n.email || '—')}</div>
-                        <div class="preview-neu-tile"><strong>From ➔ Destination</strong>${Utils.escapeHtml(b.fromLocation || inq?.fromLocation || '—')} ➔ ${Utils.escapeHtml(b.destination || '—')}</div>
+                        <div class="preview-neu-tile"><strong>${isMultiCity ? 'Multi-City Route' : 'From ➔ Destination'}</strong>${Utils.escapeHtml(routeSummaryText)}</div>
                         <div class="preview-neu-tile"><strong>Booking Date</strong>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
-                        <div class="preview-neu-tile"><strong>Departure Date</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
-                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.tripType === 'One Way' ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—')}</div>
+                        <div class="preview-neu-tile"><strong>${isMultiCity ? 'Primary Departure' : 'Departure Date'}</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
+                        <div class="preview-neu-tile"><strong>${isMultiCity ? 'Journey Type' : 'Return Dates'}</strong>${returnPreviewHtml}</div>
                         <div class="preview-neu-tile"><strong>System PNR</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(n.systemPNR || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>Airline PNR</strong><span class="font-mono" style="font-weight:700;color:#0284C7;">${Utils.escapeHtml(n.airlinePNR || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>Issued From (Supplier)</strong><strong style="display:inline;color:#4338CA;font-size:13px;text-transform:none;">${Utils.escapeHtml(n.issuedFrom || '—')}</strong></div>
@@ -12447,6 +12556,7 @@
                         <div class="preview-neu-tile"><strong>Payment</strong><span class="badge ${Utils.getStatusBadgeClass(b.paymentStatus)}">${Utils.escapeHtml(b.paymentStatus || '—')}</span> (${Utils.escapeHtml(Utils.formatPaymentDisplay(b))})</div>
                         <div class="preview-neu-tile"><strong>Staff Member</strong>${Utils.escapeHtml(b.createdByName || b.employeeName || 'Staff')}</div>
                     </div>
+                    ${FlightUtil.formatPreviewRouteBlock(b, n)}
                     <div class="preview-neu-tile" style="margin-top:12px;background:#F0F9FF;border-color:#BAE6FD;">
                         <strong>🧳 Baggage Allowance Breakdown &amp; Combined Total</strong>
                         <div style="font-size:13px;font-weight:800;color:#0369A1;margin-bottom:4px;">${Utils.escapeHtml(bagSum?.combinedText || '—')}</div>
@@ -12505,6 +12615,14 @@
                             </div>`;
                 }).join('')}
                     </div>`;
+                const isInqMulti = FlightUtil.isMultiCity(i, n);
+                const inqLegs = isInqMulti ? FlightUtil.buildLegs(i, n) : [];
+                const inqRouteSummary = isInqMulti && inqLegs.length
+                    ? inqLegs.map(l => `${l.from} → ${l.to}`).join(' · ')
+                    : `${i.fromLocation || '—'} ➔ ${i.destination || '—'}`;
+                const inqReturnHtml = isInqMulti
+                    ? FlightUtil.formatMultiCityReturnBadge(inqLegs)
+                    : (n.tripType === 'One Way' ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—'));
                 return `
                     <div class="preview-neu-grid">
                         <div class="preview-neu-tile"><strong>Enquiry ID</strong><span class="font-mono" style="font-weight:700;">${Utils.escapeHtml(i.id)}</span></div>
@@ -12513,14 +12631,15 @@
                         <div class="preview-neu-tile"><strong>Contact No.</strong><span class="font-mono">${Utils.escapeHtml(n.contactNumber || '—')}</span></div>
                         <div class="preview-neu-tile"><strong>Email</strong>${Utils.escapeHtml(n.email || '—')}</div>
                         <div class="preview-neu-tile"><strong>Type</strong>${Utils.escapeHtml(i.inquiryFor || '—')}</div>
-                        <div class="preview-neu-tile"><strong>From ➔ Destination</strong>${Utils.escapeHtml(i.fromLocation || '—')} ➔ ${Utils.escapeHtml(i.destination || '—')}</div>
+                        <div class="preview-neu-tile"><strong>${isInqMulti ? 'Multi-City Route' : 'From ➔ Destination'}</strong>${Utils.escapeHtml(inqRouteSummary)}</div>
                         <div class="preview-neu-tile"><strong>Enquiry Date</strong>${TravelRecordUtil.formatSheetDate(n.bookingDate)}</div>
-                        <div class="preview-neu-tile"><strong>Departure Date</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
-                        <div class="preview-neu-tile"><strong>Return Dates</strong>${n.tripType === 'One Way' ? '<span class="badge" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;">One Way</span>' : (n.returnDate ? TravelRecordUtil.formatSheetDate(n.returnDate) : '—')}</div>
+                        <div class="preview-neu-tile"><strong>${isInqMulti ? 'Primary Departure' : 'Departure Date'}</strong>${TravelRecordUtil.formatSheetDate(n.departureDate)}</div>
+                        <div class="preview-neu-tile"><strong>${isInqMulti ? 'Journey Type' : 'Return Dates'}</strong>${inqReturnHtml}</div>
                         <div class="preview-neu-tile"><strong>Quoted Cabin Class(es)</strong><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">${(n.cabinClassesList.length ? n.cabinClassesList : [n.cabinClass]).filter(Boolean).map(c => TravelRecordUtil.cabinBadgeHtml(c)).join('') || '—'}</div></div>
                         <div class="preview-neu-tile"><strong>Follow-up</strong>${i.followUpDate ? `<span class="badge ${i.followUpDate < new Date().toISOString().slice(0, 10) ? 'badge-danger' : 'badge-warning'}">${i.followUpDate}</span>` : '—'}</div>
                         <div class="preview-neu-tile"><strong>Staff Owner</strong>${Utils.escapeHtml(i.employeeName || 'Assigned Staff')}</div>
                     </div>
+                    ${FlightUtil.formatPreviewRouteBlock(i, n)}
                     <div class="preview-neu-tile" style="margin-top:12px;${n.isCritical ? 'color:#dc2626;background:#FFF1F2;border-color:#FECDD3;font-weight:700;' : ''}">
                         <strong>Remarks / Description</strong>
                         ${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}
@@ -12559,8 +12678,11 @@
                 const title = isBooking
                     ? `✈️ Booking Preview — ${Utils.escapeHtml(rec.invoiceNumber || rec.clientName || 'Record')}`
                     : `📋 Inquiry Preview — ${Utils.escapeHtml(rec.clientName || rec.id || 'Record')}`;
+                const modalMcLegs = FlightUtil.isMultiCity(rec) ? FlightUtil.buildLegs(rec) : [];
                 const desc = isBooking
-                    ? `${Utils.escapeHtml(rec.fromLocation || '—')} ➔ ${Utils.escapeHtml(rec.destination || '—')} · ${TravelRecordUtil.formatSheetDate(rec.departureDate || rec.travelDate)}`
+                    ? (modalMcLegs.length
+                        ? `Multi-City (${modalMcLegs.length} Legs): ${Utils.escapeHtml(modalMcLegs.map(l => `${l.from} → ${l.to}`).join(' · '))}`
+                        : `${Utils.escapeHtml(rec.fromLocation || '—')} ➔ ${Utils.escapeHtml(rec.destination || '—')} · ${TravelRecordUtil.formatSheetDate(rec.departureDate || rec.travelDate)}`)
                     : `ID: ${Utils.escapeHtml(rec.id)} · Status: ${Utils.escapeHtml(rec.status || 'New')}`;
                 const bodyHtml = isBooking ? this.bookingInnerHtml(rec) : this.inquiryInnerHtml(rec);
                 const editCall = isBooking ? `Modal.close(); MyBookings.edit('${safeId}');` : `Modal.close(); Inquiries.edit('${safeId}');`;
@@ -13263,6 +13385,85 @@
 
         /* ---------- Flight Trip & Segments Helper (Reusable across Inquiries & Bookings) ---------- */
         const FlightUtil = {
+            isMultiCity(raw = {}, n = null) {
+                const tt = n?.tripType || raw?.tripType;
+                return tt === 'Multi-City' || (Array.isArray(raw?.segments) && raw.segments.length > 0);
+            },
+            buildLegs(raw = {}, n = null) {
+                const from1 = raw.fromLocation || raw.from || n?.fromLocation || '';
+                const to1 = raw.destination || raw.dest || n?.destination || '';
+                const date1 = String(n?.departureDate || raw.departureDate || raw.travelDate || '').slice(0, 10);
+                const legs = [];
+                if (from1 || to1 || date1) {
+                    legs.push({
+                        from: from1 || '?',
+                        to: to1 || '?',
+                        date: date1,
+                        flightNo: raw.flightNo || ''
+                    });
+                }
+                const segs = Array.isArray(raw.segments) ? raw.segments : (Array.isArray(n?.segments) ? n.segments : []);
+                segs.forEach(seg => {
+                    if (seg && (seg.from || seg.to || seg.date || seg.flightNo)) {
+                        legs.push({
+                            from: seg.from || '?',
+                            to: seg.to || '?',
+                            date: String(seg.date || '').slice(0, 10),
+                            flightNo: seg.flightNo || ''
+                        });
+                    }
+                });
+                return legs.map((l, idx) => ({ ...l, num: idx + 1 }));
+            },
+            formatLegText(leg) {
+                const dt = leg.date ? TravelRecordUtil.formatSheetDate(leg.date) : '';
+                const fl = leg.flightNo ? ` · ${leg.flightNo}` : '';
+                return `Leg ${leg.num}: ${leg.from} → ${leg.to}${dt ? ` (${dt})` : ''}${fl}`;
+            },
+            formatMultiCityReturnBadge(legs = []) {
+                const count = Array.isArray(legs) ? legs.length : 0;
+                return `<span class="badge" style="background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;font-size:10.5px;font-weight:700;">Multi-City${count ? ` (${count} Leg${count === 1 ? '' : 's'})` : ''}</span>`;
+            },
+            formatLegsCellHtml(raw = {}, n = null) {
+                const legs = this.buildLegs(raw, n);
+                if (!legs.length) return '<span class="text-muted">—</span>';
+                const legItems = legs.map((leg, li) => {
+                    const dt = leg.date ? TravelRecordUtil.formatSheetDate(leg.date) : '';
+                    const fl = leg.flightNo ? ` <span style="font-size:10px;color:#4338CA;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:5px;padding:0 5px;font-weight:700;">${Utils.escapeHtml(leg.flightNo)}</span>` : '';
+                    return `<div class="pax-sub-item ${li % 2 ? 'pax-sub-alt' : ''}" style="justify-content:flex-start;gap:5px;flex-wrap:wrap;font-size:11px;line-height:1.35;">
+                        <span style="font-weight:800;color:#2563EB;">Leg ${leg.num}:</span>
+                        <span style="font-weight:700;color:#0F172A;">${Utils.escapeHtml(leg.from)} → ${Utils.escapeHtml(leg.to)}</span>
+                        ${dt ? `<span style="color:#475569;font-weight:600;">(${Utils.escapeHtml(dt)})</span>` : ''}${fl}
+                    </div>`;
+                });
+                return TravelRecordUtil.compactStackHtml(legItems, 2, { wrapStack: true });
+            },
+            formatLegsExportText(raw = {}, n = null) {
+                if (!this.isMultiCity(raw, n)) {
+                    return TravelRecordUtil.formatSheetDate(n?.departureDate || raw.departureDate || raw.travelDate);
+                }
+                const legs = this.buildLegs(raw, n);
+                return legs.length ? legs.map(l => this.formatLegText(l)).join('\n') : TravelRecordUtil.formatSheetDate(n?.departureDate || raw.departureDate || raw.travelDate);
+            },
+            formatPreviewRouteBlock(raw = {}, n = null) {
+                if (!this.isMultiCity(raw, n)) return '';
+                const legs = this.buildLegs(raw, n);
+                if (!legs.length) return '';
+                return `
+                    <div class="preview-neu-tile" style="margin-top:12px;background:#F8FAFC;border-color:#CBD5E1;">
+                        <strong>🛫 Multi-City Flight Legs &amp; Stops (${legs.length} Leg${legs.length === 1 ? '' : 's'})</strong>
+                        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                            ${legs.map(leg => {
+                                const dt = leg.date ? TravelRecordUtil.formatSheetDate(leg.date) : 'Date TBD';
+                                const fl = leg.flightNo ? `<span class="badge" style="background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;font-size:10.5px;">${Utils.escapeHtml(leg.flightNo)}</span>` : '';
+                                return `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 10px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;font-size:12px;">
+                                    <span><strong style="color:#2563EB;">Leg ${leg.num}:</strong> <strong>${Utils.escapeHtml(leg.from)} → ${Utils.escapeHtml(leg.to)}</strong></span>
+                                    <span style="display:inline-flex;align-items:center;gap:6px;color:#475569;font-weight:600;">${Utils.escapeHtml(dt)} ${fl}</span>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+            },
             resolveTripType(record = {}) {
                 return record.tripType || (record.returnDate ? 'Round Trip' : (Array.isArray(record.segments) && record.segments.length ? 'Multi-City' : 'One Way'));
             },
@@ -13281,7 +13482,7 @@
             },
             renderTripFields(prefix, record = {}) {
                 const tripType = this.resolveTripType(record);
-                const returnDate = tripType === 'One Way' ? '' : (record.returnDate || '');
+                const returnDate = tripType === 'Round Trip' ? (record.returnDate || '') : '';
                 const returnFrom = record.returnFrom || record.destination || '';
                 const returnTo = record.returnTo || record.fromLocation || '';
                 const segments = Array.isArray(record.segments) ? record.segments : [];
@@ -13355,8 +13556,8 @@
                 const dCfg = this.DIRECT_RETURN_MAP[prefix];
                 const wrapEl = dCfg ? document.getElementById(dCfg.wrap) : null;
                 const inputEl = dCfg ? document.getElementById(dCfg.input) : null;
-                if (wrapEl) wrapEl.style.display = type === 'One Way' ? 'none' : '';
-                if (type === 'One Way') {
+                if (wrapEl) wrapEl.style.display = type === 'Round Trip' ? '' : 'none';
+                if (type !== 'Round Trip') {
                     if (inputEl) inputEl.value = '';
                     const subRet = document.getElementById(`${prefix}ReturnDate`);
                     const subFrom = document.getElementById(`${prefix}ReturnFrom`);
@@ -13420,7 +13621,7 @@
                 const tripType = rad ? rad.value : 'One Way';
                 const dCfg = this.DIRECT_RETURN_MAP[prefix];
                 const directVal = dCfg ? (document.getElementById(dCfg.input)?.value || '') : '';
-                const returnDate = (tripType === 'One Way') ? '' : (document.getElementById(`${prefix}ReturnDate`)?.value || directVal || '');
+                const returnDate = (tripType === 'Round Trip') ? (document.getElementById(`${prefix}ReturnDate`)?.value || directVal || '') : '';
                 const returnFrom = (tripType === 'Round Trip') ? (document.getElementById(`${prefix}ReturnFrom`)?.value || '') : '';
                 const returnTo = (tripType === 'Round Trip') ? (document.getElementById(`${prefix}ReturnTo`)?.value || '') : '';
 
@@ -13587,7 +13788,9 @@
             },
             render() {
                 const u = Auth.getUser();
-                const bks = Storage.getBookings().filter(b => u.role === 'admin' || b.employeeId === u.id);
+                const bks = Storage.getBookings()
+                    .filter(b => u.role === 'admin' || b.employeeId === u.id)
+                    .sort((a, b) => Utils.compareNewestFirst(a, b, ['bookingDate', 'issuedDate', 'closingDate', 'departureDate', 'travelDate']));
                 this.lastList = bks;
                 const suppliers = Array.from(new Set([...TravelRecordUtil.SUPPLIERS, ...bks.map(b => b.issuedFrom || b.supplier).filter(Boolean)]));
                 const monthOpts = TravelRecordUtil.monthFilterOptionsHtml(bks, b => Utils.bookingMonthKey(b));
@@ -13743,7 +13946,7 @@
             <div class="grid grid-cols-3 gap-4">
                 <div class="form-group"><label class="form-label">Booking Date *</label><input type="date" id="ebBookingDate" class="form-input" value="${n.bookingDate}" required></div>
                 <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="ebDate" class="form-input" value="${n.departureDate}" required oninput="Utils.refreshAllPassportWarnings()" onchange="Utils.refreshAllPassportWarnings()"></div>
-                <div class="form-group" id="ebReturnDateWrap" style="display:${FlightUtil.resolveTripType(b) === 'One Way' ? 'none' : ''};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="ebReturnDate" class="form-input" value="${FlightUtil.resolveTripType(b) === 'One Way' ? '' : n.returnDate}" oninput="FlightUtil.syncReturnDate('eb', this.value)"></div>
+                <div class="form-group" id="ebReturnDateWrap" style="display:${FlightUtil.resolveTripType(b) === 'Round Trip' ? '' : 'none'};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="ebReturnDate" class="form-input" value="${FlightUtil.resolveTripType(b) === 'Round Trip' ? n.returnDate : ''}" oninput="FlightUtil.syncReturnDate('eb', this.value)"></div>
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div class="form-group"><label class="form-label">From</label><input type="text" id="ebFrom" class="form-input" value="${Utils.escapeHtml(b.fromLocation || '')}" placeholder="Origin city / airport"></div>
@@ -13820,7 +14023,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('eb');
                     const directReturn = document.getElementById('ebReturnDate')?.value || '';
-                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directReturn || tripData.returnDate || '');
+                    const finalReturn = tripData.tripType === 'Round Trip' ? (directReturn || tripData.returnDate || '') : '';
                     b.clientName = document.getElementById('ebClient').value.trim();
                     b.contactNumber = document.getElementById('ebPhone').value.trim();
                     b.email = document.getElementById('ebEmail').value.trim();
@@ -13900,7 +14103,7 @@
                     <div class="grid grid-cols-3 gap-4">
                         <div class="form-group"><label class="form-label">Booking Date *</label><input type="date" id="dbIssuedDate" class="form-input" value="${bookingDateVal}" required></div>
                         <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="dbTravelDate" class="form-input" value="${travelDateVal}" required oninput="Utils.refreshAllPassportWarnings()" onchange="Utils.refreshAllPassportWarnings()"></div>
-                        <div class="form-group" id="dbReturnDateWrap" style="display:${FlightUtil.resolveTripType(prefillData) === 'One Way' ? 'none' : ''};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="dbReturnDate" class="form-input" value="${FlightUtil.resolveTripType(prefillData) === 'One Way' ? '' : returnDateVal}" oninput="FlightUtil.syncReturnDate('db', this.value)"></div>
+                        <div class="form-group" id="dbReturnDateWrap" style="display:${FlightUtil.resolveTripType(prefillData) === 'Round Trip' ? '' : 'none'};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="dbReturnDate" class="form-input" value="${FlightUtil.resolveTripType(prefillData) === 'Round Trip' ? returnDateVal : ''}" oninput="FlightUtil.syncReturnDate('db', this.value)"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="form-group"><label class="form-label">From</label><input type="text" id="dbFrom" class="form-input" placeholder="Origin city / airport" value="${fromVal}"></div>
@@ -13968,7 +14171,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('db');
                     const directReturn = document.getElementById('dbReturnDate')?.value || '';
-                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directReturn || tripData.returnDate || '');
+                    const finalReturn = tripData.tripType === 'Round Trip' ? (directReturn || tripData.returnDate || '') : '';
                     const payStatus = document.getElementById('dbPayStatus').value;
                     let paymentMode = document.getElementById('dbMode')?.value || '';
                     let paidAmount = fareData.receivedPayment || 0;
@@ -14026,6 +14229,7 @@
                         remarks: rem,
                         bookingDetails: rem,
                         documents: MyBookings._uploadedDocs || [],
+                        createdAt: new Date().toISOString(),
                         employeeId: u.id,
                         employeeName: u.name,
                         employeeEmail: u.email,
@@ -14095,7 +14299,7 @@
                     if (dateTo && bDate && bDate > dateTo) return false;
                     if (!term) return true;
                     return JSON.stringify(b).toLowerCase().includes(term);
-                });
+                }).sort((a, b) => Utils.compareNewestFirst(a, b, ['bookingDate', 'issuedDate', 'closingDate', 'departureDate', 'travelDate']));
 
                 this.lastList = filtered;
                 const pillsEl = document.getElementById('bookingsSummaryPills');
@@ -14407,7 +14611,7 @@
                         Utils.formatDate(i.travelDate)
                     ].join(' ').toLowerCase();
                     return hay.includes(q);
-                }).sort((a, b) => new Date(b.bookingDate || b.inquiryDate || b.travelDate) - new Date(a.bookingDate || a.inquiryDate || a.travelDate));
+                }).sort((a, b) => Utils.compareNewestFirst(a, b, ['bookingDate', 'inquiryDate', 'departureDate', 'travelDate']));
             },
             groupByMonth(list) {
                 const map = new Map();
@@ -14565,7 +14769,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('inq');
                     const directRet = document.getElementById('cReturnDate')?.value || '';
-                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directRet || tripData.returnDate || '');
+                    const finalReturn = tripData.tripType === 'Round Trip' ? (directRet || tripData.returnDate || '') : '';
                     const inqDateVal = document.getElementById('cInqDate').value;
                     const depDateVal = document.getElementById('cDate').value;
                     const rem = document.getElementById('cDesc').value;
@@ -14586,6 +14790,7 @@
                         description: rem,
                         status: initialStatus,
                         statusHistory: [{ status: initialStatus, timestamp: new Date().toISOString(), changedBy: u?.name || 'Staff' }],
+                        createdAt: new Date().toISOString(),
                         inquiryDate: new Date(inqDateVal + 'T12:00:00').toISOString(),
                         documents: Array.isArray(Inquiries._uploadedDocs) ? Inquiries._uploadedDocs.map(d => ({ ...d })) : [],
                         employeeId: u?.id || '',
@@ -14638,7 +14843,7 @@
                 <div class="grid grid-cols-3 gap-4">
                     <div class="form-group"><label class="form-label">Enquiry Date *</label><input type="date" id="eInqDate" class="form-input" value="${n.bookingDate}" required></div>
                     <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="eDate" class="form-input" value="${n.departureDate}" required></div>
-                    <div class="form-group" id="eReturnDateWrap" style="display:${FlightUtil.resolveTripType(inq) === 'One Way' ? 'none' : ''};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="eReturnDate" class="form-input" value="${FlightUtil.resolveTripType(inq) === 'One Way' ? '' : n.returnDate}" oninput="FlightUtil.syncReturnDate('einq', this.value)"></div>
+                    <div class="form-group" id="eReturnDateWrap" style="display:${FlightUtil.resolveTripType(inq) === 'Round Trip' ? '' : 'none'};"><label class="form-label">Return Dates (Optional)</label><input type="date" id="eReturnDate" class="form-input" value="${FlightUtil.resolveTripType(inq) === 'Round Trip' ? n.returnDate : ''}" oninput="FlightUtil.syncReturnDate('einq', this.value)"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-group"><label class="form-label">Follow-up Date</label><input type="date" id="eFollowUp" class="form-input" value="${inq.followUpDate || ''}"></div>
@@ -14687,7 +14892,7 @@
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('einq');
                     const directRet = document.getElementById('eReturnDate')?.value || '';
-                    const finalReturn = tripData.tripType === 'One Way' ? '' : (directRet || tripData.returnDate || '');
+                    const finalReturn = tripData.tripType === 'Round Trip' ? (directRet || tripData.returnDate || '') : '';
                     const inqDateVal = document.getElementById('eInqDate').value;
                     const depDateVal = document.getElementById('eDate').value;
                     const rem = document.getElementById('eDesc').value;
@@ -14822,6 +15027,7 @@
                         currency: document.getElementById('cur').value,
                         paymentMode,
                         remarks: document.getElementById('payRemarks').value,
+                        createdAt: new Date().toISOString(),
                         employeeId: u.id,
                         employeeName: u.name,
                         destination: inq.destination,
@@ -14999,7 +15205,7 @@
                 }
                 const q = (document.getElementById('detSearch')?.value || '').toLowerCase();
                 if (q) list = list.filter(b => JSON.stringify(b).toLowerCase().includes(q));
-                return list.sort((a, b) => Utils.compareDateOnly(a.departureDate || a.travelDate, b.departureDate || b.travelDate));
+                return list.sort((a, b) => Utils.compareNewestFirst(a, b, ['departureDate', 'travelDate', 'bookingDate']));
             },
             tableHtml() {
                 const list = this.filtered();
@@ -15012,7 +15218,7 @@
                     if (!groupsMap.has(k)) groupsMap.set(k, []);
                     groupsMap.get(k).push(b);
                 });
-                const groups = Array.from(groupsMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+                const groups = Array.from(groupsMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
                 this.lastMonthKeys = groups.map(([k]) => k);
                 const sheetHtml = TravelRecordUtil.renderSpreadsheet({
                     section: this.SECTION,
@@ -15048,7 +15254,7 @@
             _buildExportGroups(list) {
                 const map = new Map();
                 list.forEach(b => { const k = Utils.monthKey(b.departureDate || b.travelDate); if (!map.has(k)) map.set(k, []); map.get(k).push(b); });
-                return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([monthKey, items]) => ({ monthKey, items }));
+                return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0])).map(([monthKey, items]) => ({ monthKey, items }));
             },
             exportPdf() {
                 const list = this.lastFiltered || this.filtered();
@@ -15585,7 +15791,7 @@
                         return (e.title || '').toLowerCase().includes(q) || (e.notes || '').toLowerCase().includes(q) || (e.paidBy || '').toLowerCase().includes(q);
                     }
                     return true;
-                }).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                }).sort((a, b) => Utils.compareNewestFirst(a, b, ['date']));
 
                 const months = Array.from(new Set(expenses.map(e => (e.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
                 if (!months.includes(thisMonthStr)) months.unshift(thisMonthStr);
@@ -15806,14 +16012,14 @@
                 Router.navigate('expenses');
             },
             exportPdf() {
-                const list = Storage.getExpenses().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                const list = Storage.getExpenses().sort((a, b) => Utils.compareNewestFirst(a, b, ['date']));
                 const headers = ['Sr. No.', 'ID', 'Date', 'Description', 'Category', 'Amount', 'Payment Mode', 'Notes'];
                 let sr = 0;
                 const rows = list.map(e => [++sr, e.id, Utils.formatDate(e.date), e.title || '', e.category || 'General', Utils.formatCurrency(e.amount || 0), e.paymentMode || '', e.notes || '']);
                 ExportUtil.downloadPdf('Company_Expenses_Report', headers, rows, []);
             },
             exportExcel() {
-                const list = Storage.getExpenses().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                const list = Storage.getExpenses().sort((a, b) => Utils.compareNewestFirst(a, b, ['date']));
                 const headers = ['Sr. No.', 'ID', 'Date', 'Description', 'Category', 'Amount', 'Payment Mode', 'Notes'];
                 let sr = 0;
                 const rows = list.map(e => [++sr, e.id, Utils.formatDate(e.date), e.title || '', e.category || 'General', Number(e.amount) || 0, e.paymentMode || '', e.notes || '']);
@@ -16077,7 +16283,7 @@
                 const displayMyAttendance = myAllAttendance.filter(a => {
                     if (this.selectedMonth === 'all') return true;
                     return (a.date || '').startsWith(this.selectedMonth);
-                }).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                }).sort((a, b) => Utils.compareNewestFirst(a, b, ['date']));
 
                 const adminTeamSection = u.role === 'admin' ? this.renderAdminTeamView(months) : '';
 
@@ -16433,7 +16639,7 @@
                     const monthFilter = Attendance.adminMasterMonthFilter || this.adminMasterMonthFilter || 'all';
                     if (monthFilter !== 'all' && !(a.date || '').startsWith(monthFilter)) return false;
                     return true;
-                }).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                }).sort((a, b) => Utils.compareNewestFirst(a, b, ['date']));
 
                 return `
                 <div class="card" style="margin-top:24px">
@@ -17301,7 +17507,7 @@
                 const calc = this.calculateSalary(empId, targetMonth);
                 const allAttendance = Storage.getAllAttendanceRaw();
                 const empMonthLogs = allAttendance.filter(a => (a.employeeId === empId || a.empId === empId) && (a.date || '').startsWith(targetMonth))
-                    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                    .sort((a, b) => Utils.compareNewestFirst(a, b, ['date']));
 
                 const totalMinutes = empMonthLogs.reduce((acc, a) => acc + (a.durationMinutes || 0), 0);
                 const totalHoursStr = `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
@@ -17725,7 +17931,7 @@
                 if (isAdmin && this.leaveEmpFilter !== 'all') {
                     filtered = filtered.filter(l => (l.employeeId === this.leaveEmpFilter || l.empId === this.leaveEmpFilter));
                 }
-                filtered.sort((a, b) => String(b.appliedAt || b.startDate).localeCompare(String(a.appliedAt || a.startDate)));
+                filtered.sort((a, b) => Utils.compareNewestFirst(a, b, ['appliedAt', 'startDate']));
 
                 const myAnnualTotal = 15;
                 const mySickTotal = 10;
@@ -18503,7 +18709,7 @@
                 const raw = Storage.getAttendance().filter(a => {
                     if (this.selectedMonth && this.selectedMonth !== 'all' && !(a.date || '').startsWith(this.selectedMonth)) return false;
                     return true;
-                }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                }).sort((a, b) => Utils.compareNewestFirst(a, b, ['date']));
                 const map = new Map();
                 raw.forEach(a => {
                     const mk = (a.date || '').slice(0, 7) || 'unknown';
