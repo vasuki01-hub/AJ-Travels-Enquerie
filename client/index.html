@@ -4950,6 +4950,388 @@
                 padding: 0 !important;
             }
         }
+
+        /* ================= NEUMORPHIC GDS / PNR FLIGHT ITINERARY ================= */
+        .gds-import-box {
+            background: #FFFFFF;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 18px;
+            padding: 15px 16px;
+            margin: 12px 0;
+            box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.08), -4px -4px 12px rgba(255, 255, 255, 0.9);
+        }
+
+        .gds-paste-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .gds-btn-convert {
+            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            padding: 6px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .gds-btn-convert:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+        }
+
+        .gds-btn-add {
+            background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+            color: #047857;
+            border: 1px solid #A7F3D0;
+            border-radius: 10px;
+            padding: 5px 12px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 2px 2px 6px rgba(5, 150, 105, 0.12), -2px -2px 6px #FFFFFF;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .gds-btn-add:hover {
+            background: #D1FAE5;
+            transform: translateY(-1px);
+        }
+
+        .gds-btn-copy {
+            background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            padding: 6px 13px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28), -2px -2px 6px rgba(255, 255, 255, 0.9);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        .gds-btn-copy:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.36);
+        }
+
+        .gds-btn-copy.is-copied {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .gds-row-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .gds-edit-row-btn {
+            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+            color: #1D4ED8;
+            border: 1px solid #BFDBFE;
+            border-radius: 8px;
+            padding: 4px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 2px 2px 5px rgba(37, 99, 235, 0.12), -2px -2px 5px #FFFFFF;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .gds-edit-row-btn:hover {
+            background: #DBEAFE;
+            transform: translateY(-1px);
+        }
+
+        .gds-save-row-btn {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(5, 150, 105, 0.28);
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .gds-save-row-btn:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transform: translateY(-1px);
+        }
+
+        .gds-del-row-btn {
+            background: linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%);
+            color: #E11D48;
+            border: 1px solid #FECDD3;
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 2px 2px 5px rgba(225, 29, 72, 0.1), -2px -2px 5px #FFFFFF;
+        }
+
+        .gds-del-row-btn:hover {
+            background: #FFE4E6;
+            color: #BE123C;
+        }
+
+        .gds-itin-table tbody tr.gds-row-editing td {
+            background: #F0F9FF !important;
+        }
+
+        .gds-ro-airport {
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
+            min-width: 155px;
+            max-width: 240px;
+            color: #0F172A;
+        }
+
+        .gds-ro-arrive {
+            white-space: normal;
+            word-break: break-word;
+            min-width: 100px;
+            line-height: 1.38;
+            font-weight: 700;
+            color: #0F172A;
+        }
+
+        .gds-ro-term {
+            white-space: nowrap;
+            font-size: 11px;
+            font-weight: 700;
+            color: #1E40AF;
+            background: #EFF6FF;
+            border: 1px solid #DBEAFE;
+            padding: 3px 7px;
+            border-radius: 7px;
+            display: inline-block;
+        }
+
+        .gds-ro-term.is-empty {
+            color: #94A3B8;
+            background: transparent;
+            border-color: transparent;
+            font-weight: 500;
+        }
+
+        .gds-ro-notes {
+            white-space: pre-wrap;
+            word-break: break-word;
+            min-width: 110px;
+            max-width: 220px;
+            line-height: 1.4;
+        }
+
+        .gds-paste-textarea {
+            width: 100%;
+            min-height: 96px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11.5px;
+            line-height: 1.48;
+            padding: 10px 12px;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 12px;
+            background: #F4F7FE;
+            color: #0F172A;
+            box-shadow: inset 3px 3px 6px rgba(148, 163, 184, 0.22), inset -3px -3px 6px #FFFFFF;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .gds-paste-textarea:focus {
+            outline: none;
+            background: #FFFFFF;
+            border-color: #2563EB;
+            box-shadow: inset 2px 2px 5px rgba(148, 163, 184, 0.16), 0 0 0 3px rgba(37, 99, 235, 0.16);
+        }
+
+        .gds-table-card {
+            margin-top: 12px;
+            background: #FFFFFF;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 10px;
+            box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.08), -4px -4px 12px #FFFFFF;
+        }
+
+        .gds-table-wrap {
+            overflow-x: auto;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 12px;
+            background: #FFFFFF;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .gds-itin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11.5px;
+            color: #0F172A;
+            background: #FFFFFF;
+        }
+
+        .gds-itin-table th {
+            background: #EEF2FF;
+            color: #1E293B;
+            font-weight: 800;
+            padding: 8px 8px;
+            border: 1px solid #CBD5E1;
+            border-top: none;
+            text-align: left;
+            white-space: nowrap;
+            font-size: 11px;
+            letter-spacing: 0.02em;
+        }
+
+        .gds-itin-table td {
+            padding: 7px 7px;
+            border: 1px solid #E2E8F0;
+            vertical-align: middle;
+            line-height: 1.35;
+            background: #FFFFFF;
+        }
+
+        .gds-itin-table tbody tr:nth-child(even) td {
+            background: #F8FAFC;
+        }
+
+        .gds-itin-table tbody tr:hover td {
+            background: #EFF6FF;
+        }
+
+        .gds-logo-cell {
+            text-align: center;
+            min-width: 86px;
+            padding: 6px !important;
+        }
+
+        .gds-logo-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 7px;
+            min-width: 76px;
+            min-height: 32px;
+            border-radius: 10px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 2px 2px 6px rgba(148, 163, 184, 0.2), -2px -2px 6px #FFFFFF;
+        }
+
+        .gds-cell-input,
+        .gds-cell-select,
+        .gds-term-input,
+        .gds-note-input {
+            width: 100%;
+            min-width: 68px;
+            padding: 5px 7px;
+            font-size: 11.5px;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            background: #F4F7FE;
+            color: #0F172A;
+            font-family: inherit;
+            box-shadow: inset 1.5px 1.5px 3px rgba(148, 163, 184, 0.18), inset -1.5px -1.5px 3px #FFFFFF;
+            transition: all 0.16s ease;
+        }
+
+        .gds-airport-input {
+            min-width: 145px;
+        }
+
+        .gds-term-pair {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 82px;
+        }
+
+        .gds-term-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .gds-term-lbl {
+            font-size: 10px;
+            font-weight: 800;
+            color: #475569;
+            min-width: 24px;
+        }
+
+        .gds-term-input {
+            min-width: 44px;
+            padding: 3px 5px;
+            font-size: 11px;
+        }
+
+        .gds-note-input {
+            min-width: 105px;
+            min-height: 30px;
+            resize: vertical;
+        }
+
+        .gds-cell-input:focus,
+        .gds-cell-select:focus,
+        .gds-term-input:focus,
+        .gds-note-input:focus {
+            outline: none;
+            background: #FFFFFF;
+            border-color: #2563EB;
+            box-shadow: inset 2px 2px 4px rgba(37, 99, 235, 0.12), 0 0 0 2.5px rgba(37, 99, 235, 0.16);
+        }
+
+        .gds-mobile-cards {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .gds-preview-desktop .gds-table-wrap {
+                display: none;
+            }
+
+            .gds-preview-desktop .gds-mobile-cards {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-top: 8px;
+            }
+
+            .gds-mobile-card {
+                background: #FFFFFF;
+                border: 1.5px solid #E2E8F0;
+                border-radius: 14px;
+                padding: 12px;
+                box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.08);
+            }
+        }
     </style>
 </head>
 
@@ -11514,6 +11896,47 @@
                 });
                 ws['!cols'] = colWidths;
                 XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+                const allExportItems = groups.flatMap(g => g.items || []);
+                const gdsRows = typeof FlightUtil !== 'undefined' && FlightUtil.collectExportItineraryRows
+                    ? FlightUtil.collectExportItineraryRows(allExportItems)
+                    : [];
+                if (gdsRows.length) {
+                    const itinHeaders = ['Record / PNR', 'Client', 'Date', 'Airline', 'Flight No', 'Operated By', 'Cabin', 'Depart', 'From', 'Arrive', 'At', 'Terminal', 'Duration', 'Transit', 'Notes'];
+                    const wsItin = {};
+                    const itinCols = itinHeaders.map(h => h.length + 3);
+                    const itinRowsMeta = [];
+                    itinHeaders.forEach((h, c) => {
+                        const ref = XLSX.utils.encode_cell({ r: 0, c });
+                        wsItin[ref] = {
+                            t: 's',
+                            v: h,
+                            s: { font: { name: 'Calibri', sz: 10.5, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E3A8A' } }, border: thinBorder, alignment: { horizontal: 'center', vertical: 'center' } }
+                        };
+                    });
+                    itinRowsMeta[0] = { hpt: 24 };
+                    gdsRows.forEach((rowArr, ri) => {
+                        const rowIdx = ri + 1;
+                        rowArr.forEach((val, c) => {
+                            const ref = XLSX.utils.encode_cell({ r: rowIdx, c });
+                            wsItin[ref] = {
+                                t: 's',
+                                v: String(val ?? ''),
+                                s: {
+                                    font: { name: 'Calibri', sz: 10, color: { rgb: '0F172A' } },
+                                    fill: { fgColor: { rgb: ri % 2 ? 'F8FAFC' : 'FFFFFF' } },
+                                    border: thinBorder,
+                                    alignment: { horizontal: c >= 2 && c <= 6 ? 'center' : 'left', vertical: 'center', wrapText: true }
+                                }
+                            };
+                            itinCols[c] = Math.max(itinCols[c], Math.min(44, String(val ?? '').length + 3));
+                        });
+                        itinRowsMeta[rowIdx] = { hpt: 24 };
+                    });
+                    wsItin['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: gdsRows.length, c: itinHeaders.length - 1 } });
+                    wsItin['!rows'] = itinRowsMeta;
+                    wsItin['!cols'] = itinCols.map(w => ({ wch: Math.min(Math.max(w, 10), 42) }));
+                    XLSX.utils.book_append_sheet(wb, wsItin, 'Flight Itinerary');
+                }
                 XLSX.writeFile(wb, `${sheetName.replace(/\s+/g, '_')}.xlsx`);
             },
             sanitizePdfText(val) {
@@ -11916,6 +12339,47 @@
                 }));
 
                 XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+                const allExportItems = groups.flatMap(g => g.items || []);
+                const gdsRows = typeof FlightUtil !== 'undefined' && FlightUtil.collectExportItineraryRows
+                    ? FlightUtil.collectExportItineraryRows(allExportItems)
+                    : [];
+                if (gdsRows.length) {
+                    const itinHeaders = ['Record / PNR', 'Client', 'Date', 'Airline', 'Flight No', 'Operated By', 'Cabin', 'Depart', 'From', 'Arrive', 'At', 'Terminal', 'Duration', 'Transit', 'Notes'];
+                    const wsItin = {};
+                    const itinCols = itinHeaders.map(h => h.length + 3);
+                    const itinRowsMeta = [];
+                    itinHeaders.forEach((h, c) => {
+                        const ref = XLSX.utils.encode_cell({ r: 0, c });
+                        wsItin[ref] = {
+                            t: 's',
+                            v: h,
+                            s: { font: { name: 'Calibri', sz: 10.5, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E3A8A' } }, border: thinBorder, alignment: { horizontal: 'center', vertical: 'center' } }
+                        };
+                    });
+                    itinRowsMeta[0] = { hpt: 24 };
+                    gdsRows.forEach((rowArr, ri) => {
+                        const rowIdx = ri + 1;
+                        rowArr.forEach((val, c) => {
+                            const ref = XLSX.utils.encode_cell({ r: rowIdx, c });
+                            wsItin[ref] = {
+                                t: 's',
+                                v: String(val ?? ''),
+                                s: {
+                                    font: { name: 'Calibri', sz: 10, color: { rgb: '0F172A' } },
+                                    fill: { fgColor: { rgb: ri % 2 ? 'F8FAFC' : 'FFFFFF' } },
+                                    border: thinBorder,
+                                    alignment: { horizontal: c >= 2 && c <= 6 ? 'center' : 'left', vertical: 'center', wrapText: true }
+                                }
+                            };
+                            itinCols[c] = Math.max(itinCols[c], Math.min(44, String(val ?? '').length + 3));
+                        });
+                        itinRowsMeta[rowIdx] = { hpt: 24 };
+                    });
+                    wsItin['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: gdsRows.length, c: itinHeaders.length - 1 } });
+                    wsItin['!rows'] = itinRowsMeta;
+                    wsItin['!cols'] = itinCols.map(w => ({ wch: Math.min(Math.max(w, 10), 42) }));
+                    XLSX.utils.book_append_sheet(wb, wsItin, 'Flight Itinerary');
+                }
                 XLSX.writeFile(wb, `${sheetName.replace(/\s+/g, '_')}.xlsx`);
             },
             downloadSpreadsheetPdf(title, monthGroups, options = {}) {
@@ -12276,6 +12740,39 @@
                     } else {
                         startY += 3;
                     }
+
+                    const gdsPdfRows = typeof FlightUtil !== 'undefined' && FlightUtil.collectExportItineraryRows
+                        ? FlightUtil.collectExportItineraryRows(items).map(r => r.map(v => this.sanitizePdfText(v)))
+                        : [];
+                    if (gdsPdfRows.length) {
+                        if (startY > doc.internal.pageSize.getHeight() - 38) {
+                            doc.addPage();
+                            startY = 16;
+                        }
+                        doc.setFillColor(238, 242, 255);
+                        doc.setDrawColor(199, 210, 254);
+                        doc.roundedRect(marginX, startY, pageWidth - (marginX * 2), 7, 1.5, 1.5, 'FD');
+                        doc.setTextColor(30, 58, 138);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(8.2);
+                        doc.text(this.sanitizePdfText(`Flight Itinerary Details — ${monthTitle} (${gdsPdfRows.length} Flight Segment${gdsPdfRows.length > 1 ? 's' : ''})`), marginX + 3, startY + 4.8);
+                        startY += 8.2;
+
+                        const itinPdfHeaders = ['Ref / PNR', 'Client', 'Date', 'Airline', 'Flight No', 'Operated By', 'Cabin', 'Depart', 'From', 'Arrive', 'At', 'Terminal', 'Duration', 'Transit', 'Notes'];
+                        doc.autoTable({
+                            head: [itinPdfHeaders],
+                            body: gdsPdfRows,
+                            startY,
+                            margin: { left: marginX, right: marginX },
+                            tableWidth: pageWidth - (marginX * 2),
+                            theme: 'grid',
+                            rowPageBreak: 'avoid',
+                            styles: { fontSize: 6.1, cellPadding: 1.7, overflow: 'linebreak', valign: 'middle', lineColor: [148, 163, 184], lineWidth: 0.35, textColor: [15, 23, 42], fillColor: [255, 255, 255] },
+                            headStyles: { fillColor: [238, 242, 255], textColor: [30, 41, 59], fontStyle: 'bold', fontSize: 6.2, halign: 'left', lineColor: [199, 210, 254] },
+                            alternateRowStyles: { fillColor: [248, 250, 252] }
+                        });
+                        startY = doc.lastAutoTable.finalY + 8;
+                    }
                 });
 
                 doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
@@ -12557,6 +13054,7 @@
                         <div class="preview-neu-tile"><strong>Staff Member</strong>${Utils.escapeHtml(b.createdByName || b.employeeName || 'Staff')}</div>
                     </div>
                     ${FlightUtil.formatPreviewRouteBlock(b, n)}
+                    ${b.gdsItinerary && Array.isArray(b.gdsItinerary.legs) && b.gdsItinerary.legs.length ? GdsParser.renderItineraryTableHtml(b.gdsItinerary, { editable: false }) : ''}
                     <div class="preview-neu-tile" style="margin-top:12px;background:#F0F9FF;border-color:#BAE6FD;">
                         <strong>🧳 Baggage Allowance Breakdown &amp; Combined Total</strong>
                         <div style="font-size:13px;font-weight:800;color:#0369A1;margin-bottom:4px;">${Utils.escapeHtml(bagSum?.combinedText || '—')}</div>
@@ -12640,6 +13138,7 @@
                         <div class="preview-neu-tile"><strong>Staff Owner</strong>${Utils.escapeHtml(i.employeeName || 'Assigned Staff')}</div>
                     </div>
                     ${FlightUtil.formatPreviewRouteBlock(i, n)}
+                    ${i.gdsItinerary && Array.isArray(i.gdsItinerary.legs) && i.gdsItinerary.legs.length ? GdsParser.renderItineraryTableHtml(i.gdsItinerary, { editable: false }) : ''}
                     <div class="preview-neu-tile" style="margin-top:12px;${n.isCritical ? 'color:#dc2626;background:#FFF1F2;border-color:#FECDD3;font-weight:700;' : ''}">
                         <strong>Remarks / Description</strong>
                         ${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}
@@ -13383,10 +13882,1472 @@
             }
         };
 
+        /* ---------- Universal GDS / PNR Flight Itinerary Parser & Editable Grid ---------- */
+        const GdsParser = {
+            MONTHS: { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 },
+            MONTH_NAMES: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            DAY_NAMES: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+            AIRLINES: {
+                EY: { name: 'Etihad', full: 'Etihad Airways', color: '#B58938', bg: '#FFFDF7' },
+                EK: { name: 'Emirates', full: 'Emirates', color: '#D71921', bg: '#FFF5F5' },
+                QR: { name: 'Qatar Airways', full: 'Qatar Airways', color: '#5C0632', bg: '#FDF2F8' },
+                AI: { name: 'Air India', full: 'Air India', color: '#E11D48', bg: '#FFF1F2' },
+                QP: { name: 'Akasa Air', full: 'Akasa Air', color: '#EA580C', bg: '#FFF7ED' },
+                '6E': { name: 'IndiGo', full: 'IndiGo', color: '#1D4ED8', bg: '#EFF6FF' },
+                UK: { name: 'Vistara', full: 'Vistara', color: '#581C87', bg: '#FAF5FF' },
+                IX: { name: 'Air India Express', full: 'Air India Express', color: '#DC2626', bg: '#FFF7ED' },
+                SG: { name: 'SpiceJet', full: 'SpiceJet', color: '#DC2626', bg: '#FEF2F2' },
+                I5: { name: 'AIX Connect', full: 'AIX Connect', color: '#B91C1C', bg: '#FEF2F2' },
+                BA: { name: 'British Airways', full: 'British Airways', color: '#075AAA', bg: '#EFF6FF' },
+                VS: { name: 'Virgin Atlantic', full: 'Virgin Atlantic', color: '#E10A0A', bg: '#FFF1F2' },
+                LS: { name: 'Jet2', full: 'Jet2.com', color: '#DC2626', bg: '#FEF2F2' },
+                U2: { name: 'easyJet', full: 'easyJet', color: '#EA580C', bg: '#FFF7ED' },
+                FR: { name: 'Ryanair', full: 'Ryanair', color: '#073590', bg: '#EFF6FF' },
+                LH: { name: 'Lufthansa', full: 'Lufthansa', color: '#05164D', bg: '#F8FAFC' },
+                LX: { name: 'Swiss', full: 'Swiss Intl Air Lines', color: '#DC2626', bg: '#FEF2F2' },
+                OS: { name: 'Austrian', full: 'Austrian Airlines', color: '#DC2626', bg: '#FEF2F2' },
+                EW: { name: 'Eurowings', full: 'Eurowings', color: '#6E1442', bg: '#FDF2F8' },
+                AF: { name: 'Air France', full: 'Air France', color: '#002157', bg: '#EFF6FF' },
+                KL: { name: 'KLM', full: 'KLM Royal Dutch Airlines', color: '#00A1DE', bg: '#F0F9FF' },
+                TK: { name: 'Turkish Airlines', full: 'Turkish Airlines', color: '#C8102E', bg: '#FFF1F2' },
+                PC: { name: 'Pegasus', full: 'Pegasus Airlines', color: '#F59E0B', bg: '#FFFBEB' },
+                SV: { name: 'Saudia', full: 'Saudia Arabian Airlines', color: '#006C35', bg: '#F0FDF4' },
+                XY: { name: 'flynas', full: 'flynas', color: '#0284C7', bg: '#F0F9FF' },
+                WY: { name: 'Oman Air', full: 'Oman Air', color: '#00689B', bg: '#F0F9FF' },
+                GF: { name: 'Gulf Air', full: 'Gulf Air', color: '#A17C37', bg: '#FFFBEB' },
+                KU: { name: 'Kuwait Airways', full: 'Kuwait Airways', color: '#005DAA', bg: '#EFF6FF' },
+                J9: { name: 'Jazeera Airways', full: 'Jazeera Airways', color: '#0369A1', bg: '#F0F9FF' },
+                FZ: { name: 'flydubai', full: 'flydubai', color: '#F97316', bg: '#FFF7ED' },
+                G9: { name: 'Air Arabia', full: 'Air Arabia', color: '#DC2626', bg: '#FEF2F2' },
+                RJ: { name: 'Royal Jordanian', full: 'Royal Jordanian', color: '#991B1B', bg: '#FEF2F2' },
+                ME: { name: 'MEA', full: 'Middle East Airlines', color: '#15803D', bg: '#F0FDF4' },
+                MS: { name: 'EgyptAir', full: 'EgyptAir', color: '#1E3A8A', bg: '#EFF6FF' },
+                SQ: { name: 'Singapore Airlines', full: 'Singapore Airlines', color: '#D97706', bg: '#FFFBEB' },
+                TR: { name: 'Scoot', full: 'Scoot', color: '#CA8A04', bg: '#FEFCE8' },
+                CX: { name: 'Cathay Pacific', full: 'Cathay Pacific', color: '#006564', bg: '#F0FDFA' },
+                TG: { name: 'Thai Airways', full: 'Thai Airways', color: '#5E2750', bg: '#FAF5FF' },
+                MH: { name: 'Malaysia Airlines', full: 'Malaysia Airlines', color: '#002B5C', bg: '#EFF6FF' },
+                OD: { name: 'Batik Air Malaysia', full: 'Batik Air', color: '#4338CA', bg: '#EEF2FF' },
+                AK: { name: 'AirAsia', full: 'AirAsia', color: '#DC2626', bg: '#FEF2F2' },
+                VN: { name: 'Vietnam Airlines', full: 'Vietnam Airlines', color: '#0369A1', bg: '#F0F9FF' },
+                UL: { name: 'SriLankan Airlines', full: 'SriLankan Airlines', color: '#0F4C81', bg: '#EFF6FF' },
+                BG: { name: 'Biman Bangladesh', full: 'Biman Bangladesh Airlines', color: '#006A4E', bg: '#F0FDF4' },
+                PK: { name: 'PIA', full: 'Pakistan Intl Airlines', color: '#006633', bg: '#F0FDF4' },
+                KC: { name: 'Air Astana', full: 'Air Astana', color: '#B45309', bg: '#FFFBEB' },
+                HY: { name: 'Uzbekistan Airways', full: 'Uzbekistan Airways', color: '#0284C7', bg: '#F0F9FF' },
+                AA: { name: 'American Airlines', full: 'American Airlines', color: '#0078D2', bg: '#EFF6FF' },
+                UA: { name: 'United Airlines', full: 'United Airlines', color: '#002244', bg: '#EFF6FF' },
+                DL: { name: 'Delta Air Lines', full: 'Delta Air Lines', color: '#003366', bg: '#EFF6FF' },
+                WN: { name: 'Southwest', full: 'Southwest Airlines', color: '#1D4ED8', bg: '#EFF6FF' },
+                B6: { name: 'JetBlue', full: 'JetBlue Airways', color: '#003876', bg: '#EFF6FF' },
+                AS: { name: 'Alaska Airlines', full: 'Alaska Airlines', color: '#01426A', bg: '#F0F9FF' },
+                AC: { name: 'Air Canada', full: 'Air Canada', color: '#D80621', bg: '#FFF1F2' },
+                WS: { name: 'WestJet', full: 'WestJet', color: '#006D75', bg: '#F0FDFA' },
+                TS: { name: 'Air Transat', full: 'Air Transat', color: '#0284C7', bg: '#F0F9FF' },
+                QF: { name: 'Qantas', full: 'Qantas Airways', color: '#E40000', bg: '#FEF2F2' },
+                VA: { name: 'Virgin Australia', full: 'Virgin Australia', color: '#DC2626', bg: '#FEF2F2' },
+                NZ: { name: 'Air New Zealand', full: 'Air New Zealand', color: '#0F172A', bg: '#F8FAFC' },
+                ET: { name: 'Ethiopian Airlines', full: 'Ethiopian Airlines', color: '#078930', bg: '#F0FDF4' },
+                KQ: { name: 'Kenya Airways', full: 'Kenya Airways', color: '#B91C1C', bg: '#FEF2F2' },
+                AT: { name: 'Royal Air Maroc', full: 'Royal Air Maroc', color: '#B91C1C', bg: '#FEF2F2' },
+                SA: { name: 'South African Airways', full: 'South African Airways', color: '#1D4ED8', bg: '#EFF6FF' },
+                WB: { name: 'RwandAir', full: 'RwandAir', color: '#0284C7', bg: '#F0F9FF' },
+                NH: { name: 'ANA', full: 'All Nippon Airways', color: '#13408C', bg: '#EFF6FF' },
+                JL: { name: 'Japan Airlines', full: 'Japan Airlines', color: '#CC0000', bg: '#FEF2F2' },
+                KE: { name: 'Korean Air', full: 'Korean Air', color: '#0064B0', bg: '#EFF6FF' },
+                OZ: { name: 'Asiana Airlines', full: 'Asiana Airlines', color: '#DC2626', bg: '#FEF2F2' },
+                CI: { name: 'China Airlines', full: 'China Airlines', color: '#EC4899', bg: '#FDF2F8' },
+                BR: { name: 'EVA Air', full: 'EVA Air', color: '#006633', bg: '#F0FDF4' },
+                CA: { name: 'Air China', full: 'Air China', color: '#DC2626', bg: '#FEF2F2' },
+                CZ: { name: 'China Southern', full: 'China Southern Airlines', color: '#0284C7', bg: '#F0F9FF' },
+                MU: { name: 'China Eastern', full: 'China Eastern Airlines', color: '#DC2626', bg: '#FEF2F2' },
+                PR: { name: 'Philippine Airlines', full: 'Philippine Airlines', color: '#1D4ED8', bg: '#EFF6FF' },
+                BI: { name: 'Royal Brunei', full: 'Royal Brunei Airlines', color: '#CA8A04', bg: '#FEFCE8' },
+                GA: { name: 'Garuda Indonesia', full: 'Garuda Indonesia', color: '#0369A1', bg: '#F0F9FF' },
+                IB: { name: 'Iberia', full: 'Iberia', color: '#D7192D', bg: '#FFF1F2' },
+                VY: { name: 'Vueling', full: 'Vueling Airlines', color: '#CA8A04', bg: '#FEFCE8' },
+                UX: { name: 'Air Europa', full: 'Air Europa', color: '#0284C7', bg: '#F0F9FF' },
+                AZ: { name: 'ITA Airways', full: 'ITA Airways', color: '#003399', bg: '#EFF6FF' },
+                TP: { name: 'TAP Portugal', full: 'TAP Air Portugal', color: '#15803D', bg: '#F0FDF4' },
+                SK: { name: 'SAS', full: 'Scandinavian Airlines', color: '#1E3A8A', bg: '#EFF6FF' },
+                AY: { name: 'Finnair', full: 'Finnair', color: '#0B1560', bg: '#EFF6FF' },
+                SN: { name: 'Brussels Airlines', full: 'Brussels Airlines', color: '#1E3A8A', bg: '#EFF6FF' },
+                LO: { name: 'LOT Polish', full: 'LOT Polish Airlines', color: '#1D4ED8', bg: '#EFF6FF' },
+                LY: { name: 'El Al', full: 'El Al Israel Airlines', color: '#1E3A8A', bg: '#EFF6FF' },
+                EI: { name: 'Aer Lingus', full: 'Aer Lingus', color: '#059669', bg: '#ECFDF5' }
+            },
+            AIRPORTS: {
+                LHR: { name: 'London Heathrow Airport (LHR)', tz: 'Europe/London' },
+                LGW: { name: 'London Gatwick Airport (LGW)', tz: 'Europe/London' },
+                STN: { name: 'London Stansted Airport (STN)', tz: 'Europe/London' },
+                LTN: { name: 'London Luton Airport (LTN)', tz: 'Europe/London' },
+                LCY: { name: 'London City Airport (LCY)', tz: 'Europe/London' },
+                MAN: { name: 'Manchester Airport (MAN)', tz: 'Europe/London' },
+                BHX: { name: 'Birmingham Airport (BHX)', tz: 'Europe/London' },
+                EDI: { name: 'Edinburgh Airport (EDI)', tz: 'Europe/London' },
+                GLA: { name: 'Glasgow Airport (GLA)', tz: 'Europe/London' },
+                NCL: { name: 'Newcastle Intl Airport (NCL)', tz: 'Europe/London' },
+                DUB: { name: 'Dublin Airport (DUB)', tz: 'Europe/Dublin' },
+                AUH: { name: 'Abu Dhabi Intl Airport, (AUH)', tz: 'Asia/Dubai' },
+                DXB: { name: 'Dubai Intl Airport (DXB)', tz: 'Asia/Dubai' },
+                DWC: { name: 'Al Maktoum Intl Airport, Dubai (DWC)', tz: 'Asia/Dubai' },
+                SHJ: { name: 'Sharjah Intl Airport (SHJ)', tz: 'Asia/Dubai' },
+                DOH: { name: 'Hamad Intl Airport, Doha (DOH)', tz: 'Asia/Qatar' },
+                RUH: { name: 'King Khalid Intl Airport, Riyadh (RUH)', tz: 'Asia/Riyadh' },
+                JED: { name: 'King Abdulaziz Intl Airport, Jeddah (JED)', tz: 'Asia/Riyadh' },
+                DMM: { name: 'King Fahd Intl Airport, Dammam (DMM)', tz: 'Asia/Riyadh' },
+                MED: { name: 'Prince Mohammad Bin Abdulaziz Intl Airport, Madinah (MED)', tz: 'Asia/Riyadh' },
+                MCT: { name: 'Muscat Intl Airport (MCT)', tz: 'Asia/Muscat' },
+                BAH: { name: 'Bahrain Intl Airport (BAH)', tz: 'Asia/Bahrain' },
+                KWI: { name: 'Kuwait Intl Airport (KWI)', tz: 'Asia/Kuwait' },
+                AMM: { name: 'Queen Alia Intl Airport, Amman (AMM)', tz: 'Asia/Amman' },
+                BEY: { name: 'Rafic Hariri Intl Airport, Beirut (BEY)', tz: 'Asia/Beirut' },
+                TLV: { name: 'Ben Gurion Airport, Tel Aviv (TLV)', tz: 'Asia/Jerusalem' },
+                AMD: { name: 'Sardar Vallabhbhai Patel Intl Airport, Ahmedabad (AMD)', tz: 'Asia/Kolkata' },
+                BOM: { name: 'Chhatrapati Shivaji Maharaj Intl Airport, Mumbai (BOM)', tz: 'Asia/Kolkata' },
+                DEL: { name: 'Indira Gandhi Intl Airport, New Delhi (DEL)', tz: 'Asia/Kolkata' },
+                BLR: { name: 'Kempegowda Intl Airport, Bengaluru (BLR)', tz: 'Asia/Kolkata' },
+                MAA: { name: 'Chennai Intl Airport (MAA)', tz: 'Asia/Kolkata' },
+                HYD: { name: 'Rajiv Gandhi Intl Airport, Hyderabad (HYD)', tz: 'Asia/Kolkata' },
+                COK: { name: 'Cochin Intl Airport, Kochi (COK)', tz: 'Asia/Kolkata' },
+                CCU: { name: 'Netaji Subhas Chandra Bose Intl Airport, Kolkata (CCU)', tz: 'Asia/Kolkata' },
+                GOI: { name: 'Goa Dabolim Airport (GOI)', tz: 'Asia/Kolkata' },
+                GOX: { name: 'Manohar Intl Airport, Mopa Goa (GOX)', tz: 'Asia/Kolkata' },
+                ATQ: { name: 'Sri Guru Ram Dass Jee Intl Airport, Amritsar (ATQ)', tz: 'Asia/Kolkata' },
+                PNQ: { name: 'Pune Airport (PNQ)', tz: 'Asia/Kolkata' },
+                TRV: { name: 'Thiruvananthapuram Intl Airport (TRV)', tz: 'Asia/Kolkata' },
+                CCJ: { name: 'Calicut Intl Airport, Kozhikode (CCJ)', tz: 'Asia/Kolkata' },
+                JAI: { name: 'Jaipur Intl Airport (JAI)', tz: 'Asia/Kolkata' },
+                LKO: { name: 'Chaudhary Charan Singh Intl Airport, Lucknow (LKO)', tz: 'Asia/Kolkata' },
+                BDQ: { name: 'Vadodara Airport (BDQ)', tz: 'Asia/Kolkata' },
+                STV: { name: 'Surat Intl Airport (STV)', tz: 'Asia/Kolkata' },
+                RAJ: { name: 'Rajkot Airport (RAJ)', tz: 'Asia/Kolkata' },
+                HSR: { name: 'Rajkot Intl Airport, Hirasar (HSR)', tz: 'Asia/Kolkata' },
+                DAC: { name: 'Hazrat Shahjalal Intl Airport, Dhaka (DAC)', tz: 'Asia/Dhaka' },
+                KHI: { name: 'Jinnah Intl Airport, Karachi (KHI)', tz: 'Asia/Karachi' },
+                LHE: { name: 'Allama Iqbal Intl Airport, Lahore (LHE)', tz: 'Asia/Karachi' },
+                ISB: { name: 'Islamabad Intl Airport (ISB)', tz: 'Asia/Karachi' },
+                CMB: { name: 'Bandaranaike Intl Airport, Colombo (CMB)', tz: 'Asia/Colombo' },
+                KTM: { name: 'Tribhuvan Intl Airport, Kathmandu (KTM)', tz: 'Asia/Kathmandu' },
+                MLE: { name: 'Velana Intl Airport, Male (MLE)', tz: 'Indian/Maldives' },
+                SIN: { name: 'Singapore Changi Airport (SIN)', tz: 'Asia/Singapore' },
+                KUL: { name: 'Kuala Lumpur Intl Airport (KUL)', tz: 'Asia/Kuala_Lumpur' },
+                BKK: { name: 'Suvarnabhumi Airport, Bangkok (BKK)', tz: 'Asia/Bangkok' },
+                HKT: { name: 'Phuket Intl Airport (HKT)', tz: 'Asia/Bangkok' },
+                DPS: { name: 'Ngurah Rai Intl Airport, Bali (DPS)', tz: 'Asia/Makassar' },
+                CGK: { name: 'Soekarno-Hatta Intl Airport, Jakarta (CGK)', tz: 'Asia/Jakarta' },
+                HKG: { name: 'Hong Kong Intl Airport (HKG)', tz: 'Asia/Hong_Kong' },
+                PVG: { name: 'Shanghai Pudong Intl Airport (PVG)', tz: 'Asia/Shanghai' },
+                PEK: { name: 'Beijing Capital Intl Airport (PEK)', tz: 'Asia/Shanghai' },
+                NRT: { name: 'Narita Intl Airport, Tokyo (NRT)', tz: 'Asia/Tokyo' },
+                HND: { name: 'Tokyo Haneda Airport (HND)', tz: 'Asia/Tokyo' },
+                ICN: { name: 'Incheon Intl Airport, Seoul (ICN)', tz: 'Asia/Seoul' },
+                MNL: { name: 'Ninoy Aquino Intl Airport, Manila (MNL)', tz: 'Asia/Manila' },
+                CDG: { name: 'Paris Charles de Gaulle Airport (CDG)', tz: 'Europe/Paris' },
+                ORY: { name: 'Paris Orly Airport (ORY)', tz: 'Europe/Paris' },
+                FRA: { name: 'Frankfurt Airport (FRA)', tz: 'Europe/Berlin' },
+                MUC: { name: 'Munich Airport (MUC)', tz: 'Europe/Berlin' },
+                DUS: { name: 'Dusseldorf Airport (DUS)', tz: 'Europe/Berlin' },
+                AMS: { name: 'Amsterdam Airport Schiphol (AMS)', tz: 'Europe/Amsterdam' },
+                ZRH: { name: 'Zurich Airport (ZRH)', tz: 'Europe/Zurich' },
+                GVA: { name: 'Geneva Airport (GVA)', tz: 'Europe/Zurich' },
+                VIE: { name: 'Vienna Intl Airport (VIE)', tz: 'Europe/Vienna' },
+                BRU: { name: 'Brussels Airport (BRU)', tz: 'Europe/Brussels' },
+                MAD: { name: 'Adolfo Suarez Madrid-Barajas Airport (MAD)', tz: 'Europe/Madrid' },
+                BCN: { name: 'Barcelona-El Prat Airport (BCN)', tz: 'Europe/Madrid' },
+                FCO: { name: 'Leonardo da Vinci-Fiumicino Airport, Rome (FCO)', tz: 'Europe/Rome' },
+                MXP: { name: 'Milan Malpensa Airport (MXP)', tz: 'Europe/Rome' },
+                LIS: { name: 'Humberto Delgado Airport, Lisbon (LIS)', tz: 'Europe/Lisbon' },
+                ATH: { name: 'Athens Intl Airport (ATH)', tz: 'Europe/Athens' },
+                IST: { name: 'Istanbul Airport (IST)', tz: 'Europe/Istanbul' },
+                SAW: { name: 'Sabiha Gokcen Intl Airport, Istanbul (SAW)', tz: 'Europe/Istanbul' },
+                CPH: { name: 'Copenhagen Airport (CPH)', tz: 'Europe/Copenhagen' },
+                OSL: { name: 'Oslo Airport (OSL)', tz: 'Europe/Oslo' },
+                ARN: { name: 'Stockholm Arlanda Airport (ARN)', tz: 'Europe/Stockholm' },
+                HEL: { name: 'Helsinki Airport (HEL)', tz: 'Europe/Helsinki' },
+                WAW: { name: 'Warsaw Chopin Airport (WAW)', tz: 'Europe/Warsaw' },
+                JFK: { name: 'John F. Kennedy Intl Airport, New York (JFK)', tz: 'America/New_York' },
+                EWR: { name: 'Newark Liberty Intl Airport (EWR)', tz: 'America/New_York' },
+                LGA: { name: 'LaGuardia Airport, New York (LGA)', tz: 'America/New_York' },
+                IAD: { name: 'Washington Dulles Intl Airport (IAD)', tz: 'America/New_York' },
+                BOS: { name: 'Boston Logan Intl Airport (BOS)', tz: 'America/New_York' },
+                ATL: { name: 'Hartsfield-Jackson Atlanta Intl Airport (ATL)', tz: 'America/New_York' },
+                MIA: { name: 'Miami Intl Airport (MIA)', tz: 'America/New_York' },
+                MCO: { name: 'Orlando Intl Airport (MCO)', tz: 'America/New_York' },
+                ORD: { name: 'O Hare Intl Airport, Chicago (ORD)', tz: 'America/Chicago' },
+                DFW: { name: 'Dallas/Fort Worth Intl Airport (DFW)', tz: 'America/Chicago' },
+                IAH: { name: 'George Bush Intercontinental, Houston (IAH)', tz: 'America/Chicago' },
+                DEN: { name: 'Denver Intl Airport (DEN)', tz: 'America/Denver' },
+                LAX: { name: 'Los Angeles Intl Airport (LAX)', tz: 'America/Los_Angeles' },
+                SFO: { name: 'San Francisco Intl Airport (SFO)', tz: 'America/Los_Angeles' },
+                SEA: { name: 'Seattle-Tacoma Intl Airport (SEA)', tz: 'America/Los_Angeles' },
+                YYZ: { name: 'Toronto Pearson Intl Airport (YYZ)', tz: 'America/Toronto' },
+                YVR: { name: 'Vancouver Intl Airport (YVR)', tz: 'America/Vancouver' },
+                YUL: { name: 'Montreal-Trudeau Intl Airport (YUL)', tz: 'America/Toronto' },
+                SYD: { name: 'Sydney Kingsford Smith Airport (SYD)', tz: 'Australia/Sydney' },
+                MEL: { name: 'Melbourne Airport (MEL)', tz: 'Australia/Melbourne' },
+                BNE: { name: 'Brisbane Airport (BNE)', tz: 'Australia/Brisbane' },
+                PER: { name: 'Perth Airport (PER)', tz: 'Australia/Perth' },
+                AKL: { name: 'Auckland Airport (AKL)', tz: 'Pacific/Auckland' },
+                CAI: { name: 'Cairo Intl Airport (CAI)', tz: 'Africa/Cairo' },
+                NBO: { name: 'Jomo Kenyatta Intl Airport, Nairobi (NBO)', tz: 'Africa/Nairobi' },
+                ADD: { name: 'Addis Ababa Bole Intl Airport (ADD)', tz: 'Africa/Addis_Ababa' },
+                JNB: { name: 'O.R. Tambo Intl Airport, Johannesburg (JNB)', tz: 'Africa/Johannesburg' },
+                CPT: { name: 'Cape Town Intl Airport (CPT)', tz: 'Africa/Johannesburg' },
+                CMN: { name: 'Mohammed V Intl Airport, Casablanca (CMN)', tz: 'Africa/Casablanca' },
+                LOS: { name: 'Murtala Muhammed Intl Airport, Lagos (LOS)', tz: 'Africa/Lagos' }
+            },
+            _cache: {},
+            _editingRows: {},
+            _previewSnapshots: {},
+            _previewSeq: 0,
+            _titleCase(s) {
+                return String(s || '').toLowerCase().replace(/\b([a-z])/g, (_, ch) => ch.toUpperCase()).trim();
+            },
+            mapBookingClassToCabin(cls) {
+                const c = String(cls || '').trim().toUpperCase();
+                if (['F', 'A', 'P', 'R'].includes(c)) return 'First';
+                if (['C', 'J', 'D', 'I', 'Z'].includes(c)) return 'Business';
+                if (['W', 'E'].includes(c)) return 'Premium Economy';
+                return 'Economy';
+            },
+            mapCabinToFormClass(cabin) {
+                const s = String(cabin || '').toLowerCase();
+                if (s.includes('first')) return 'First Class';
+                if (s.includes('business')) return 'Business Class';
+                if (s.includes('premium')) return 'Premium Economy Class';
+                return 'Economy Class';
+            },
+            resolveAirlineByInput(input, fallbackCode = '') {
+                const raw = String(input || '').trim();
+                const upper = raw.toUpperCase();
+                if (upper.length === 2 && this.AIRLINES[upper]) {
+                    return { code: upper, name: this.AIRLINES[upper].name };
+                }
+                const low = raw.toLowerCase();
+                const matchEntry = Object.entries(this.AIRLINES).find(([code, info]) =>
+                    info.name.toLowerCase() === low ||
+                    info.full.toLowerCase() === low ||
+                    code.toLowerCase() === low ||
+                    (low.length >= 3 && info.full.toLowerCase().includes(low))
+                );
+                if (matchEntry) {
+                    return { code: matchEntry[0], name: matchEntry[1].name };
+                }
+                const guessedCode = /^[A-Z0-9]{2}$/.test(upper) ? upper : (fallbackCode || upper.replace(/[^A-Z0-9]/g, '').slice(0, 2));
+                return { code: guessedCode, name: raw || fallbackCode || '' };
+            },
+            _normalizeTerm(tok) {
+                const s = String(tok || '').trim().toUpperCase();
+                if (!s) return '';
+                const stopWords = new Set(['IS', 'AT', 'BY', 'IN', 'ON', 'TO', 'OR', 'AND', 'FOR', 'NA', 'NIL', 'NONE', 'TBD', 'NO', 'OF', 'THE', 'INFO']);
+                const m = /^(?:TERM(?:INAL)?\s*[:#-]?\s*|T)([A-Z0-9]{1,4})$/.exec(s);
+                if (m) {
+                    if (stopWords.has(m[1])) return '';
+                    return `T${m[1]}`;
+                }
+                if (/^\d{1,2}[A-Z]?$/.test(s)) return `T${s}`;
+                if (/^[A-Z]$/.test(s)) return `T${s}`;
+                return stopWords.has(s) ? '' : s;
+            },
+            formatTerminalText(leg = {}) {
+                const d = String(leg.depTerminal || '').trim();
+                const a = String(leg.arrTerminal || '').trim();
+                if (!d && !a) return '—';
+                return `Dep: ${d || '—'} | Arr: ${a || '—'}`;
+            },
+            _extractTerminals(segRemainder, followUpLines = [], origCode = '', destCode = '') {
+                let depTerminal = '';
+                let arrTerminal = '';
+                const combinedFollow = followUpLines.join(' \n ');
+                const fullScope = `${segRemainder || ''} \n ${combinedFollow}`;
+                let cleanedScope = fullScope;
+                const escRe = s => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const termValuePat = `(?:TERM(?:INAL)?\\s*[:#-]?\\s*([0-9]{1,2}[A-Z]?|[A-Z](?=\\b))|\\bT([0-9]{1,2}[A-Z]?))`;
+
+                // 1. Airport-code + terminal pairs (e.g., "LHR T4", "LHR TERMINAL 4", "AMD T2", "AUH TERM A")
+                if (origCode) {
+                    const origRe = new RegExp(`\\b${escRe(origCode)}\\s*(?:[-/,:\\s]\\s*)?(?:TERM(?:INAL)?\\s*[:#-]?\\s*([0-9]{1,2}[A-Z]?|[A-Z](?=\\b))|T([0-9]{1,2}[A-Z]?|[A-Z](?=\\b)))`, 'i');
+                    const om = origRe.exec(fullScope);
+                    if (om) {
+                        depTerminal = this._normalizeTerm(om[1] || om[2]);
+                        cleanedScope = cleanedScope.replace(om[0], ' ');
+                    }
+                }
+                if (destCode) {
+                    const destRe = new RegExp(`\\b${escRe(destCode)}\\s*(?:[-/,:\\s]\\s*)?(?:TERM(?:INAL)?\\s*[:#-]?\\s*([0-9]{1,2}[A-Z]?|[A-Z](?=\\b))|T([0-9]{1,2}[A-Z]?|[A-Z](?=\\b)))`, 'i');
+                    const dm = destRe.exec(fullScope);
+                    if (dm) {
+                        arrTerminal = this._normalizeTerm(dm[1] || dm[2]);
+                        cleanedScope = cleanedScope.replace(dm[0], ' ');
+                    }
+                }
+
+                // 2. Explicit Dep / Arr labeled terminal phrases (requires TERM/TERMINAL or T+digits, avoiding words like DEP LHR)
+                const depAuxRe = new RegExp(`(?:DEP(?:ART(?:URE)?)?|OUTBOUND)\\b[^/\\n;|]{0,36}?\\b${termValuePat}`, 'i');
+                const arrAuxRe = new RegExp(`(?:ARR(?:IV(?:AL|E))?|INBOUND)\\b[^/\\n;|]{0,36}?\\b${termValuePat}`, 'i');
+                const dAuxM = depAuxRe.exec(cleanedScope);
+                if (dAuxM) {
+                    if (!depTerminal) depTerminal = this._normalizeTerm(dAuxM[1] || dAuxM[2]);
+                    cleanedScope = cleanedScope.replace(dAuxM[0], ' ');
+                }
+                const aAuxM = arrAuxRe.exec(cleanedScope);
+                if (aAuxM) {
+                    if (!arrTerminal) arrTerminal = this._normalizeTerm(aAuxM[1] || aAuxM[2]);
+                    cleanedScope = cleanedScope.replace(aAuxM[0], ' ');
+                }
+
+                // 3. Compact labeled shorthand like "D:4", "D-T4", "A:3", "A-T3"
+                const shortDepM = /(?:^|[\s/|;,])D\s*[:-]\s*(T?[0-9]{1,2}[A-Z]?)\b/i.exec(cleanedScope);
+                const shortArrM = /(?:^|[\s/|;,])A\s*[:-]\s*(T?[0-9]{1,2}[A-Z]?)\b/i.exec(cleanedScope);
+                if (shortDepM) {
+                    if (!depTerminal) depTerminal = this._normalizeTerm(shortDepM[1]);
+                    cleanedScope = cleanedScope.replace(shortDepM[0], ' ');
+                }
+                if (shortArrM) {
+                    if (!arrTerminal) arrTerminal = this._normalizeTerm(shortArrM[1]);
+                    cleanedScope = cleanedScope.replace(shortArrM[0], ' ');
+                }
+
+                // 4. Slash / dash / pipe paired terminals (e.g., "T4/T3", "TERM 4 - TERM 3", "TERMINAL 4 | TERMINAL 3")
+                const pairRe = /(?:TERM(?:INAL)?\s*[:#-]?\s*([0-9]{1,2}[A-Z]?|[A-Z](?=\b))|\bT([0-9]{1,2}[A-Z]?))\s*[\/\-|]\s*(?:TERM(?:INAL)?\s*[:#-]?\s*([0-9]{1,2}[A-Z]?|[A-Z](?=\b))|\bT([0-9]{1,2}[A-Z]?))\b/i;
+                const pairM = pairRe.exec(cleanedScope);
+                if (pairM) {
+                    if (!depTerminal) depTerminal = this._normalizeTerm(pairM[1] || pairM[2]);
+                    if (!arrTerminal) arrTerminal = this._normalizeTerm(pairM[3] || pairM[4]);
+                    cleanedScope = cleanedScope.replace(pairM[0], ' ');
+                }
+
+                // 5. Ordered standalone terminal tokens on remaining segment text / follow-up lines (e.g., "T4 T3", "TERMINAL 4" + "TERMINAL 3")
+                if (!depTerminal || !arrTerminal) {
+                    const looseTokens = [];
+                    const looseRe = /\b(?:TERM(?:INAL)?\s*[:#-]?\s*([0-9]{1,2}[A-Z]?|[A-Z](?=\b))|T([0-9]{1,2}[A-Z]?))\b/gi;
+                    let lm;
+                    while ((lm = looseRe.exec(cleanedScope)) !== null) {
+                        const norm = this._normalizeTerm(lm[1] || lm[2]);
+                        if (norm) looseTokens.push(norm);
+                    }
+                    let cursor = 0;
+                    if (!depTerminal && looseTokens[cursor]) {
+                        depTerminal = looseTokens[cursor++];
+                    }
+                    if (!arrTerminal && looseTokens[cursor]) {
+                        arrTerminal = looseTokens[cursor++];
+                    }
+                }
+
+                return { depTerminal, arrTerminal };
+            },
+            _parseGdsTime(rawToken) {
+                const s = String(rawToken || '').trim().toUpperCase();
+                let dayShift = 0;
+                let clean = s;
+                if (clean.startsWith('#')) {
+                    dayShift = 1;
+                    clean = clean.slice(1);
+                }
+                const shiftM = /([+-]\d|#\d|\*\d)$/.exec(clean);
+                if (shiftM) {
+                    const tok = shiftM[1];
+                    const n = parseInt(tok.replace(/[^-\d]/g, ''), 10) || 1;
+                    dayShift = tok.startsWith('-') ? -n : n;
+                    clean = clean.slice(0, -tok.length);
+                }
+                let ampm = '';
+                if (/[APNM]$/.test(clean)) {
+                    ampm = clean.slice(-1);
+                    clean = clean.slice(0, -1);
+                }
+                const digits = clean.replace(/[^0-9]/g, '').padStart(4, '0');
+                let hh = parseInt(digits.slice(0, 2), 10);
+                const mm = parseInt(digits.slice(2, 4), 10);
+                if (isNaN(hh) || isNaN(mm) || hh > 24 || mm > 59) return null;
+                if (ampm === 'P' && hh < 12) hh += 12;
+                if (ampm === 'A' && hh === 12) hh = 0;
+                if (ampm === 'N') hh = 12;
+                if (ampm === 'M') hh = 0;
+                return { hh, mm, dayShift, formatted: `${hh}:${String(mm).padStart(2, '0')}` };
+            },
+            _tzOffsetMinutes(ianaTz, y, m, d, hh, mm) {
+                if (!ianaTz) return null;
+                try {
+                    const fmt = new Intl.DateTimeFormat('en-US', {
+                        timeZone: ianaTz,
+                        year: 'numeric', month: '2-digit', day: '2-digit',
+                        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+                    });
+                    const calcOff = (utcMs) => {
+                        const parts = fmt.formatToParts(new Date(utcMs));
+                        const get = t => Number(parts.find(p => p.type === t)?.value || 0);
+                        let h = get('hour');
+                        if (h === 24) h = 0;
+                        const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), h, get('minute'), 0);
+                        return Math.round((asUtc - utcMs) / 60000);
+                    };
+                    const utcGuess = Date.UTC(y, m - 1, d, hh, mm, 0);
+                    const off1 = calcOff(utcGuess);
+                    return calcOff(utcGuess - off1 * 60000);
+                } catch (_) {
+                    return null;
+                }
+            },
+            _toUtcMs(y, m, d, hh, mm, tz) {
+                const off = this._tzOffsetMinutes(tz, y, m, d, hh, mm);
+                if (off == null) return null;
+                return Date.UTC(y, m - 1, d, hh, mm, 0) - (off * 60000);
+            },
+            _resolveDate(ddStr, monStr, weekdayHint, minYear, prevDepUtc, refDate = new Date()) {
+                const day = parseInt(ddStr, 10);
+                const month = this.MONTHS[String(monStr || '').toUpperCase()];
+                if (!day || !month) return null;
+                let expectedJsDay = null;
+                const wTok = String(weekdayHint || '').toUpperCase().replace('*', '');
+                if (/^[1-7]$/.test(wTok)) {
+                    expectedJsDay = Number(wTok) % 7;
+                } else if (wTok) {
+                    const idx = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].findIndex(k => wTok.startsWith(k));
+                    if (idx >= 0) expectedJsDay = idx;
+                }
+                const startYear = minYear || refDate.getFullYear();
+                const refCutoff = Date.UTC(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() - 30);
+                const candidates = [startYear, startYear + 1, startYear + 2, startYear - 1];
+                let chosenYear = startYear;
+                if (expectedJsDay !== null) {
+                    const match = candidates.find(yr => {
+                        const dt = new Date(Date.UTC(yr, month - 1, day, 12, 0, 0));
+                        if (dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return false;
+                        if (prevDepUtc != null && dt.getTime() < prevDepUtc - 86400000) return false;
+                        if (prevDepUtc == null && dt.getTime() < refCutoff) return false;
+                        return dt.getUTCDay() === expectedJsDay;
+                    }) || candidates.find(yr => {
+                        const dt = new Date(Date.UTC(yr, month - 1, day, 12, 0, 0));
+                        return dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day && dt.getUTCDay() === expectedJsDay;
+                    });
+                    if (match) chosenYear = match;
+                } else {
+                    const dtSame = Date.UTC(startYear, month - 1, day, 12, 0, 0);
+                    if (prevDepUtc != null && dtSame < prevDepUtc - 86400000) chosenYear = startYear + 1;
+                    else if (prevDepUtc == null && dtSame < refCutoff) chosenYear = startYear + 1;
+                }
+                const finalDt = new Date(Date.UTC(chosenYear, month - 1, day, 12, 0, 0));
+                const ymd = `${chosenYear}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                return {
+                    year: chosenYear,
+                    month,
+                    day,
+                    ymd,
+                    monthName: this.MONTH_NAMES[month - 1],
+                    dayName: this.DAY_NAMES[finalDt.getUTCDay()],
+                    displayDate: `${this.DAY_NAMES[finalDt.getUTCDay()]} ${day} ${this.MONTH_NAMES[month - 1]}`
+                };
+            },
+            _formatDuration(mins) {
+                if (mins == null || isNaN(mins) || mins < 0) return '—';
+                const h = Math.floor(mins / 60);
+                const m = mins % 60;
+                return `${h}h ${m}m`;
+            },
+            airlineBadgeSvg(iata, airlineName = '') {
+                const code = String(iata || '').toUpperCase().trim() || 'AIR';
+                const info = this.AIRLINES[code] || { name: airlineName || code, color: '#2563EB', bg: '#EFF6FF' };
+                if (code === 'EY') {
+                    return `<svg viewBox="0 0 116 38" width="84" height="28" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Etihad Airways" style="display:block;margin:0 auto;">
+                        <text x="58" y="13" text-anchor="middle" font-family="serif" font-size="9.5" font-weight="700" fill="#B58938">الاتحاد</text>
+                        <text x="58" y="25" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="700" letter-spacing="1.8" fill="#B58938">ETIHAD</text>
+                        <text x="58" y="34" text-anchor="middle" font-family="sans-serif" font-size="6.8" font-weight="600" letter-spacing="2.2" fill="#8C6D2E">AIRWAYS</text>
+                    </svg>`;
+                }
+                return `<svg viewBox="0 0 88 28" width="76" height="24" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${Utils.escapeHtml(info.name)}" style="display:block;margin:0 auto;">
+                    <rect x="1" y="1" width="86" height="26" rx="6" fill="${info.bg}" stroke="${info.color}" stroke-width="1.2"/>
+                    <path d="M10 19 L21 9 L26 9 L19 19 Z" fill="${info.color}" opacity="0.88"/>
+                    <text x="54" y="18" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="${info.color}">${Utils.escapeHtml(code)}</text>
+                </svg>`;
+            },
+            airlineLogoHtml(iata, airlineName = '') {
+                const code = String(iata || '').toUpperCase().trim();
+                const info = this.AIRLINES[code] || { name: airlineName || code || 'Airline', color: '#2563EB', bg: '#EFF6FF' };
+                const svgFallback = this.airlineBadgeSvg(code, info.name);
+                if (!/^[A-Z0-9]{2}$/.test(code)) return svgFallback;
+                const logoUrl = `https://pics.avs.io/140/44/${encodeURIComponent(code)}.png`;
+                return `<img src="${logoUrl}" alt="${Utils.escapeHtml(info.name)} (${Utils.escapeHtml(code)})" title="${Utils.escapeHtml(info.full || info.name)}" style="max-width:74px;max-height:26px;object-fit:contain;display:block;margin:0 auto;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='block';"><span style="display:none;">${svgFallback}</span>`;
+            },
+            airlineDatalistHtml() {
+                if (typeof document !== 'undefined' && document.getElementById('gdsAirlinesDatalist')) return '';
+                const opts = Object.entries(this.AIRLINES).map(([code, info]) =>
+                    `<option value="${Utils.escapeHtml(info.name)}">${Utils.escapeHtml(code)} · ${Utils.escapeHtml(info.full)}</option>`
+                ).join('');
+                return `<datalist id="gdsAirlinesDatalist">${opts}</datalist>`;
+            },
+            parseRaw(rawText, refDate = new Date()) {
+                const text = String(rawText || '').replace(/\r\n/g, '\n');
+                const lines = text.split('\n');
+                let pnr = '';
+                for (const rawLine of lines) {
+                    const ln = rawLine.trim();
+                    if (!ln) continue;
+                    const rpMatch = /\bRP\/([A-Z0-9]{5,10})(?:\/([A-Z0-9]{0,10}))?(?:\s+.*?\s+([A-Z0-9]{5,8}))?\s*$/i.exec(ln);
+                    if (rpMatch) {
+                        pnr = (rpMatch[3] || rpMatch[1] || '').toUpperCase();
+                        break;
+                    }
+                    const rlMatch = /(?:RECORD\s+LOCATOR|RLOC|PNR)\s*[:#/-]?\s*([A-Z0-9]{5,10})\b/i.exec(ln);
+                    if (rlMatch) {
+                        pnr = rlMatch[1].toUpperCase();
+                        break;
+                    }
+                }
+
+                // Universal IATA GDS regex covering Amadeus, Galileo, Sabre, and Worldspan for ANY 2-char alphanumeric carrier
+                const segRegex = /^(?:(\d{1,2})[.)\s]+)?([A-Z0-9]{2})\s*(\d{1,4})(?:\s*\/\s*|\s+([A-Z])\s+|([A-Z])\s+)(\d{2}[A-Z]{3})\s+(?:(\d\*?|(?:MO|TU|WE|TH|FR|SA|SU)[A-Z]*\*?|\*)\s*)?([A-Z]{3}[-\/\s]?[A-Z]{3})(?:\s*\*|\s)+([A-Z]{2}\d*\s+)?([#*]?(?:\d{1,2}:\d{2}|\d{3,4})[APMN]?)\s*(?:\/|\s+)\s*([#*]?(?:\d{1,2}:\d{2}|\d{3,4})[APMN]?(?:[+-]\d|#\d|\*\d)?)(?:\s+(\d{2}[A-Z]{3}))?/i;
+                const legs = [];
+                let prevDepUtc = null;
+                let prevYear = null;
+
+                for (let idx = 0; idx < lines.length; idx++) {
+                    const line = lines[idx].trim();
+                    if (!line) continue;
+                    const m = segRegex.exec(line);
+                    if (!m) continue;
+
+                    const carrier = m[2].toUpperCase();
+                    const flightNo = m[3].toUpperCase().replace(/^0+(?=\d)/, '');
+                    const bookingClass = (m[4] || m[5] || 'Y').toUpperCase();
+                    const depTok = m[6].toUpperCase();
+                    const wkHint = m[7] || '';
+                    const pairClean = m[8].toUpperCase().replace(/[^A-Z]/g, '');
+                    const origCode = pairClean.slice(0, 3);
+                    const destCode = pairClean.slice(3, 6);
+                    const depTime = this._parseGdsTime(m[10]);
+                    const arrTime = this._parseGdsTime(m[11]);
+                    const arrTok = m[12] ? m[12].toUpperCase() : '';
+                    if (!origCode || !destCode || !depTime || !arrTime) continue;
+
+                    const depRes = this._resolveDate(depTok.slice(0, 2), depTok.slice(2, 5), wkHint, prevYear, prevDepUtc, refDate);
+                    if (!depRes) continue;
+                    prevYear = depRes.year;
+
+                    let arrRes = null;
+                    if (arrTok) {
+                        arrRes = this._resolveDate(arrTok.slice(0, 2), arrTok.slice(2, 5), '', depRes.year, Date.UTC(depRes.year, depRes.month - 1, depRes.day, 0, 0, 0), refDate);
+                    } else {
+                        const baseDt = new Date(Date.UTC(depRes.year, depRes.month - 1, depRes.day, 12, 0, 0));
+                        const shift = arrTime.dayShift || 0;
+                        if (shift !== 0) baseDt.setUTCDate(baseDt.getUTCDate() + shift);
+                        const ay = baseDt.getUTCFullYear();
+                        const am = baseDt.getUTCMonth() + 1;
+                        const ad = baseDt.getUTCDate();
+                        arrRes = {
+                            year: ay, month: am, day: ad,
+                            ymd: `${ay}-${String(am).padStart(2, '0')}-${String(ad).padStart(2, '0')}`,
+                            monthName: this.MONTH_NAMES[am - 1]
+                        };
+                    }
+
+                    const followUpLines = [];
+                    let operatedBy = '';
+                    for (let k = idx + 1; k < lines.length; k++) {
+                        const nextLn = lines[k].trim();
+                        if (!nextLn) continue;
+                        if (segRegex.test(nextLn)) break;
+                        followUpLines.push(nextLn);
+                        const opM = /OPERATED\s+BY\s+(.+)/i.exec(nextLn);
+                        if (opM && !operatedBy) {
+                            const rawOp = opM[1].replace(/^\//, '').replace(/\s+FOR\s+.*$/i, '').replace(/\s+DBA\s+.*$/i, '').trim();
+                            operatedBy = this._titleCase(rawOp);
+                        }
+                    }
+
+                    const remainder = line.slice(m[0].length).trim();
+                    const { depTerminal, arrTerminal } = this._extractTerminals(remainder, followUpLines, origCode, destCode);
+                    const airInfo = this.AIRLINES[carrier] || { name: carrier, full: carrier };
+                    const origInfo = this.AIRPORTS[origCode] || { name: `${origCode} Airport (${origCode})`, tz: null };
+                    const destInfo = this.AIRPORTS[destCode] || { name: `${destCode} Airport (${destCode})`, tz: null };
+                    const depUtcMs = this._toUtcMs(depRes.year, depRes.month, depRes.day, depTime.hh, depTime.mm, origInfo.tz);
+                    const arrUtcMs = this._toUtcMs(arrRes.year, arrRes.month, arrRes.day, arrTime.hh, arrTime.mm, destInfo.tz);
+                    const durMins = (depUtcMs != null && arrUtcMs != null) ? Math.round((arrUtcMs - depUtcMs) / 60000) : null;
+                    prevDepUtc = Date.UTC(depRes.year, depRes.month - 1, depRes.day, 12, 0, 0);
+
+                    const arrSameDay = arrRes.ymd === depRes.ymd;
+                    const arriveDisplay = arrSameDay
+                        ? arrTime.formatted
+                        : `${arrTime.formatted} (on the ${arrRes.day} ${arrRes.monthName})`;
+
+                    legs.push({
+                        legNo: legs.length + 1,
+                        airlineCode: carrier,
+                        airline: airInfo.name,
+                        flightNo,
+                        operatedBy: operatedBy || airInfo.name,
+                        bookingClass,
+                        cabin: this.mapBookingClassToCabin(bookingClass),
+                        depYmd: depRes.ymd,
+                        arrYmd: arrRes.ymd,
+                        dateDisplay: depRes.displayDate,
+                        dayName: depRes.dayName,
+                        dateShort: `${depRes.day} ${depRes.monthName}`,
+                        departDisplay: depTime.formatted,
+                        arriveDisplay,
+                        origCode,
+                        destCode,
+                        fromName: origInfo.name,
+                        toName: destInfo.name,
+                        depTerminal,
+                        arrTerminal,
+                        depUtcMs,
+                        arrUtcMs,
+                        durationMins: durMins,
+                        duration: this._formatDuration(durMins),
+                        transit: '-',
+                        notes: ''
+                    });
+                }
+
+                for (let i = 0; i < legs.length - 1; i++) {
+                    const cur = legs[i];
+                    const nxt = legs[i + 1];
+                    if (cur.destCode === nxt.origCode && cur.arrUtcMs != null && nxt.depUtcMs != null) {
+                        const tMins = Math.round((nxt.depUtcMs - cur.arrUtcMs) / 60000);
+                        if (tMins >= 0 && tMins <= 24 * 60) {
+                            cur.transit = this._formatDuration(tMins);
+                        }
+                    }
+                }
+
+                return { pnr, legs, rawText: text };
+            },
+            _emptyLeg(num = 1) {
+                return {
+                    legNo: num,
+                    airlineCode: '',
+                    airline: '',
+                    flightNo: '',
+                    operatedBy: '',
+                    bookingClass: 'Y',
+                    cabin: 'Economy',
+                    depYmd: '',
+                    arrYmd: '',
+                    dateDisplay: '',
+                    dayName: '',
+                    dateShort: '',
+                    departDisplay: '',
+                    arriveDisplay: '',
+                    origCode: '',
+                    destCode: '',
+                    fromName: '',
+                    toName: '',
+                    depTerminal: '',
+                    arrTerminal: '',
+                    depUtcMs: null,
+                    arrUtcMs: null,
+                    durationMins: null,
+                    duration: '',
+                    transit: '-',
+                    notes: ''
+                };
+            },
+            _inferTripSummary(legs = []) {
+                if (!legs.length) return { tripType: 'One Way', fromLocation: '', destination: '', departureDate: '', returnDate: '', returnFrom: '', returnTo: '', segments: [] };
+                const first = legs[0];
+                const last = legs[legs.length - 1];
+                const cabinRank = { First: 4, Business: 3, 'Premium Economy': 2, Economy: 1 };
+                const bestLeg = [...legs].sort((a, b) => (cabinRank[b.cabin] || 0) - (cabinRank[a.cabin] || 0))[0];
+                const cabinFormClass = this.mapCabinToFormClass(bestLeg?.cabin);
+
+                if (legs.length === 1) {
+                    return {
+                        tripType: 'One Way',
+                        fromLocation: first.origCode,
+                        destination: first.destCode,
+                        departureDate: first.depYmd,
+                        returnDate: '',
+                        returnFrom: '',
+                        returnTo: '',
+                        segments: [],
+                        cabinFormClass
+                    };
+                }
+
+                let splitIdx = -1;
+                if (legs.length >= 2 && last.destCode === first.origCode) {
+                    const noTransitIdx = legs.findIndex((l, idx) => idx < legs.length - 1 && l.transit === '-');
+                    if (noTransitIdx >= 0 && legs[noTransitIdx].destCode === legs[noTransitIdx + 1].origCode) {
+                        splitIdx = noTransitIdx + 1;
+                    }
+                }
+
+                if (splitIdx > 0) {
+                    const outDest = legs[splitIdx - 1];
+                    const retStart = legs[splitIdx];
+                    return {
+                        tripType: 'Round Trip',
+                        fromLocation: first.origCode,
+                        destination: outDest.destCode,
+                        departureDate: first.depYmd,
+                        returnDate: retStart.depYmd,
+                        returnFrom: retStart.origCode,
+                        returnTo: last.destCode,
+                        segments: [],
+                        cabinFormClass
+                    };
+                }
+
+                return {
+                    tripType: 'Multi-City',
+                    fromLocation: first.origCode,
+                    destination: first.destCode,
+                    departureDate: first.depYmd,
+                    returnDate: '',
+                    returnFrom: '',
+                    returnTo: '',
+                    segments: legs.slice(1).map(l => ({
+                        from: l.origCode,
+                        to: l.destCode,
+                        date: l.depYmd,
+                        flightNo: `${l.airlineCode}${l.flightNo}`
+                    })),
+                    cabinFormClass
+                };
+            },
+            _isRowEditing(prefix, idx) {
+                return Boolean(prefix && this._editingRows[prefix] && this._editingRows[prefix].has(idx));
+            },
+            _flushRowInputs(prefix, idx) {
+                const cur = this._cache[prefix];
+                const wrap = document.getElementById(`${prefix}GdsTableWrap`);
+                if (!cur || !cur.legs?.[idx] || !wrap) return;
+                const row = wrap.querySelector(`tr[data-gds-leg="${idx}"]`);
+                if (!row) return;
+                const leg = cur.legs[idx];
+                row.querySelectorAll('[data-field]').forEach(el => {
+                    const f = el.dataset.field;
+                    if (f === 'airline') {
+                        const resolved = this.resolveAirlineByInput(el.value, leg.airlineCode);
+                        leg.airline = resolved.name || el.value;
+                        if (resolved.code) leg.airlineCode = resolved.code;
+                    } else {
+                        leg[f] = el.value;
+                    }
+                    if (f === 'dateDisplay') {
+                        const parts = String(el.value || '').trim().split(/\s+/);
+                        if (parts.length >= 2) {
+                            leg.dayName = parts[0];
+                            leg.dateShort = parts.slice(1).join(' ');
+                        }
+                    }
+                });
+            },
+            _rerenderFormTable(prefix) {
+                const wrap = document.getElementById(`${prefix}GdsTableWrap`);
+                if (!wrap) return;
+                const cur = this._cache[prefix];
+                wrap.innerHTML = (cur && Array.isArray(cur.legs) && cur.legs.length)
+                    ? this.renderItineraryTableHtml(cur, { editable: true, prefix })
+                    : '';
+            },
+            toggleEditLeg(prefix, legIdx) {
+                if (!prefix || !this._cache[prefix]?.legs?.[legIdx]) return;
+                if (!this._editingRows[prefix]) this._editingRows[prefix] = new Set();
+                if (this._editingRows[prefix].has(legIdx)) {
+                    this._flushRowInputs(prefix, legIdx);
+                    this._editingRows[prefix].delete(legIdx);
+                } else {
+                    this._editingRows[prefix].add(legIdx);
+                }
+                this._rerenderFormTable(prefix);
+            },
+            _loadCorsImage(url, timeoutMs = 950) {
+                return new Promise(resolve => {
+                    if (!url || typeof Image === 'undefined') { resolve(null); return; }
+                    let done = false;
+                    const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => {
+                        if (done) return;
+                        done = true;
+                        clearTimeout(timer);
+                        resolve(img);
+                    };
+                    img.onerror = () => {
+                        if (done) return;
+                        done = true;
+                        clearTimeout(timer);
+                        resolve(null);
+                    };
+                    img.src = url;
+                });
+            },
+            _drawVectorBadgeOnCanvas(ctx, leg, cx, cy, cellW, cellH) {
+                const code = String(leg.airlineCode || '').toUpperCase().trim() || 'AIR';
+                const info = this.AIRLINES[code] || { name: leg.airline || code, color: '#2563EB', bg: '#EFF6FF' };
+                const pillW = Math.min(cellW - 14, 86);
+                const pillH = 30;
+                const px = cx - pillW / 2;
+                const py = cy - pillH / 2;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(px, py, pillW, pillH, 7);
+                ctx.fillStyle = info.bg || '#EFF6FF';
+                ctx.fill();
+                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = info.color || '#2563EB';
+                ctx.stroke();
+
+                if (code === 'EY') {
+                    ctx.fillStyle = '#B58938';
+                    ctx.font = '700 10px Georgia, serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('ETIHAD', cx, cy - 3);
+                    ctx.font = '600 6.5px sans-serif';
+                    ctx.fillStyle = '#8C6D2E';
+                    ctx.fillText('AIRWAYS', cx, cy + 7);
+                } else {
+                    ctx.fillStyle = info.color || '#2563EB';
+                    ctx.beginPath();
+                    ctx.moveTo(px + 9, py + 20);
+                    ctx.lineTo(px + 20, py + 10);
+                    ctx.lineTo(px + 25, py + 10);
+                    ctx.lineTo(px + 18, py + 20);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.font = '800 11px "Segoe UI", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(code, cx + 8, cy + 1);
+                }
+                ctx.restore();
+            },
+            _wrapCanvasText(ctx, text, maxWidth) {
+                const rawLines = String(text || '').split('\n');
+                const out = [];
+                rawLines.forEach(line => {
+                    const trimmed = line.trim();
+                    if (!trimmed) { out.push(''); return; }
+                    const words = trimmed.split(/\s+/);
+                    let cur = '';
+                    words.forEach(w => {
+                        const test = cur ? `${cur} ${w}` : w;
+                        if (ctx.measureText(test).width <= maxWidth) {
+                            cur = test;
+                        } else {
+                            if (cur) out.push(cur);
+                            if (ctx.measureText(w).width <= maxWidth) {
+                                cur = w;
+                            } else {
+                                let part = '';
+                                for (const ch of w) {
+                                    if (ctx.measureText(part + ch).width > maxWidth && part) {
+                                        out.push(part);
+                                        part = ch;
+                                    } else {
+                                        part += ch;
+                                    }
+                                }
+                                cur = part;
+                            }
+                        }
+                    });
+                    if (cur) out.push(cur);
+                });
+                return out.length ? out : ['—'];
+            },
+            async _buildItineraryPngBlob(gdsData) {
+                const legs = Array.isArray(gdsData?.legs) ? gdsData.legs : [];
+                if (!legs.length) return null;
+
+                const uniqueCodes = [...new Set(legs.map(l => String(l.airlineCode || '').toUpperCase()).filter(c => /^[A-Z0-9]{2}$/.test(c)))];
+                const loadedLogos = {};
+                await Promise.all(uniqueCodes.map(async code => {
+                    const url = `https://pics.avs.io/140/44/${encodeURIComponent(code)}.png`;
+                    loadedLogos[code] = await this._loadCorsImage(url, 850);
+                }));
+
+                const cols = [
+                    { label: 'Logo', w: 96, align: 'center' },
+                    { label: 'Date', w: 72, bold: true },
+                    { label: 'Airline', w: 96 },
+                    { label: 'Flight No', w: 66, bold: true },
+                    { label: 'Operated By', w: 96 },
+                    { label: 'Cabin', w: 94 },
+                    { label: 'Depart', w: 62, bold: true },
+                    { label: 'From', w: 196 },
+                    { label: 'Arrive', w: 112, bold: true },
+                    { label: 'At', w: 196 },
+                    { label: 'Terminal', w: 118, term: true },
+                    { label: 'Duration', w: 74, bold: true },
+                    { label: 'Transit', w: 68 },
+                    { label: 'Notes', w: 130 }
+                ];
+
+                const padX = 20;
+                const padY = 18;
+                const bannerH = 42;
+                const headerH = 34;
+                const tableW = cols.reduce((s, c) => s + c.w, 0);
+                const measureCanvas = document.createElement('canvas');
+                const mCtx = measureCanvas.getContext('2d');
+                mCtx.font = '500 12px "Segoe UI", system-ui, -apple-system, sans-serif';
+
+                const cellPadX = 9;
+                const lineH = 16;
+                const rowModels = legs.map(leg => {
+                    const dateVal = leg.dateDisplay || `${leg.dayName || ''} ${leg.dateShort || ''}`.trim() || '—';
+                    const vals = [
+                        '',
+                        dateVal.replace(/^(\S+)\s+/, '$1\n'),
+                        leg.airline || leg.airlineCode || '—',
+                        leg.flightNo || '—',
+                        leg.operatedBy || leg.airline || '—',
+                        leg.cabin || 'Economy',
+                        leg.departDisplay || '—',
+                        leg.fromName || leg.origCode || '—',
+                        leg.arriveDisplay || '—',
+                        leg.toName || leg.destCode || '—',
+                        this.formatTerminalText(leg),
+                        leg.duration || '—',
+                        leg.transit || '-',
+                        leg.notes || '—'
+                    ];
+                    const wrappedCols = vals.map((val, cIdx) => {
+                        if (cIdx === 0) return [''];
+                        mCtx.font = (cols[cIdx].bold || cIdx === 5 || cIdx === 10)
+                            ? '700 12px "Segoe UI", system-ui, sans-serif'
+                            : '500 12px "Segoe UI", system-ui, sans-serif';
+                        return this._wrapCanvasText(mCtx, val, cols[cIdx].w - cellPadX * 2);
+                    });
+                    const maxLines = Math.max(1, ...wrappedCols.map(a => a.length));
+                    const rowH = Math.max(54, maxLines * lineH + 20);
+                    return { leg, wrappedCols, rowH };
+                });
+
+                const totalH = padY * 2 + bannerH + headerH + rowModels.reduce((s, r) => s + r.rowH, 0);
+                const totalW = padX * 2 + tableW;
+                const scale = 2;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = totalW * scale;
+                canvas.height = totalH * scale;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(scale, scale);
+
+                // Clean white backdrop
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, totalW, totalH);
+
+                // Top header bar
+                ctx.fillStyle = '#0F172A';
+                ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
+                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'left';
+                const titleText = `Flight Itinerary (${legs.length} Segment${legs.length === 1 ? '' : 's'})`;
+                ctx.fillText(titleText, padX, padY + 18);
+
+                if (gdsData.pnr) {
+                    const pnrLabel = `System PNR: ${gdsData.pnr}`;
+                    ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+                    const tw = ctx.measureText(pnrLabel).width;
+                    const bx = padX + 250;
+                    const by = padY + 6;
+                    ctx.fillStyle = '#EFF6FF';
+                    ctx.strokeStyle = '#BFDBFE';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.roundRect(bx, by, tw + 18, 24, 7);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#1D4ED8';
+                    ctx.fillText(pnrLabel, bx + 9, by + 12);
+                }
+
+                // Table header row
+                let curY = padY + bannerH;
+                let curX = padX;
+                ctx.fillStyle = '#EEF2FF';
+                ctx.fillRect(padX, curY, tableW, headerH);
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(padX, curY, tableW, headerH);
+
+                ctx.font = '800 11.5px "Segoe UI", system-ui, sans-serif';
+                ctx.fillStyle = '#1E293B';
+                cols.forEach(c => {
+                    ctx.beginPath();
+                    ctx.moveTo(curX + c.w, curY);
+                    ctx.lineTo(curX + c.w, curY + headerH);
+                    ctx.stroke();
+                    ctx.textAlign = c.align === 'center' ? 'center' : 'left';
+                    const tx = c.align === 'center' ? curX + c.w / 2 : curX + cellPadX;
+                    ctx.fillText(c.label, tx, curY + headerH / 2);
+                    curX += c.w;
+                });
+
+                // Data rows
+                curY += headerH;
+                rowModels.forEach((rm, rIdx) => {
+                    const { leg, wrappedCols, rowH } = rm;
+                    const rowBg = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+                    ctx.fillStyle = rowBg;
+                    ctx.fillRect(padX, curY, tableW, rowH);
+                    ctx.strokeStyle = '#CBD5E1';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(padX, curY, tableW, rowH);
+
+                    let x = padX;
+                    cols.forEach((c, cIdx) => {
+                        ctx.beginPath();
+                        ctx.moveTo(x + c.w, curY);
+                        ctx.lineTo(x + c.w, curY + rowH);
+                        ctx.strokeStyle = '#CBD5E1';
+                        ctx.stroke();
+
+                        if (cIdx === 0) {
+                            const code = String(leg.airlineCode || '').toUpperCase().trim();
+                            const img = loadedLogos[code];
+                            if (img && img.naturalWidth > 0) {
+                                const maxW = c.w - 18;
+                                const maxH = 28;
+                                const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
+                                const dw = img.naturalWidth * ratio;
+                                const dh = img.naturalHeight * ratio;
+                                ctx.drawImage(img, x + (c.w - dw) / 2, curY + (rowH - dh) / 2, dw, dh);
+                            } else {
+                                this._drawVectorBadgeOnCanvas(ctx, leg, x + c.w / 2, curY + rowH / 2, c.w, rowH);
+                            }
+                        } else if (cIdx === 5) {
+                            const cab = wrappedCols[cIdx][0] || 'Economy';
+                            ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+                            const bw = Math.min(c.w - 14, ctx.measureText(cab).width + 16);
+                            const bx = x + cellPadX;
+                            const by = curY + (rowH - 22) / 2;
+                            ctx.fillStyle = '#F1F5F9';
+                            ctx.strokeStyle = '#CBD5E1';
+                            ctx.beginPath();
+                            ctx.roundRect(bx, by, bw, 22, 6);
+                            ctx.fill();
+                            ctx.stroke();
+                            ctx.fillStyle = '#334155';
+                            ctx.textAlign = 'left';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(cab, bx + 8, curY + rowH / 2);
+                        } else {
+                            const linesArr = wrappedCols[cIdx];
+                            const totalTextH = linesArr.length * lineH;
+                            const startTy = curY + (rowH - totalTextH) / 2 + lineH / 2;
+                            const isEmptyTerm = cIdx === 10 && linesArr.length === 1 && linesArr[0] === '—';
+                            ctx.font = (c.bold || (cIdx === 10 && !isEmptyTerm))
+                                ? '700 12px "Segoe UI", system-ui, sans-serif'
+                                : '500 12px "Segoe UI", system-ui, sans-serif';
+                            ctx.fillStyle = (cIdx === 10 && !isEmptyTerm) ? '#1E40AF' : (isEmptyTerm ? '#94A3B8' : '#0F172A');
+                            ctx.textAlign = 'left';
+                            ctx.textBaseline = 'middle';
+                            linesArr.forEach((ln, li) => {
+                                ctx.fillText(ln, x + cellPadX, startTy + li * lineH);
+                            });
+                        }
+                        x += c.w;
+                    });
+                    curY += rowH;
+                });
+
+                return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            },
+            async copyItineraryScreenshot(key, btnEl = null) {
+                const gdsData = this.getCached(key) || this._previewSnapshots[key];
+                if (!gdsData || !Array.isArray(gdsData.legs) || !gdsData.legs.length) {
+                    Utils.showToast('Nothing to Copy', 'Convert or add at least one flight segment first.', 'warning');
+                    return false;
+                }
+                const origHtml = btnEl ? btnEl.innerHTML : '';
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.innerHTML = '<i class="uil uil-spinner-alt"></i> Capturing...';
+                }
+                try {
+                    const blobPromise = this._buildItineraryPngBlob(gdsData);
+                    let copied = false;
+                    if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem !== 'undefined') {
+                        try {
+                            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+                            copied = true;
+                        } catch (_) {
+                            const resolvedBlob = await blobPromise;
+                            if (resolvedBlob) {
+                                await navigator.clipboard.write([new ClipboardItem({ 'image/png': resolvedBlob })]);
+                                copied = true;
+                            }
+                        }
+                    }
+                    if (!copied) {
+                        const fallbackBlob = await blobPromise;
+                        if (fallbackBlob) {
+                            const url = URL.createObjectURL(fallbackBlob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `flight-itinerary-${gdsData.pnr || 'snapshot'}.png`;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            setTimeout(() => URL.revokeObjectURL(url), 1500);
+                            Utils.showToast('Image Saved', 'Clipboard image write blocked in this browser — downloaded PNG instead.', 'info');
+                            return true;
+                        }
+                        throw new Error('Could not generate screenshot image.');
+                    }
+                    Utils.showToast('Copied!', 'Itinerary screenshot copied to clipboard!', 'success');
+                    if (btnEl) {
+                        btnEl.classList.add('is-copied');
+                        btnEl.innerHTML = '<i class="uil uil-check"></i> Copied!';
+                        setTimeout(() => {
+                            btnEl.classList.remove('is-copied');
+                            btnEl.innerHTML = origHtml || '<i class="uil uil-camera"></i> Copy Itinerary Screenshot';
+                        }, 1800);
+                    }
+                    return true;
+                } catch (err) {
+                    Utils.showToast('Copy Failed', err?.message || 'Unable to copy screenshot to clipboard.', 'error');
+                    return false;
+                } finally {
+                    if (btnEl) {
+                        btnEl.disabled = false;
+                        if (!btnEl.classList.contains('is-copied') && origHtml) btnEl.innerHTML = origHtml;
+                    }
+                }
+            },
+            renderItineraryTableHtml(gdsData, opts = {}) {
+                const legs = Array.isArray(gdsData?.legs) ? gdsData.legs : [];
+                if (!legs.length) return '';
+                const interactive = Boolean(opts.editable);
+                const prefix = opts.prefix || '';
+                const snapKey = prefix || `__pv_${(this._previewSeq = (this._previewSeq + 1) % 50)}`;
+                if (!prefix) {
+                    this._previewSnapshots[snapKey] = JSON.parse(JSON.stringify(gdsData));
+                }
+                const pnrBadge = gdsData.pnr
+                    ? `<span class="badge" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:11px;font-weight:700;">System PNR: ${Utils.escapeHtml(gdsData.pnr)}</span>`
+                    : '';
+                const cabinChoices = ['Economy', 'Premium Economy', 'Business', 'First'];
+                const safePrefix = Utils.escapeHtml(prefix);
+                const safeSnapKey = Utils.escapeHtml(snapKey);
+
+                const rowsHtml = legs.map((leg, idx) => {
+                    const dateVal = leg.dateDisplay || `${leg.dayName || ''} ${leg.dateShort || ''}`.trim();
+                    const termSummary = this.formatTerminalText(leg);
+                    const isRowEditing = interactive && this._isRowEditing(prefix, idx);
+                    if (isRowEditing) {
+                        return `
+                        <tr class="gds-row-editing" data-gds-leg="${idx}">
+                            <td class="gds-logo-cell"><div id="gdsLogo_${safePrefix}_${idx}" class="gds-logo-pill">${this.airlineLogoHtml(leg.airlineCode, leg.airline)}</div></td>
+                            <td><input type="text" class="gds-cell-input gds-f-date" data-field="dateDisplay" value="${Utils.escapeHtml(dateVal)}" placeholder="Sat 9 Jan" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'dateDisplay', this.value)"></td>
+                            <td><input type="text" list="gdsAirlinesDatalist" class="gds-cell-input gds-f-airline" data-field="airline" value="${Utils.escapeHtml(leg.airline || leg.airlineCode)}" placeholder="Airline / IATA" oninput="GdsParser.updateAirlineField('${safePrefix}', ${idx}, this.value)"></td>
+                            <td><input type="text" class="gds-cell-input font-mono gds-f-flt" data-field="flightNo" value="${Utils.escapeHtml(leg.flightNo)}" placeholder="Flight" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'flightNo', this.value)"></td>
+                            <td><input type="text" class="gds-cell-input gds-f-op" data-field="operatedBy" value="${Utils.escapeHtml(leg.operatedBy || leg.airline)}" placeholder="Operated by" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'operatedBy', this.value)"></td>
+                            <td>
+                                <select class="gds-cell-select gds-f-cabin" data-field="cabin" onchange="GdsParser.updateField('${safePrefix}', ${idx}, 'cabin', this.value)">
+                                    ${cabinChoices.map(c => `<option value="${c}" ${c === leg.cabin ? 'selected' : ''}>${c}</option>`).join('')}
+                                </select>
+                            </td>
+                            <td><input type="text" class="gds-cell-input gds-f-dep" data-field="departDisplay" value="${Utils.escapeHtml(leg.departDisplay)}" placeholder="08:40" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'departDisplay', this.value)"></td>
+                            <td><input type="text" class="gds-cell-input gds-airport-input gds-f-from" data-field="fromName" value="${Utils.escapeHtml(leg.fromName)}" placeholder="Origin Airport (CODE)" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'fromName', this.value)"></td>
+                            <td><input type="text" class="gds-cell-input gds-f-arr" data-field="arriveDisplay" value="${Utils.escapeHtml(leg.arriveDisplay)}" placeholder="19:40" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'arriveDisplay', this.value)"></td>
+                            <td><input type="text" class="gds-cell-input gds-airport-input gds-f-at" data-field="toName" value="${Utils.escapeHtml(leg.toName)}" placeholder="Destination Airport (CODE)" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'toName', this.value)"></td>
+                            <td>
+                                <div class="gds-term-pair">
+                                    <div class="gds-term-row"><span class="gds-term-lbl">Dep</span><input type="text" class="gds-term-input gds-f-dterm" data-field="depTerminal" value="${Utils.escapeHtml(leg.depTerminal || '')}" placeholder="—" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'depTerminal', this.value)"></div>
+                                    <div class="gds-term-row"><span class="gds-term-lbl">Arr</span><input type="text" class="gds-term-input gds-f-aterm" data-field="arrTerminal" value="${Utils.escapeHtml(leg.arrTerminal || '')}" placeholder="—" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'arrTerminal', this.value)"></div>
+                                </div>
+                            </td>
+                            <td><input type="text" class="gds-cell-input gds-f-dur" data-field="duration" value="${Utils.escapeHtml(leg.duration || '')}" placeholder="7h 0m" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'duration', this.value)"></td>
+                            <td><input type="text" class="gds-cell-input gds-f-trn" data-field="transit" value="${Utils.escapeHtml(leg.transit || '-')}" placeholder="-" oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'transit', this.value)"></td>
+                            <td><textarea rows="1" class="gds-note-input gds-f-note" data-leg-idx="${idx}" data-field="notes" placeholder="Notes..." oninput="GdsParser.updateField('${safePrefix}', ${idx}, 'notes', this.value)">${Utils.escapeHtml(leg.notes || '')}</textarea></td>
+                            <td style="text-align:center;">
+                                <div class="gds-row-actions">
+                                    <button type="button" class="gds-save-row-btn" onclick="GdsParser.toggleEditLeg('${safePrefix}', ${idx})" title="Save Row Changes">Save</button>
+                                    <button type="button" class="gds-del-row-btn" onclick="GdsParser.removeLeg('${safePrefix}', ${idx})" title="Remove Flight Segment">Delete</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                    }
+                    const isTermEmpty = termSummary === '—';
+                    return `
+                    <tr data-gds-leg="${idx}">
+                        <td class="gds-logo-cell"><div ${interactive ? `id="gdsLogo_${safePrefix}_${idx}"` : ''} class="gds-logo-pill">${this.airlineLogoHtml(leg.airlineCode, leg.airline)}</div></td>
+                        <td style="white-space:pre-line;font-weight:700;min-width:66px;">${Utils.escapeHtml((dateVal || '—').replace(/^(\S+)\s+/, '$1\n'))}</td>
+                        <td style="white-space:normal;min-width:86px;">${Utils.escapeHtml(leg.airline || leg.airlineCode || '—')}</td>
+                        <td class="font-mono" style="font-weight:700;white-space:nowrap;">${Utils.escapeHtml(leg.flightNo || '—')}</td>
+                        <td style="white-space:normal;min-width:88px;">${Utils.escapeHtml(leg.operatedBy || leg.airline || '—')}</td>
+                        <td style="white-space:nowrap;"><span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(leg.cabin || 'Economy')}</span></td>
+                        <td style="font-weight:700;white-space:nowrap;">${Utils.escapeHtml(leg.departDisplay || '—')}</td>
+                        <td class="gds-ro-airport">${Utils.escapeHtml(leg.fromName || leg.origCode || '—')}</td>
+                        <td class="gds-ro-arrive">${Utils.escapeHtml(leg.arriveDisplay || '—')}</td>
+                        <td class="gds-ro-airport">${Utils.escapeHtml(leg.toName || leg.destCode || '—')}</td>
+                        <td><span class="gds-ro-term ${isTermEmpty ? 'is-empty' : ''}">${Utils.escapeHtml(termSummary)}</span></td>
+                        <td style="white-space:nowrap;font-weight:600;">${Utils.escapeHtml(leg.duration || '—')}</td>
+                        <td style="white-space:nowrap;">${Utils.escapeHtml(leg.transit || '-')}</td>
+                        <td class="gds-ro-notes">${leg.notes ? Utils.escapeHtml(leg.notes) : '—'}</td>
+                        ${interactive ? `
+                        <td style="text-align:center;">
+                            <div class="gds-row-actions">
+                                <button type="button" class="gds-edit-row-btn" onclick="GdsParser.toggleEditLeg('${safePrefix}', ${idx})" title="Edit Flight Segment">Edit</button>
+                                <button type="button" class="gds-del-row-btn" onclick="GdsParser.removeLeg('${safePrefix}', ${idx})" title="Remove Flight Segment">Delete</button>
+                            </div>
+                        </td>` : ''}
+                    </tr>`;
+                }).join('');
+
+                const mobileCardsHtml = !interactive ? `
+                    <div class="gds-mobile-cards">
+                        ${legs.map((leg, i) => `
+                            <div class="gds-mobile-card">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                                    <div class="gds-logo-pill">${this.airlineLogoHtml(leg.airlineCode, leg.airline)}</div>
+                                    <div style="text-align:right;">
+                                        <div style="font-weight:800;font-size:12px;color:#0F172A;">${Utils.escapeHtml(leg.airline || leg.airlineCode)} · ${Utils.escapeHtml(leg.flightNo)}</div>
+                                        <div style="font-size:11px;color:#475569;">${Utils.escapeHtml(leg.dateDisplay || `${leg.dayName || ''} ${leg.dateShort || ''}`.trim())} · ${Utils.escapeHtml(leg.cabin)}</div>
+                                    </div>
+                                </div>
+                                <div style="font-size:12px;font-weight:700;color:#1E293B;margin-bottom:4px;">${Utils.escapeHtml(leg.fromName)} → ${Utils.escapeHtml(leg.toName)}</div>
+                                <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;color:#475569;">
+                                    <span><strong>Dep:</strong> ${Utils.escapeHtml(leg.departDisplay)}</span>
+                                    <span><strong>Arr:</strong> ${Utils.escapeHtml(leg.arriveDisplay)}</span>
+                                    <span><strong>Dur:</strong> ${Utils.escapeHtml(leg.duration || '—')}</span>
+                                    ${leg.transit && leg.transit !== '-' ? `<span><strong>Transit:</strong> ${Utils.escapeHtml(leg.transit)}</span>` : ''}
+                                </div>
+                                <div style="margin-top:4px;font-size:11px;color:#1E40AF;font-weight:600;"><strong>Terminal:</strong> ${Utils.escapeHtml(this.formatTerminalText(leg))}</div>
+                                ${leg.operatedBy && leg.operatedBy !== leg.airline ? `<div style="font-size:11px;color:#64748B;margin-top:2px;">Operated By: ${Utils.escapeHtml(leg.operatedBy)}</div>` : ''}
+                                ${leg.notes ? `<div style="font-size:11px;color:#334155;margin-top:4px;background:#F8FAFC;padding:4px 6px;border-radius:6px;">${Utils.escapeHtml(leg.notes)}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>` : '';
+
+                return `
+                    ${this.airlineDatalistHtml()}
+                    <div class="gds-table-card ${!interactive ? 'gds-preview-desktop' : ''}">
+                        <div style="margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span style="font-size:12.5px;font-weight:800;color:#0F172A;">✈️ Flight Itinerary (${legs.length} Segment${legs.length === 1 ? '' : 's'})</span>
+                                ${pnrBadge}
+                            </div>
+                            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                                <button type="button" class="gds-btn-copy" onclick="GdsParser.copyItineraryScreenshot('${safeSnapKey}', this)" title="Capture high-res itinerary table &amp; copy to clipboard">
+                                    <i class="uil uil-camera"></i> Copy Itinerary Screenshot
+                                </button>
+                                ${interactive ? `<button type="button" class="gds-btn-add" onclick="GdsParser.addLeg('${safePrefix}')"><i class="uil uil-plus"></i> + Add Flight Segment</button>` : ''}
+                            </div>
+                        </div>
+                        <div class="gds-table-wrap">
+                            <table class="gds-itin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Logo</th>
+                                        <th>Date</th>
+                                        <th>Airline</th>
+                                        <th>Flight No</th>
+                                        <th>Operated By</th>
+                                        <th>Cabin</th>
+                                        <th>Depart</th>
+                                        <th>From</th>
+                                        <th>Arrive</th>
+                                        <th>At</th>
+                                        <th>Terminal</th>
+                                        <th>Duration</th>
+                                        <th>Transit</th>
+                                        <th>Notes</th>
+                                        ${interactive ? '<th>Action</th>' : ''}
+                                    </tr>
+                                </thead>
+                                <tbody>${rowsHtml}</tbody>
+                            </table>
+                        </div>
+                        ${mobileCardsHtml}
+                    </div>`;
+            },
+            renderPastePanel(prefix, record = {}) {
+                const rawVal = record.gdsRawText || '';
+                const existingItin = record.gdsItinerary && Array.isArray(record.gdsItinerary.legs) && record.gdsItinerary.legs.length
+                    ? record.gdsItinerary
+                    : null;
+                this._cache[prefix] = existingItin ? JSON.parse(JSON.stringify(existingItin)) : null;
+                this._editingRows[prefix] = new Set();
+                return `
+                    <div class="gds-import-box">
+                        <div class="gds-paste-header">
+                            <div>
+                                <div style="font-weight:800;font-size:13.5px;color:#0F172A;display:flex;align-items:center;gap:6px;">
+                                    <i class="uil uil-plane-departure" style="color:#2563EB;font-size:17px;"></i> Import / Paste GDS Flight Itinerary
+                                </div>
+                                <div style="font-size:11.5px;color:#475569;">Paste raw Amadeus / Galileo / Sabre lines for any airline to convert into a clean itinerary table (click Edit on any row to modify)</div>
+                            </div>
+                            <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+                                <button type="button" class="gds-btn-convert" onclick="GdsParser.parseAndApply('${prefix}', { showToast: true })">
+                                    <i class="uil uil-bolt"></i> Auto-Convert Flight Details
+                                </button>
+                                <button type="button" class="gds-btn-add" onclick="GdsParser.addLeg('${prefix}')">
+                                    <i class="uil uil-plus"></i> + Add Flight Segment
+                                </button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="GdsParser.clear('${prefix}')" style="font-size:11px;padding:5px 10px;border-radius:10px;">Clear</button>
+                            </div>
+                        </div>
+                        <textarea id="${prefix}GdsRaw" class="gds-paste-textarea" placeholder="Paste GDS / PNR lines (e.g. RP/LONU12436/ and 1 BA 139 J 15JAN 5 LHRBOM HK1 0915 2350 T5 T2 ...)" onpaste="setTimeout(() => GdsParser.parseAndApply('${prefix}', { showToast: false }), 20)">${Utils.escapeHtml(rawVal)}</textarea>
+                        <div id="${prefix}GdsTableWrap">${existingItin ? this.renderItineraryTableHtml(existingItin, { editable: true, prefix }) : ''}</div>
+                    </div>`;
+            },
+            updateField(prefix, legIdx, field, val) {
+                const cur = this._cache[prefix];
+                if (!cur || !Array.isArray(cur.legs) || !cur.legs[legIdx]) return;
+                cur.legs[legIdx][field] = val;
+                if (field === 'dateDisplay') {
+                    const parts = String(val || '').trim().split(/\s+/);
+                    if (parts.length >= 2) {
+                        cur.legs[legIdx].dayName = parts[0];
+                        cur.legs[legIdx].dateShort = parts.slice(1).join(' ');
+                    }
+                }
+            },
+            updateAirlineField(prefix, legIdx, val) {
+                const cur = this._cache[prefix];
+                if (!cur || !Array.isArray(cur.legs) || !cur.legs[legIdx]) return;
+                const resolved = this.resolveAirlineByInput(val, cur.legs[legIdx].airlineCode);
+                cur.legs[legIdx].airline = resolved.name || val;
+                if (resolved.code) cur.legs[legIdx].airlineCode = resolved.code;
+                const logoEl = document.getElementById(`gdsLogo_${prefix}_${legIdx}`);
+                if (logoEl) {
+                    logoEl.innerHTML = this.airlineLogoHtml(cur.legs[legIdx].airlineCode, cur.legs[legIdx].airline);
+                }
+            },
+            addLeg(prefix) {
+                if (!this._cache[prefix]) {
+                    this._cache[prefix] = { pnr: '', legs: [], rawText: document.getElementById(`${prefix}GdsRaw`)?.value || '' };
+                }
+                if (!this._editingRows[prefix]) this._editingRows[prefix] = new Set();
+                Array.from(this._editingRows[prefix]).forEach(idx => this._flushRowInputs(prefix, idx));
+                const legs = this._cache[prefix].legs;
+                legs.push(this._emptyLeg(legs.length + 1));
+                this._editingRows[prefix].add(legs.length - 1);
+                this._rerenderFormTable(prefix);
+            },
+            removeLeg(prefix, legIdx) {
+                const cur = this._cache[prefix];
+                if (!cur || !Array.isArray(cur.legs)) return;
+                const prevSet = this._editingRows[prefix] || new Set();
+                prevSet.forEach(idx => {
+                    if (idx !== legIdx) this._flushRowInputs(prefix, idx);
+                });
+                cur.legs.splice(legIdx, 1);
+                cur.legs.forEach((l, i) => { l.legNo = i + 1; });
+                const nextSet = new Set();
+                prevSet.forEach(idx => {
+                    if (idx < legIdx) nextSet.add(idx);
+                    else if (idx > legIdx) nextSet.add(idx - 1);
+                });
+                this._editingRows[prefix] = nextSet;
+                this._rerenderFormTable(prefix);
+            },
+            updateNote(prefix, legIdx, val) {
+                this.updateField(prefix, legIdx, 'notes', val);
+            },
+            clear(prefix) {
+                const ta = document.getElementById(`${prefix}GdsRaw`);
+                const wrap = document.getElementById(`${prefix}GdsTableWrap`);
+                if (ta) ta.value = '';
+                if (wrap) wrap.innerHTML = '';
+                this._cache[prefix] = null;
+                this._editingRows[prefix] = new Set();
+            },
+            getCached(prefix) {
+                const cur = this._cache[prefix];
+                if (!cur || !Array.isArray(cur.legs) || !cur.legs.length) return null;
+                const activeSet = this._editingRows[prefix];
+                if (activeSet && activeSet.size) {
+                    activeSet.forEach(idx => this._flushRowInputs(prefix, idx));
+                }
+                return JSON.parse(JSON.stringify(cur));
+            },
+            parseAndApply(prefix, opts = {}) {
+                const ta = document.getElementById(`${prefix}GdsRaw`);
+                const wrap = document.getElementById(`${prefix}GdsTableWrap`);
+                if (!ta || !wrap) return null;
+                const raw = ta.value || '';
+                if (!raw.trim()) {
+                    wrap.innerHTML = '';
+                    this._cache[prefix] = null;
+                    this._editingRows[prefix] = new Set();
+                    if (opts.showToast) Utils.showToast('Empty Input', 'Paste GDS / PNR flight lines first.', 'warning');
+                    return null;
+                }
+                const prevNotes = {};
+                if (this._cache[prefix]?.legs) {
+                    this._cache[prefix].legs.forEach((l, i) => { if (l.notes) prevNotes[i] = l.notes; });
+                }
+                const parsed = this.parseRaw(raw);
+                if (!parsed.legs.length) {
+                    if (opts.showToast) Utils.showToast('No Segments Found', 'Could not detect standard GDS flight segment lines.', 'warning');
+                    return null;
+                }
+                parsed.legs.forEach((l, i) => { if (prevNotes[i] != null) l.notes = prevNotes[i]; });
+                this._cache[prefix] = parsed;
+                this._editingRows[prefix] = new Set();
+                wrap.innerHTML = this.renderItineraryTableHtml(parsed, { editable: true, prefix });
+
+                const summary = this._inferTripSummary(parsed.legs);
+                const fieldMap = {
+                    inq: { from: 'cFrom', dest: 'cDest', dep: 'cDate', ret: 'cReturnDate', pnr: null },
+                    einq: { from: 'eFrom', dest: 'eDest', dep: 'eDate', ret: 'eReturnDate', pnr: null },
+                    db: { from: 'dbFrom', dest: 'dbDest', dep: 'dbTravelDate', ret: 'dbReturnDate', pnr: 'dbGpnr' },
+                    eb: { from: 'ebFrom', dest: 'ebDest', dep: 'ebDate', ret: 'ebReturnDate', pnr: 'ebGPnr' }
+                }[prefix] || {};
+
+                const setVal = (id, v) => { const el = id ? document.getElementById(id) : null; if (el && v != null) el.value = v; };
+                setVal(fieldMap.from, summary.fromLocation);
+                setVal(fieldMap.dest, summary.destination);
+                setVal(fieldMap.dep, summary.departureDate);
+                if (parsed.pnr && fieldMap.pnr) setVal(fieldMap.pnr, parsed.pnr);
+
+                const rad = document.querySelector(`input[name="${prefix}TripType"][value="${summary.tripType}"]`);
+                if (rad) {
+                    rad.checked = true;
+                    FlightUtil.onTripTypeChange(prefix);
+                }
+
+                if (summary.tripType === 'Round Trip') {
+                    FlightUtil.syncReturnDate(prefix, summary.returnDate);
+                    setVal(`${prefix}ReturnFrom`, summary.returnFrom);
+                    setVal(`${prefix}ReturnTo`, summary.returnTo);
+                    const segContainer = document.getElementById(`${prefix}SegmentsContainer`);
+                    if (segContainer) segContainer.innerHTML = '';
+                } else if (summary.tripType === 'Multi-City') {
+                    const segContainer = document.getElementById(`${prefix}SegmentsContainer`);
+                    if (segContainer) {
+                        segContainer.innerHTML = summary.segments.map((s, idx) => FlightUtil.segmentRowHtml(prefix, s, idx)).join('');
+                    }
+                }
+
+                if (summary.cabinFormClass) {
+                    const bkCabin = document.getElementById('fBookingCabinClass');
+                    if (bkCabin) {
+                        bkCabin.value = summary.cabinFormClass;
+                        if (typeof Utils.onBookingCabinClassChange === 'function') Utils.onBookingCabinClassChange(bkCabin);
+                    }
+                    const cqCabin = document.querySelector('.class-quote-block .cq-cabin-class');
+                    if (cqCabin) {
+                        cqCabin.value = summary.cabinFormClass;
+                        if (typeof Utils.onClassQuoteCabinChange === 'function') Utils.onClassQuoteCabinChange(cqCabin);
+                    }
+                }
+
+                if (opts.showToast !== false) {
+                    Utils.showToast('Itinerary Parsed', `Decoded ${parsed.legs.length} flight leg${parsed.legs.length === 1 ? '' : 's'}${parsed.pnr ? ` · PNR: ${parsed.pnr}` : ''}`);
+                }
+                return parsed;
+            }
+        };
+
         /* ---------- Flight Trip & Segments Helper (Reusable across Inquiries & Bookings) ---------- */
         const FlightUtil = {
             isMultiCity(raw = {}, n = null) {
                 const tt = n?.tripType || raw?.tripType;
+                if (tt === 'Round Trip' || tt === 'One Way') return tt === 'Multi-City';
                 return tt === 'Multi-City' || (Array.isArray(raw?.segments) && raw.segments.length > 0);
             },
             buildLegs(raw = {}, n = null) {
@@ -13454,15 +15415,44 @@
                         <strong>🛫 Multi-City Flight Legs &amp; Stops (${legs.length} Leg${legs.length === 1 ? '' : 's'})</strong>
                         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
                             ${legs.map(leg => {
-                                const dt = leg.date ? TravelRecordUtil.formatSheetDate(leg.date) : 'Date TBD';
-                                const fl = leg.flightNo ? `<span class="badge" style="background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;font-size:10.5px;">${Utils.escapeHtml(leg.flightNo)}</span>` : '';
-                                return `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 10px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;font-size:12px;">
+                    const dt = leg.date ? TravelRecordUtil.formatSheetDate(leg.date) : 'Date TBD';
+                    const fl = leg.flightNo ? `<span class="badge" style="background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;font-size:10.5px;">${Utils.escapeHtml(leg.flightNo)}</span>` : '';
+                    return `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 10px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;font-size:12px;">
                                     <span><strong style="color:#2563EB;">Leg ${leg.num}:</strong> <strong>${Utils.escapeHtml(leg.from)} → ${Utils.escapeHtml(leg.to)}</strong></span>
                                     <span style="display:inline-flex;align-items:center;gap:6px;color:#475569;font-weight:600;">${Utils.escapeHtml(dt)} ${fl}</span>
                                 </div>`;
-                            }).join('')}
+                }).join('')}
                         </div>
                     </div>`;
+            },
+            collectExportItineraryRows(items = []) {
+                const rows = [];
+                (Array.isArray(items) ? items : []).forEach(rec => {
+                    const itin = rec?.gdsItinerary;
+                    if (!itin || !Array.isArray(itin.legs) || !itin.legs.length) return;
+                    const ref = rec.invoiceNumber || rec.systemPNR || itin.pnr || rec.id || '-';
+                    const client = rec.clientName || rec.passengersList?.[0]?.name || '-';
+                    itin.legs.forEach(leg => {
+                        rows.push([
+                            ref,
+                            client,
+                            leg.dateDisplay || `${leg.dayName || ''} ${leg.dateShort || ''}`.trim() || '-',
+                            leg.airline || leg.airlineCode || '-',
+                            leg.flightNo || '-',
+                            leg.operatedBy || leg.airline || '-',
+                            leg.cabin || '-',
+                            leg.departDisplay || '-',
+                            leg.fromName || leg.origCode || '-',
+                            leg.arriveDisplay || '-',
+                            leg.toName || leg.destCode || '-',
+                            typeof GdsParser !== 'undefined' ? GdsParser.formatTerminalText(leg) : '—',
+                            leg.duration || '-',
+                            leg.transit || '-',
+                            leg.notes || ''
+                        ]);
+                    });
+                });
+                return rows;
             },
             resolveTripType(record = {}) {
                 return record.tripType || (record.returnDate ? 'Round Trip' : (Array.isArray(record.segments) && record.segments.length ? 'Multi-City' : 'One Way'));
@@ -13488,6 +15478,7 @@
                 const segments = Array.isArray(record.segments) ? record.segments : [];
 
                 return `
+                    ${GdsParser.renderPastePanel(prefix, record)}
                     <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin:12px 0;">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
                             <label class="form-label" style="font-weight:700;color:#0f172a;margin:0;display:flex;align-items:center;gap:6px;">
@@ -13639,7 +15630,9 @@
                     });
                 }
 
-                return { tripType, returnDate, returnFrom, returnTo, segments };
+                const gdsRawText = (document.getElementById(`${prefix}GdsRaw`)?.value || '').trim();
+                const gdsItinerary = GdsParser.getCached(prefix);
+                return { tripType, returnDate, returnFrom, returnTo, segments, gdsRawText, gdsItinerary };
             },
 
             formatRouteSummary(item) {
@@ -14542,6 +16535,8 @@
                     returnTo: inq.returnTo || '',
                     tripType: inq.tripType || (inq.returnDate ? 'Round Trip' : (inq.segments && inq.segments.length ? 'Multi-City' : 'One Way')),
                     segments: Array.isArray(inq.segments) ? [...inq.segments] : [],
+                    gdsRawText: inq.gdsRawText || '',
+                    gdsItinerary: inq.gdsItinerary ? JSON.parse(JSON.stringify(inq.gdsItinerary)) : null,
                     inquiryFor: inq.inquiryFor || 'Tickets',
                     currencyCode: chosen?.currencyCode || n.currencyCode,
                     passengersList: paxSource.map(p => ({ ...p })),
@@ -14557,8 +16552,8 @@
                     profit: chosen?.profit ?? n.profit,
                     receivedPayment: 0,
                     paymentDate: '',
-                    systemPNR: '',
-                    gdsPNR: '',
+                    systemPNR: inq.systemPNR || inq.gdsItinerary?.pnr || '',
+                    gdsPNR: inq.gdsPNR || inq.systemPNR || inq.gdsItinerary?.pnr || '',
                     airlinePNR: '',
                     issuedFrom: '',
                     supplier: '',
@@ -14797,6 +16792,8 @@
                         employeeName: u?.name || 'Staff',
                         ...fareData,
                         ...tripData,
+                        systemPNR: tripData.gdsItinerary?.pnr || '',
+                        gdsPNR: tripData.gdsItinerary?.pnr || '',
                         returnDate: finalReturn,
                         id: newId
                     };
