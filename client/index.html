@@ -709,6 +709,38 @@
             border-color: #86efac;
         }
 
+        .btn-action-process {
+            background: linear-gradient(135deg, #eff6ff, #fef3c7);
+            color: #1d4ed8;
+            border-color: #93c5fd;
+        }
+
+        .btn-action-process:hover {
+            background: linear-gradient(135deg, #dbeafe, #fde68a);
+            color: #1e40af;
+        }
+
+        .btn-action-process.is-active {
+            box-shadow: inset 2px 2px 4px rgba(29, 78, 216, 0.14), 0 0 0 1.5px #3b82f6;
+            font-weight: 800;
+        }
+
+        .btn-action-unsuccessful {
+            background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+            color: #e11d48;
+            border-color: #fda4af;
+        }
+
+        .btn-action-unsuccessful:hover {
+            background: #ffe4e6;
+            color: #be123c;
+        }
+
+        .btn-action-unsuccessful.is-active {
+            box-shadow: inset 2px 2px 4px rgba(225, 29, 72, 0.14), 0 0 0 1.5px #f43f5e;
+            font-weight: 800;
+        }
+
         .btn-action-pay:hover {
             background: #dcfce7;
             color: #166534;
@@ -908,11 +940,12 @@
 
         .cell-trunc-text {
             display: -webkit-box;
-            -webkit-line-clamp: 4;
+            -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             overflow: hidden;
             white-space: pre-wrap;
             word-break: break-word;
+            transition: max-height 0.25s ease;
         }
 
         .cell-trunc-wrap.is-expanded .cell-trunc-text {
@@ -921,18 +954,67 @@
             overflow: visible;
         }
 
+        .stack-trunc-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .stack-trunc-wrap .pax-stack {
+            margin: -4px -9px 0 -9px;
+        }
+
+        .stack-trunc-extra {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 0.25s ease, opacity 0.2s ease;
+        }
+
+        .stack-trunc-extra-inner {
+            overflow: hidden;
+        }
+
+        .stack-trunc-wrap.is-expanded .stack-trunc-extra {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+
+        .stack-clamp-text {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+        }
+
+        .stack-trunc-wrap.is-expanded .stack-clamp-text {
+            display: block;
+            -webkit-line-clamp: unset;
+            overflow: visible;
+        }
+
         .read-more-btn {
-            display: inline-block;
-            margin-top: 4px;
-            padding: 1px 7px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            align-self: flex-start;
+            margin-top: 5px;
+            padding: 2px 8px;
             font-size: 11px;
             font-weight: 700;
             color: #1677e8;
             background: #eff6ff;
             border: 1px solid #bfdbfe;
-            border-radius: 6px;
+            border-radius: 999px;
             cursor: pointer;
             line-height: 1.4;
+            transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+        }
+
+        .read-more-btn:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
         }
 
         .read-more-btn:hover {
@@ -965,18 +1047,31 @@
         }
 
         .badge-success {
-            background: hsla(142, 76%, 36%, .1);
-            color: var(--success)
+            background: #ECFDF5;
+            color: #047857;
+            border: 1px solid #A7F3D0;
+            font-weight: 700;
+        }
+
+        .badge-process {
+            background: linear-gradient(135deg, #EFF6FF, #FEF3C7);
+            color: #1D4ED8;
+            border: 1px solid #93C5FD;
+            font-weight: 700;
         }
 
         .badge-warning {
-            background: hsla(38, 92%, 50%, .1);
-            color: var(--warning)
+            background: #FFFBEB;
+            color: #B45309;
+            border: 1px solid #FDE68A;
+            font-weight: 700;
         }
 
         .badge-destructive {
-            background: hsla(0, 72%, 51%, .1);
-            color: var(--destructive)
+            background: #FFF1F2;
+            color: #E11D48;
+            border: 1px solid #FECDD3;
+            font-weight: 700;
         }
 
         .badge-secondary {
@@ -8500,7 +8595,7 @@
                     bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(curM));
                     if (Array.isArray(exp)) exp = exp.filter(e => (e.date || '').startsWith(curM));
                 } else if (t === 'pending_followup') {
-                    inqs = inqs.filter(i => Boolean(i.followUpDate) && !['Successful', 'converted', 'Booked', 'Fail', 'Lost'].includes(i.status));
+                    inqs = inqs.filter(i => Boolean(i.followUpDate) && !['Successful', 'converted', 'Booked', 'Unsuccessful', 'Fail', 'Lost'].includes(i.status));
                 }
                 return { inqs, bks, exp };
             },
@@ -8698,22 +8793,22 @@
                 return this.formatShiftTime(timeStr);
             },
             escape(s) { return this.escapeHtml(s); },
-            truncCellHtml(text, lines = 4) {
+            truncCellHtml(text, lines = 3) {
                 const raw = text == null ? '' : String(text).trim();
                 if (!raw || raw === '—') return '<span class="text-muted">—</span>';
                 const lineBreaks = (raw.match(/\n/g) || []).length;
-                const needsToggle = raw.length > 105 || lineBreaks >= 3;
+                const needsToggle = raw.length > 75 || lineBreaks >= 2;
                 const escaped = this.escapeHtml(raw);
                 if (!needsToggle) {
                     return `<div class="cell-trunc-wrap" style="min-width:130px;">${escaped.replace(/\n/g, '<br>')}</div>`;
                 }
-                return `<div class="cell-trunc-wrap"><div class="cell-trunc-text" style="-webkit-line-clamp:${lines};">${escaped}</div><button type="button" class="read-more-btn" onclick="event.stopPropagation(); Utils.toggleReadMore(this);">Read more</button></div>`;
+                return `<div class="cell-trunc-wrap"><div class="cell-trunc-text" style="-webkit-line-clamp:${lines};">${escaped}</div><button type="button" class="read-more-btn" onclick="event.stopPropagation(); Utils.toggleReadMore(this);">Read More ▾</button></div>`;
             },
             toggleReadMore(btn) {
-                const wrap = btn?.closest('.cell-trunc-wrap');
+                const wrap = btn?.closest('.cell-trunc-wrap, .stack-trunc-wrap');
                 if (!wrap) return;
                 const expanded = wrap.classList.toggle('is-expanded');
-                btn.textContent = expanded ? 'Show less' : 'Read more';
+                btn.textContent = expanded ? 'Show Less ▴' : 'Read More ▾';
             },
             escapeHtml(s) {
                 if (s == null) return '';
@@ -8823,7 +8918,7 @@
             },
             bookingMonthKey(b) { return this.monthKey(b.bookingDate || b.issuedDate || b.closingDate || b.travelDate || b.departureDate); },
             getStatusBadgeClass(s) {
-                const m = { 'Successful': 'badge-success', 'Under Process': 'badge-warning', 'Unsuccessful': 'badge-destructive', 'Pending': 'badge-warning', 'Paid': 'badge-success', 'Partially Paid': 'badge-warning', 'Fail': 'badge-destructive', 'Contacted': 'badge-warning', 'Quote Sent': 'badge-warning', 'Follow-up': 'badge-warning', 'Booked': 'badge-success', 'Lost': 'badge-destructive' };
+                const m = { 'Successful': 'badge-success', 'converted': 'badge-success', 'Under Process': 'badge-process', 'Unsuccessful': 'badge-destructive', 'Pending': 'badge-warning', 'Paid': 'badge-success', 'Partially Paid': 'badge-warning', 'Fail': 'badge-destructive', 'Contacted': 'badge-warning', 'Quote Sent': 'badge-warning', 'Follow-up': 'badge-warning', 'Booked': 'badge-success', 'Lost': 'badge-destructive' };
                 return m[s] || 'badge-secondary';
             },
 
@@ -10660,6 +10755,9 @@
                 } else {
                     label = `${wonCount} won of ${totalHandled} total`;
                 }
+                const underProcessCount = liveInqs.filter(i => i.status === 'Under Process').length;
+                const successfulCount = liveInqs.filter(i => ['Successful', 'converted', 'Booked'].includes(i.status) || Boolean(i.convertedBookingId) || linkedBookingInqIds.has(i.id)).length;
+                const unsuccessfulCount = liveInqs.filter(i => ['Unsuccessful', 'Fail', 'Lost'].includes(i.status)).length;
                 return {
                     activeEnquiries,
                     openEnquiries,
@@ -10669,6 +10767,9 @@
                     wonCount,
                     totalHandled,
                     convRate,
+                    underProcessCount,
+                    successfulCount,
+                    unsuccessfulCount,
                     label
                 };
             },
@@ -10685,6 +10786,17 @@
                     ${perPaxHtml ? `<div class="pax-stack" style="margin:-8px -9px 6px -9px;">${perPaxHtml}</div>` : ''}
                     ${sum.hasAny ? `<div style="font-size:11px;font-weight:800;color:#0369A1;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:7px;padding:4px 7px;line-height:1.35;">${Utils.escapeHtml(sum.combinedText)}</div>` : ''}
                 </div>`;
+            },
+            compactStackHtml(items, maxVisible = 2, opts = {}) {
+                const list = Array.isArray(items) ? items.filter(Boolean) : [];
+                if (!list.length) return opts.emptyHtml || '<span class="text-muted">—</span>';
+                const wrapFn = opts.wrapStack ? (html => `<div class="pax-stack">${html}</div>`) : (html => html);
+                const extra = list.slice(maxVisible);
+                const needsToggle = extra.length > 0 || Boolean(opts.forceToggle);
+                if (!needsToggle) return wrapFn(list.join(''));
+                const visibleHtml = wrapFn(list.slice(0, maxVisible).join(''));
+                const extraHtml = extra.length ? `<div class="stack-trunc-extra"><div class="stack-trunc-extra-inner">${wrapFn(extra.join(''))}</div></div>` : '';
+                return `<div class="stack-trunc-wrap"><div class="stack-trunc-body">${visibleHtml}</div>${extraHtml}<button type="button" class="read-more-btn" onclick="event.stopPropagation(); Utils.toggleReadMore(this);">Read More ▾</button></div>`;
             },
             renderSpreadsheet({ section, groups, recordType = null, extraHeaders = [], extraCellsFn = null, actionsFn = null, rowClickFn = null, rowClassFn = null, mobileExtraFn = null }) {
                 const allItems = groups.flatMap(([, items]) => items);
@@ -10713,7 +10825,7 @@
                         const extraCls = rowClassFn ? (rowClassFn(raw) || '') : '';
                         const clickAttr = rowClickFn ? `onclick="${rowClickFn(raw)}"` : '';
 
-                        const namesStack = `<div class="pax-stack">${n.passengersList.map((p, pi) => {
+                        const nameItems = n.passengersList.map((p, pi) => {
                             const tags = [];
                             if (!isEnquiry && p.passport?.number) {
                                 const pv = this.checkPassportValidity(p.passport.dateOfExpiry, n.departureDate);
@@ -10730,11 +10842,14 @@
                             }
                             const tagRow = tags.length ? `<div style="margin-top:2px;">${tags.join('')}</div>` : '';
                             return `<div class="pax-sub-item ${pi % 2 ? 'pax-sub-alt' : ''}" style="flex-direction:column;align-items:stretch;gap:2px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span>${Utils.escapeHtml(p.name)}</span><span class="pax-cat-tag">${Utils.escapeHtml(p.category)}</span></div>${tagRow}</div>`;
-                        }).join('')}</div>`;
+                        });
+                        const namesStack = isEnquiry
+                            ? this.compactStackHtml(nameItems, 2, { wrapStack: true })
+                            : `<div class="pax-stack">${nameItems.join('')}</div>`;
                         const remCls = n.isCritical ? 'remarks-critical' : '';
                         const remHtml = n.isCritical
-                            ? `<div class="wrap-cell">${Utils.truncCellHtml('⚠️ ' + n.remarks, 4)}</div>`
-                            : Utils.truncCellHtml(n.remarks, 4);
+                            ? `<div class="wrap-cell">${Utils.truncCellHtml('⚠️ ' + (n.remarks || ''), 3)}</div>`
+                            : Utils.truncCellHtml(n.remarks, 3);
 
                         const routeLine = (raw.fromLocation || raw.destination)
                             ? `<div style="font-size:10px;color:#2563EB;font-weight:700;margin-top:2px;">${Utils.escapeHtml(raw.fromLocation || '?')} ➔ ${Utils.escapeHtml(raw.destination || '?')}</div>`
@@ -10758,33 +10873,41 @@
                                 profit: n.profit
                             }];
                             const multi = quotes.length > 1;
-                            const classBadgesHtml = quotes.map((q, qi) => `
+                            const classBadgesItems = quotes.map((q, qi) => `
                                 <div style="${qi > 0 ? 'margin-top:4px;' : ''}">
                                     ${this.cabinBadgeHtml(q.cabinClass || n.cabinClass)}
-                                </div>`).join('');
-                            const baggageColHtml = quotes.map((q, qi) => `
+                                </div>`);
+                            const classBadgesHtml = this.compactStackHtml(classBadgesItems, 2);
+                            const longSingleBag = quotes.length === 1 && String(quotes[0].baggageSummary?.combinedText || '').length > 75;
+                            const baggageItems = quotes.map((q, qi) => `
                                 <div style="${qi > 0 ? 'margin-top:6px;padding-top:6px;border-top:1px dashed #CBD5E1;' : ''}">
                                     ${multi ? `<div style="margin-bottom:3px;">${this.cabinBadgeHtml(q.cabinClass)}</div>` : ''}
                                     ${q.baggageSummary?.hasAny
-                                    ? `<div style="font-size:11px;font-weight:700;color:#0369A1;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:7px;padding:4px 7px;white-space:normal;min-width:180px;">${Utils.escapeHtml(q.baggageSummary.combinedText)}</div>`
+                                    ? `<div style="font-size:11px;font-weight:700;color:#0369A1;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:7px;padding:4px 7px;white-space:normal;min-width:180px;"><div class="stack-clamp-text">${Utils.escapeHtml(q.baggageSummary.combinedText)}</div></div>`
                                     : '<span class="text-muted">—</span>'}
-                                </div>`).join('');
-                            const netStack = `<div class="pax-stack">${quotes.flatMap((q, qi) => {
+                                </div>`);
+                            const baggageColHtml = this.compactStackHtml(baggageItems, 1, { forceToggle: longSingleBag });
+                            const netItems = quotes.flatMap((q) => {
                                 const header = multi ? [`<div class="pax-sub-item" style="background:#EEF2FF;font-size:10px;font-weight:800;color:#334155;">${Utils.escapeHtml(q.cabinClass)}</div>`] : [];
                                 return header.concat(q.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.netFare, q.currencyCode || n.currencyCode))}</div>`));
-                            }).join('')}</div>`;
+                            });
+                            const netStack = this.compactStackHtml(netItems, 2, { wrapStack: true });
+                            const totalNetItems = quotes.map((q, qi) => `<div class="pax-sub-item num ${qi % 2 ? 'pax-sub-alt' : ''}" style="font-weight:700;color:#E11D48;gap:6px;"><span style="font-size:10px;color:#64748B;">${Utils.escapeHtml(q.cabinClass.replace(' Class', ''))}:</span><span>${Utils.escapeHtml(Utils.formatCurrency(q.totalNet, q.currencyCode || n.currencyCode))}</span></div>`);
                             const totalNetStack = multi
-                                ? `<div class="pax-stack">${quotes.map((q, qi) => `<div class="pax-sub-item num ${qi % 2 ? 'pax-sub-alt' : ''}" style="font-weight:700;color:#E11D48;gap:6px;"><span style="font-size:10px;color:#64748B;">${Utils.escapeHtml(q.cabinClass.replace(' Class', ''))}:</span><span>${Utils.escapeHtml(Utils.formatCurrency(q.totalNet, q.currencyCode || n.currencyCode))}</span></div>`).join('')}</div>`
+                                ? this.compactStackHtml(totalNetItems, 2, { wrapStack: true })
                                 : `<span style="font-weight:700;color:#E11D48;">${Utils.escapeHtml(Utils.formatCurrency(n.totalNet, n.currencyCode))}</span>`;
-                            const quoteStack = `<div class="pax-stack">${quotes.flatMap((q, qi) => {
+                            const quoteItems = quotes.flatMap((q) => {
                                 const header = multi ? [`<div class="pax-sub-item" style="background:#EEF2FF;font-size:10px;font-weight:800;color:#334155;">${Utils.escapeHtml(q.cabinClass)}</div>`] : [];
                                 return header.concat(q.passengersList.map((p, pi) => `<div class="pax-sub-item num ${pi % 2 ? 'pax-sub-alt' : ''}">${Utils.escapeHtml(Utils.formatCurrency(p.quotedFare, q.currencyCode || n.currencyCode))}</div>`));
-                            }).join('')}</div>`;
+                            });
+                            const quoteStack = this.compactStackHtml(quoteItems, 2, { wrapStack: true });
+                            const totalQuotedItems = quotes.map((q, qi) => `<div class="pax-sub-item num ${qi % 2 ? 'pax-sub-alt' : ''}" style="font-weight:700;color:#2563EB;gap:6px;"><span style="font-size:10px;color:#64748B;">${Utils.escapeHtml(q.cabinClass.replace(' Class', ''))}:</span><span>${Utils.escapeHtml(Utils.formatCurrency(q.totalQuoted, q.currencyCode || n.currencyCode))}</span></div>`);
                             const totalQuotedStack = multi
-                                ? `<div class="pax-stack">${quotes.map((q, qi) => `<div class="pax-sub-item num ${qi % 2 ? 'pax-sub-alt' : ''}" style="font-weight:700;color:#2563EB;gap:6px;"><span style="font-size:10px;color:#64748B;">${Utils.escapeHtml(q.cabinClass.replace(' Class', ''))}:</span><span>${Utils.escapeHtml(Utils.formatCurrency(q.totalQuoted, q.currencyCode || n.currencyCode))}</span></div>`).join('')}</div>`
+                                ? this.compactStackHtml(totalQuotedItems, 2, { wrapStack: true })
                                 : `<span style="font-weight:700;color:#2563EB;">${Utils.escapeHtml(Utils.formatCurrency(n.totalQuoted, n.currencyCode))}</span>`;
+                            const profitItems = quotes.map((q) => `<div class="pax-sub-item num ${q.profit < 0 ? 'profit-loss' : 'profit-gain'}" style="gap:6px;"><span style="font-size:10px;opacity:.8;">${Utils.escapeHtml(q.cabinClass.replace(' Class', ''))}:</span><span>${Utils.escapeHtml(Utils.formatCurrency(q.profit, q.currencyCode || n.currencyCode))}</span></div>`);
                             const profitStack = multi
-                                ? `<div class="pax-stack">${quotes.map((q, qi) => `<div class="pax-sub-item num ${q.profit < 0 ? 'profit-loss' : 'profit-gain'}" style="gap:6px;"><span style="font-size:10px;opacity:.8;">${Utils.escapeHtml(q.cabinClass.replace(' Class', ''))}:</span><span>${Utils.escapeHtml(Utils.formatCurrency(q.profit, q.currencyCode || n.currencyCode))}</span></div>`).join('')}</div>`
+                                ? this.compactStackHtml(profitItems, 2, { wrapStack: true })
                                 : Utils.escapeHtml(Utils.formatCurrency(n.profit, n.currencyCode));
                             const profitCls = !multi ? (n.profit < 0 ? 'profit-loss' : 'profit-gain') : '';
 
@@ -12696,7 +12819,7 @@
                 // Follow-up reminders (exclude converted/closed inquiries)
                 const todayStr = Utils.getNowDateString();
                 const activeInqs = conv.activeEnquiries;
-                const followUps = activeInqs.filter(i => i.followUpDate && i.status !== 'Successful' && i.status !== 'Fail' && i.status !== 'lost');
+                const followUps = activeInqs.filter(i => i.followUpDate && !['Successful', 'converted', 'Booked', 'Unsuccessful', 'Fail', 'Lost', 'lost'].includes(i.status));
                 const overdue = followUps.filter(i => i.followUpDate < todayStr);
                 const dueToday = followUps.filter(i => i.followUpDate === todayStr);
                 const upcomingFollow = followUps.filter(i => i.followUpDate > todayStr);
@@ -12860,6 +12983,7 @@
                         <div class="metric-card-header"><div class="metric-card-title">Conversion Rate</div></div>
                         <div class="metric-value" style="color:var(--accent)">${convRate}%</div>
                         <div class="metric-label">${Utils.escapeHtml(convLabel)}</div>
+                        <div style="margin-top:4px;font-size:11px;color:#475569;font-weight:600;">${conv.underProcessCount} Under Process · ${conv.successfulCount} Successful · ${conv.unsuccessfulCount} Unsuccessful</div>
                     </div>
                 </div>
 
@@ -12980,21 +13104,21 @@
                 const { inqs, bks } = this.applyFilters(rawInqs, rawBks);
 
                 // 1. Enquiries Pipeline 3D Donut
-                const inqCounts = { 'New': 0, 'Contacted': 0, 'Quote Sent': 0, 'Follow-up': 0, 'Won/Booked': 0, 'Lost': 0 };
+                const inqCounts = { 'New': 0, 'Under Process': 0, 'Contacted': 0, 'Quote Sent': 0, 'Follow-up': 0, 'Successful': 0, 'Unsuccessful': 0 };
                 inqs.forEach(i => {
                     const s = i.status;
-                    if (s === 'New') inqCounts['New']++;
+                    if (s === 'Under Process') inqCounts['Under Process']++;
                     else if (s === 'Contacted') inqCounts['Contacted']++;
                     else if (s === 'Quote Sent') inqCounts['Quote Sent']++;
                     else if (s === 'Follow-up') inqCounts['Follow-up']++;
-                    else if (s === 'Successful' || s === 'converted' || s === 'Booked') inqCounts['Won/Booked']++;
-                    else if (s === 'Fail' || s === 'Lost' || s === 'Unsuccessful') inqCounts['Lost']++;
+                    else if (s === 'Successful' || s === 'converted' || s === 'Booked' || i.isConverted || i.convertedBookingId) inqCounts['Successful']++;
+                    else if (s === 'Unsuccessful' || s === 'Fail' || s === 'Lost') inqCounts['Unsuccessful']++;
                     else inqCounts['New']++;
                 });
                 ChartHelper.createDonut3D('dashInqDonut', {
                     labels: Object.keys(inqCounts),
                     data: Object.values(inqCounts),
-                    colors: ['#0ea5e9', '#8b5cf6', '#f59e0b', '#f97316', '#10b981', '#94a3b8'],
+                    colors: ['#0ea5e9', '#3b82f6', '#8b5cf6', '#f59e0b', '#f97316', '#10b981', '#e11d48'],
                     centerSub: 'Enquiries'
                 });
 
@@ -13858,16 +13982,28 @@
                     };
                     if (prefillData.convertedFromInquiryId) {
                         bk.convertedFromInquiryId = prefillData.convertedFromInquiryId;
-                        const origInq = Storage.getInquiries().find(x => x.id === prefillData.convertedFromInquiryId);
-                        if (origInq) {
-                            origInq.status = 'converted';
-                            origInq.isConverted = true;
-                            origInq.convertedBookingId = bk.id;
-                            origInq.convertedAt = new Date().toISOString();
-                            Storage.saveInquiry(origInq);
-                        }
                     }
                     Storage.saveBooking(bk);
+                    if (prefillData.convertedFromInquiryId) {
+                        const origInq = Storage.getInquiries().find(x => x.id === prefillData.convertedFromInquiryId);
+                        if (origInq) {
+                            const statusHistory = Array.isArray(origInq.statusHistory) ? [...origInq.statusHistory] : [];
+                            statusHistory.push({
+                                status: 'Successful',
+                                timestamp: new Date().toISOString(),
+                                changedBy: Auth.getUser()?.name || 'Staff',
+                                bookingId: bk.id
+                            });
+                            Storage.saveInquiry({
+                                ...origInq,
+                                status: 'Successful',
+                                isConverted: true,
+                                convertedBookingId: bk.id,
+                                convertedAt: new Date().toISOString(),
+                                statusHistory
+                            }, { isNew: false });
+                        }
+                    }
                     Utils.showToast('Success', prefillData.convertedFromInquiryId ? 'Converted to Booking!' : 'Booking added');
                     m.remove();
                     Router.navigate('my-bookings');
@@ -14089,9 +14225,9 @@
                     <div class="form-group"><label class="form-label">Status</label>
                         <select id="inqStatusFilter" class="form-select" onchange="Inquiries.applyFilters()">
                             <option value="all">All</option>
-                            <option value="process">Process</option>
-                            <option value="success">Success</option>
-                            <option value="fail">Fail</option>
+                            <option value="process">Under Process</option>
+                            <option value="success">Successful</option>
+                            <option value="fail">Unsuccessful</option>
                         </select>
                     </div>
                     <div class="form-group" style="flex:2;min-width:190px;"><label class="form-label">Search</label>
@@ -14118,7 +14254,7 @@
                 if (filter === 'all') return true;
                 const st = (i.status || '').toLowerCase();
                 if (filter === 'process') return ['under process', 'process', 'contacted', 'quote sent', 'follow-up', 'new'].includes(st);
-                if (filter === 'success') return ['successful', 'booked', 'won', 'confirmed'].includes(st);
+                if (filter === 'success') return ['successful', 'converted', 'booked', 'won', 'confirmed'].includes(st) || Boolean(i.isConverted || i.convertedBookingId);
                 if (filter === 'fail') return ['fail', 'unsuccessful', 'lost', 'rejected'].includes(st);
                 return st === String(filter).toLowerCase();
             },
@@ -14184,15 +14320,6 @@
                     ? (staffFilter === 'all' ? all : all.filter(i => (i.employeeId === staffFilter || i.assignedTo === staffFilter || i.createdBy === staffFilter)))
                     : all.filter(i => i.employeeId === u.id || i.assignedTo === u.id || i.createdBy === u.id || (i.employeeEmail && i.employeeEmail.toLowerCase() === (u.email || '').toLowerCase()));
 
-                // Exclude converted inquiries only once conversion is saved into a booking
-                const linkedBookingInqIds = new Set(
-                    Storage.getBookings().flatMap(b => [b.convertedFromInquiryId, b.inquiryId].filter(Boolean))
-                );
-                base = base.filter(i => {
-                    if (i.status !== 'converted' && !i.isConverted) return true;
-                    return !i.convertedBookingId && !linkedBookingInqIds.has(i.id);
-                });
-
                 const monthFilter = document.getElementById('inqMonthFilter')?.value || 'all';
                 const fromVal = document.getElementById('inqDateFrom')?.value || '';
                 const toVal = document.getElementById('inqDateTo')?.value || '';
@@ -14241,26 +14368,44 @@
             tableHtml(list) {
                 this.filteredList = list;
                 const groups = this.groupByMonth(list);
+                const allBookings = Storage.getBookings();
                 return TravelRecordUtil.renderSpreadsheet({
                     section: this.SECTION,
                     recordType: 'enquiry',
                     groups,
                     extraHeaders: ['ID / STATUS / STAFF'],
                     rowClickFn: i => `Inquiries.openPreview('${i.id}', this)`,
-                    extraCellsFn: i => `
+                    extraCellsFn: i => {
+                        const linkedBk = allBookings.find(b => b.id === i.convertedBookingId || b.convertedFromInquiryId === i.id || b.inquiryId === i.id);
+                        const displayStatus = (i.status === 'converted' || (!i.status && (i.isConverted || linkedBk))) ? 'Successful' : (i.status || 'New');
+                        const linkedTag = (linkedBk || i.convertedBookingId)
+                            ? `<div style="margin-top:3px;"><a href="javascript:void(0)" onclick="event.stopPropagation(); Preview.openBookingModal('${Utils.escapeHtml(linkedBk ? linkedBk.id : i.convertedBookingId)}')" style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#047857;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:6px;padding:1px 6px;text-decoration:none;"><i class="uil uil-link"></i> ${Utils.escapeHtml(linkedBk ? (linkedBk.invoiceNumber || linkedBk.id) : i.convertedBookingId)}</a></div>`
+                            : '';
+                        return `
                         <td>
                             <div class="font-mono" style="font-size:11px;font-weight:700;color:var(--primary);">${Utils.escapeHtml(i.id)}</div>
-                            <span class="badge ${Utils.getStatusBadgeClass(i.status)}" style="margin:2px 0;">${Utils.escapeHtml(i.status || 'New')}</span>
-                            <div style="font-size:10.5px;color:#475569;">${Utils.escapeHtml(i.createdByName || i.employeeName || 'Staff')}</div>
-                        </td>`,
-                    actionsFn: i => `
+                            <span class="badge ${Utils.getStatusBadgeClass(displayStatus)}" style="margin:2px 0;">${Utils.escapeHtml(displayStatus)}</span>
+                            ${linkedTag}
+                            <div style="font-size:10.5px;color:#475569;margin-top:2px;">${Utils.escapeHtml(i.createdByName || i.employeeName || 'Staff')}</div>
+                        </td>`;
+                    },
+                    actionsFn: i => {
+                        const linkedBk = allBookings.find(b => b.id === i.convertedBookingId || b.convertedFromInquiryId === i.id || b.inquiryId === i.id);
+                        const displayStatus = (i.status === 'converted' || (!i.status && (i.isConverted || linkedBk))) ? 'Successful' : (i.status || 'New');
+                        const isWon = Boolean(displayStatus === 'Successful' || displayStatus === 'Booked' || i.isConverted || linkedBk);
+                        return `
                         <div class="row-actions" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
                             <button class="btn-action btn-action-view" onclick="Inquiries.openPreview('${i.id}')" title="View Details"><i class="uil uil-eye"></i> View</button>
                             <button class="btn-action btn-action-edit" onclick="Inquiries.edit('${i.id}')" title="Edit Inquiry"><i class="uil uil-pen"></i> Edit</button>
-                            <button class="btn-action btn-action-book" style="background:#e0f2fe;color:#0369a1;border-color:#bae6fd;" onclick="Inquiries.convertToBooking('${i.id}')" title="Convert to Confirmed Booking"><i class="uil uil-plane-fly"></i> Convert to Booking</button>
+                            <button class="btn-action btn-action-process ${displayStatus === 'Under Process' ? 'is-active' : ''}" onclick="Inquiries.status('${i.id}', 'Under Process')" title="Mark Under Process"><i class="uil uil-clock"></i> Under Process</button>
+                            <button class="btn-action btn-action-unsuccessful ${displayStatus === 'Unsuccessful' ? 'is-active' : ''}" onclick="Inquiries.status('${i.id}', 'Unsuccessful')" title="Mark Unsuccessful"><i class="uil uil-times-circle"></i> Unsuccessful</button>
+                            ${!isWon
+                                ? `<button class="btn-action btn-action-book" style="background:#e0f2fe;color:#0369a1;border-color:#bae6fd;" onclick="Inquiries.convertToBooking('${i.id}')" title="Convert to Confirmed Booking"><i class="uil uil-plane-fly"></i> Convert to Booking</button>`
+                                : `<button class="btn-action btn-action-book" onclick="${linkedBk ? `Preview.openBookingModal('${Utils.escapeHtml(linkedBk.id)}')` : `Router.navigate('my-bookings')`}" title="View Linked Booking"><i class="uil uil-check-circle"></i> Booked</button>`}
                             ${Auth.getUser()?.role === 'admin' ? `<button class="btn-action btn-action-reassign" onclick="Inquiries.showReassignModal('inquiry', '${i.id}')" title="Reassign Staff"><i class="uil uil-exchange-alt"></i> Reassign</button>` : ''}
                             <button class="btn-action btn-action-delete" onclick="Inquiries.del('${i.id}')" title="Delete Inquiry"><i class="uil uil-trash-alt"></i> Delete</button>
-                        </div>`
+                        </div>`;
+                    }
                 });
             },
             applyFilters() {
@@ -14451,8 +14596,8 @@
                             <option value="Quote Sent" ${inq.status === 'Quote Sent' ? 'selected' : ''}>3. Quote Sent</option>
                             <option value="Follow-up" ${inq.status === 'Follow-up' ? 'selected' : ''}>4. Follow-up</option>
                             <option value="Under Process" ${inq.status === 'Under Process' ? 'selected' : ''}>5. Under Process</option>
-                            <option value="Successful" ${inq.status === 'Successful' ? 'selected' : ''}>6. Booked / Won</option>
-                            <option value="Fail" ${inq.status === 'Fail' ? 'selected' : ''}>Lost</option>
+                            <option value="Successful" ${inq.status === 'Successful' || inq.status === 'converted' ? 'selected' : ''}>6. Successful (Booked / Won)</option>
+                            <option value="Unsuccessful" ${inq.status === 'Unsuccessful' || inq.status === 'Fail' || inq.status === 'Lost' ? 'selected' : ''}>7. Unsuccessful</option>
                         </select>
                     </div>
                 </div>
@@ -14533,13 +14678,17 @@
             status(id, s) {
                 const inq = Storage.getInquiries().find(i => i.id === id);
                 if (!inq) return;
-                if (s === 'Successful') this.convertToBooking(inq.id);
-                else if (s === 'Unsuccessful') this.fail(inq);
-                else {
-                    Storage.saveInquiry({ ...inq, status: s }, { isNew: false });
-                    Utils.showToast('Updated', `Status: ${s}`);
-                    Router.navigate('inquiries');
+                if (s === 'Successful') {
+                    this.convertToBooking(inq.id);
+                    return;
                 }
+                const statusHistory = Array.isArray(inq.statusHistory) ? [...inq.statusHistory] : [];
+                if (inq.status !== s) {
+                    statusHistory.push({ status: s, timestamp: new Date().toISOString(), changedBy: Auth.getUser()?.name || 'Staff' });
+                }
+                Storage.saveInquiry({ ...inq, status: s, statusHistory }, { isNew: false });
+                Utils.showToast('Updated', `Status marked: ${s}`);
+                Router.navigate('inquiries');
             },
             book(inq) {
                 const today = new Date().toISOString().split('T')[0];
@@ -14691,7 +14840,11 @@
                 const m = Modal.show('Mark Unsuccessful', html);
                 document.getElementById('failForm').onsubmit = e => {
                     e.preventDefault();
-                    Storage.saveInquiry({ ...inq, status: 'Unsuccessful', reason: document.getElementById('reason').value }, { isNew: false });
+                    const statusHistory = Array.isArray(inq.statusHistory) ? [...inq.statusHistory] : [];
+                    if (inq.status !== 'Unsuccessful') {
+                        statusHistory.push({ status: 'Unsuccessful', timestamp: new Date().toISOString(), changedBy: Auth.getUser()?.name || 'Staff' });
+                    }
+                    Storage.saveInquiry({ ...inq, status: 'Unsuccessful', reason: document.getElementById('reason').value, statusHistory }, { isNew: false });
                     Utils.showToast('Updated', 'Marked unsuccessful');
                     Modal.close();
                     Router.navigate('inquiries');
@@ -15239,21 +15392,21 @@
                 });
 
                 // 4. Enquiries Donut
-                const inqFunnel = { 'New': 0, 'Contacted': 0, 'Quote Sent': 0, 'Follow-up': 0, 'Booked': 0, 'Lost': 0 };
+                const inqFunnel = { 'New': 0, 'Under Process': 0, 'Contacted': 0, 'Quote Sent': 0, 'Follow-up': 0, 'Successful': 0, 'Unsuccessful': 0 };
                 inqs.forEach(i => {
                     const s = i.status;
-                    if (s === 'New') inqFunnel['New']++;
+                    if (s === 'Under Process') inqFunnel['Under Process']++;
                     else if (s === 'Contacted') inqFunnel['Contacted']++;
                     else if (s === 'Quote Sent') inqFunnel['Quote Sent']++;
                     else if (s === 'Follow-up') inqFunnel['Follow-up']++;
-                    else if (s === 'Successful' || s === 'converted' || s === 'Booked') inqFunnel['Booked']++;
-                    else if (s === 'Fail' || s === 'Lost' || s === 'Unsuccessful') inqFunnel['Lost']++;
+                    else if (s === 'Successful' || s === 'converted' || s === 'Booked' || i.isConverted || i.convertedBookingId) inqFunnel['Successful']++;
+                    else if (s === 'Unsuccessful' || s === 'Fail' || s === 'Lost') inqFunnel['Unsuccessful']++;
                     else inqFunnel['New']++;
                 });
                 ChartHelper.createDonut3D('repInqDonut', {
                     labels: Object.keys(inqFunnel),
                     data: Object.values(inqFunnel),
-                    colors: ['#0ea5e9', '#8b5cf6', '#f59e0b', '#f97316', '#10b981', '#94a3b8'],
+                    colors: ['#0ea5e9', '#3b82f6', '#8b5cf6', '#f59e0b', '#f97316', '#10b981', '#e11d48'],
                     centerSub: 'Enquiries'
                 });
 
