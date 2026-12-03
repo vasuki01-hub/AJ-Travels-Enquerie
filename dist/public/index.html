@@ -6362,32 +6362,65 @@
             getAllInquiriesRaw() {
                 return this._ensureInquiries();
             },
-            saveInquiry(i) {
+            saveInquiry(i, opts = {}) {
                 const u = Auth.getUser();
                 const fbUid = window.Firebase?.auth?.currentUser?.uid || u?.id;
+                const record = { ...i };
                 if (u && fbUid) {
-                    i.employeeId = i.employeeId || fbUid;
-                    i.employeeName = i.employeeName || u.name;
-                    i.employeeEmail = i.employeeEmail || u.email;
-                    i.assignedTo = i.assignedTo || fbUid;
-                    i.createdBy = i.createdBy || fbUid;
-                    i.createdByName = i.createdByName || u.name;
-                    i.creatorRank = i.creatorRank || u.rank || 'Travel Consultant';
+                    record.employeeId = record.employeeId || fbUid;
+                    record.employeeName = record.employeeName || u.name;
+                    record.employeeEmail = record.employeeEmail || u.email;
+                    record.assignedTo = record.assignedTo || fbUid;
+                    record.createdBy = record.createdBy || fbUid;
+                    record.createdByName = record.createdByName || u.name;
+                    record.creatorRank = record.creatorRank || u.rank || 'Travel Consultant';
                 }
-                const a = this._ensureInquiries();
-                const idx = a.findIndex(x => x.id === i.id);
+                const a = [...this._ensureInquiries()];
+                const forceNew = opts.isNew === true;
+                if (forceNew) {
+                    delete record._fsDocId;
+                    const existingIds = new Set(a.flatMap(x => [x?.id, x?._fsDocId]).filter(Boolean).map(String));
+                    if (!record.id || existingIds.has(String(record.id))) {
+                        let candidate = '';
+                        do {
+                            const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+                            candidate = `INQ-${Date.now()}-${rand}`;
+                        } while (existingIds.has(candidate));
+                        record.id = candidate;
+                    }
+                    a.push(record);
+                    this._writeInquiries(a);
+                    FirestoreSync.saveDoc('inquiries', record.id, record);
+                    Audit.log('create_inquiry', record.id, { client: record.name || record.clientName, status: record.status });
+                    if (typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
+                        Settings.notifyEvent('bookingAlerts', 'New Enquiry Added', `Enquiry logged for ${record.name || record.clientName || 'Client'}`);
+                    }
+                    return record;
+                }
+                const idx = record.id ? a.findIndex(x => x.id === record.id || (record._fsDocId && x._fsDocId === record._fsDocId)) : -1;
                 const isNew = idx < 0;
+                if (!record.id) {
+                    const existingIds = new Set(a.flatMap(x => [x?.id, x?._fsDocId]).filter(Boolean).map(String));
+                    let candidate = '';
+                    do {
+                        const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+                        candidate = `INQ-${Date.now()}-${rand}`;
+                    } while (existingIds.has(candidate));
+                    record.id = candidate;
+                }
                 if (!isNew && u) {
-                    i.lastEditedByName = u.name;
-                    i.lastEditedAt = new Date().toISOString();
+                    record.lastEditedByName = u.name;
+                    record.lastEditedAt = new Date().toISOString();
                 }
-                idx >= 0 ? a[idx] = i : a.push(i);
+                if (idx >= 0) a[idx] = record;
+                else a.push(record);
                 this._writeInquiries(a);
-                FirestoreSync.saveDoc('inquiries', i.id, i);
-                Audit.log(isNew ? 'create_inquiry' : 'update_inquiry', i.id, { client: i.name || i.clientName, status: i.status });
+                FirestoreSync.saveDoc('inquiries', record.id, record);
+                Audit.log(isNew ? 'create_inquiry' : 'update_inquiry', record.id, { client: record.name || record.clientName, status: record.status });
                 if (isNew && typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
-                    Settings.notifyEvent('bookingAlerts', 'New Enquiry Added', `Enquiry logged for ${i.name || i.clientName || 'Client'}`);
+                    Settings.notifyEvent('bookingAlerts', 'New Enquiry Added', `Enquiry logged for ${record.name || record.clientName || 'Client'}`);
                 }
+                return record;
             },
             _deleteRecord(col, arr, id) {
                 const matches = arr.filter(x => x.id === id || x._fsDocId === id);
@@ -8160,7 +8193,15 @@
                 const abs = Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 return `${sign}${sym} ${abs}`.replace(/\.00$/, '');
             },
-            monthKey(d) { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; },
+            monthKey(d) {
+                if (!d) return '';
+                const s = String(d).trim();
+                const m = s.match(/^(\d{4})-(\d{2})(?:-\d{2})?/);
+                if (m && !s.includes('T')) return `${m[1]}-${m[2]}`;
+                const x = new Date(s);
+                if (Number.isNaN(x.getTime())) return '';
+                return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+            },
             monthLabel(key) { const [y, m] = key.split('-'); return new Date(Number(y), Number(m) - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' }); },
             startOfMonth(d) { const x = new Date(d); return new Date(x.getFullYear(), x.getMonth(), 1); },
             endOfMonth(d) { const x = new Date(d); return new Date(x.getFullYear(), x.getMonth() + 1, 0, 23, 59, 59, 999); },
@@ -9324,8 +9365,9 @@
                         clientFareAdult: 0, clientFareYouth: 0, clientFareChild: 0, clientFareInfant: 0,
                         totalNet: 0, totalFareQuoted: 0, profit: 0
                     };
+                    const { id: _cqId, ...primaryFields } = primary;
                     return {
-                        ...primary,
+                        ...primaryFields,
                         currencyCode,
                         cabinClass: primary.cabinClass,
                         baggage: primary.baggage,
@@ -11540,6 +11582,9 @@
                 document.querySelectorAll('#inlinePreview').forEach(el => el.remove());
                 document.querySelectorAll('.page-split').forEach(el => el.classList.remove('preview-open'));
                 document.querySelectorAll('.tr-selected').forEach(el => el.classList.remove('tr-selected'));
+                if (typeof Inquiries !== 'undefined' && typeof Inquiries.resetModalState === 'function') {
+                    Inquiries.resetModalState();
+                }
                 if (typeof Modal !== 'undefined') Modal.close();
             },
             mount(containerId, html) {
@@ -11780,7 +11825,18 @@
                         </div>
                         <button type="button" class="btn btn-outline btn-sm" onclick="Modal.close()"><i class="uil uil-times"></i> Close</button>
                     </div>`;
-                return Modal.open({ title, desc, html: bodyHtml, footer, wide: true });
+                return Modal.open({
+                    title,
+                    desc,
+                    html: bodyHtml,
+                    footer,
+                    wide: true,
+                    onClose: () => {
+                        if (!isBooking && typeof Inquiries !== 'undefined' && typeof Inquiries.resetModalState === 'function') {
+                            Inquiries.resetModalState();
+                        }
+                    }
+                });
             },
             openBookingModal(id) {
                 return this._openRecordModal('booking', id);
@@ -11792,6 +11848,7 @@
 
         /* ---------- Modal ---------- */
         const Modal = {
+            _onClose: null,
             show(title, content, desc = '', wide = false) {
                 if (typeof desc === 'object' && desc !== null) {
                     return this.open({ title, html: content, ...desc });
@@ -11800,7 +11857,7 @@
             },
             open(opts, secondArg = '') {
                 this.close();
-                let title = '', html = '', footer = '', desc = '', wide = false;
+                let title = '', html = '', footer = '', desc = '', wide = false, onClose = null;
                 if (typeof opts === 'string') {
                     title = opts;
                     html = secondArg || '';
@@ -11810,7 +11867,9 @@
                     footer = opts.footer || '';
                     desc = opts.desc || opts.description || '';
                     wide = Boolean(opts.wide);
+                    onClose = typeof opts.onClose === 'function' ? opts.onClose : null;
                 }
+                this._onClose = onClose;
                 const o = document.createElement('div');
                 o.className = 'modal-overlay';
                 o.innerHTML = `
@@ -11826,11 +11885,19 @@
                 ${footer ? `<div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid #e2e8f0;margin-top:16px; padding-bottom: 15px;">${footer}</div>` : ''}
             </div>`;
                 document.body.appendChild(o);
-                o.addEventListener('click', e => { if (e.target === o) o.remove(); });
+                o.addEventListener('click', e => { if (e.target === o) this.close(); });
                 return o;
             },
             close() {
                 document.querySelectorAll('.modal-overlay').forEach(el => el.remove());
+                const cb = this._onClose;
+                this._onClose = null;
+                if (typeof cb === 'function') {
+                    try { cb(); } catch (_) { }
+                }
+                if (typeof Inquiries !== 'undefined' && typeof Inquiries.resetModalState === 'function') {
+                    Inquiries.resetModalState();
+                }
             }
         };
 
@@ -13284,8 +13351,29 @@
         /* ---------- Inquiries ---------- */
         const Inquiries = {
             SECTION: 'inquiries',
-            showModal() { this.add(); },
+            editingId: null,
+            previewId: null,
+            showModal(prefill = {}) { this.add(prefill); },
             _uploadedDocs: [],
+            resetModalState() {
+                this.editingId = null;
+                this.previewId = null;
+                this._uploadedDocs = [];
+                document.querySelectorAll('#inqTableArea .tr-selected').forEach(r => r.classList.remove('tr-selected'));
+            },
+            generateUniqueId() {
+                const existingIds = new Set(
+                    (Storage.getAllInquiriesRaw() || []).flatMap(x => [x?.id, x?._fsDocId]).filter(Boolean).map(String)
+                );
+                let candidate = '';
+                let attempts = 0;
+                do {
+                    const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+                    candidate = `INQ-${Date.now()}-${rand}`;
+                    attempts++;
+                } while (existingIds.has(candidate) && attempts < 25);
+                return candidate;
+            },
             handleFiles(e) {
                 const files = Array.from(e.target.files || []);
                 const list = document.getElementById('cDocList');
@@ -13382,7 +13470,6 @@
                 Router.navigate(window.location.hash.slice(1) || 'inquiries');
             },
 
-            previewId: null,
             defaultRange() {
                 const now = new Date();
                 const start = Utils.startOfMonth(now);
@@ -13519,8 +13606,8 @@
                 const staffFilter = (u.role === 'admin') ? (document.getElementById('inqStaffFilter')?.value || Storage._adminStaffFilter || 'all') : u.id;
 
                 let base = (u.role === 'admin')
-                    ? (staffFilter === 'all' ? all : all.filter(i => (i.employeeId === staffFilter || i.createdBy === staffFilter)))
-                    : all.filter(i => i.employeeId === u.id || i.createdBy === u.id);
+                    ? (staffFilter === 'all' ? all : all.filter(i => (i.employeeId === staffFilter || i.assignedTo === staffFilter || i.createdBy === staffFilter)))
+                    : all.filter(i => i.employeeId === u.id || i.assignedTo === u.id || i.createdBy === u.id || (i.employeeEmail && i.employeeEmail.toLowerCase() === (u.email || '').toLowerCase()));
 
                 // Exclude converted inquiries only once conversion is saved into a booking
                 const linkedBookingInqIds = new Set(
@@ -13614,10 +13701,11 @@
             openPreview(id, rowEl) {
                 const inq = Storage.getInquiries().find(i => i.id === id);
                 if (!inq) return;
+                Preview.openInquiryModal(id);
+                this.editingId = null;
                 this.previewId = id;
                 document.querySelectorAll('#inqTableArea .tr-selected').forEach(r => r.classList.remove('tr-selected'));
                 if (rowEl) rowEl.classList.add('tr-selected');
-                Preview.openInquiryModal(id);
             },
             exportPdf() {
                 const list = this.getFiltered();
@@ -13630,10 +13718,13 @@
                 ExportUtil.downloadSpreadsheetExcel('Inquiries_Spreadsheet', groups, { recordType: 'enquiry', bannerSuffix: 'ENQ' });
             },
             PAY_MODES: ['Cash', 'Card', 'Online-Bank Transfer', 'Others'],
-            add() {
-                Inquiries._uploadedDocs = [];
+            add(prefill = {}) {
+                this.resetModalState();
+                const safePrefill = (prefill && typeof prefill === 'object') ? prefill : {};
+                const prefillDeparture = String(safePrefill.travelDate || safePrefill.departureDate || '').slice(0, 10);
                 const today = Utils.getNowDateString();
                 const html = `<form id="addForm" class="space-y-4">
+            <input type="hidden" id="inqEditingId" value="">
             <div class="grid grid-cols-2 gap-4">
                 <div class="form-group"><label class="form-label">Client / Main Contact Name *</label><input type="text" id="cName" class="form-input" required></div>
                 <div class="form-group"><label class="form-label">Contact No. (with Country Code) *</label><input type="text" id="cPhone" class="form-input" placeholder="e.g. +44 7950404500" required oninput="Inquiries.checkDuplicate(this.value)"></div>
@@ -13655,7 +13746,7 @@
             <div class="duplicate-warning hidden" id="inqDupWarn"></div>
             <div class="grid grid-cols-3 gap-4">
                 <div class="form-group"><label class="form-label">Enquiry Date *</label><input type="date" id="cInqDate" class="form-input" value="${today}" required></div>
-                <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="cDate" class="form-input" required></div>
+                <div class="form-group"><label class="form-label">Departure Date *</label><input type="date" id="cDate" class="form-input" value="${Utils.escapeHtml(prefillDeparture)}" required></div>
                 <div class="form-group" id="cReturnDateWrap" style="display:none;"><label class="form-label">Return Dates (Optional)</label><input type="date" id="cReturnDate" class="form-input" oninput="FlightUtil.syncReturnDate('inq', this.value)"></div>
             </div>
             <div class="grid grid-cols-2 gap-4">
@@ -13680,16 +13771,24 @@
             </div>
             <div class="form-group"><label class="form-label">Remarks / Description (Multi-line — credits, cancellations, refunds &amp; alerts auto-highlight in red)</label><textarea id="cDesc" class="form-textarea" rows="3"></textarea></div>
             <div class="form-actions">
-                <button type="button" class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
+                <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
                 <button type="submit" class="btn btn-primary">Create Enquiry</button>
             </div>
         </form>`;
-                const m = Modal.show('New Inquiry', html, '', true);
-                document.getElementById('addForm').onsubmit = e => {
+                Modal.show('New Inquiry', html, { wide: true, onClose: () => Inquiries.resetModalState() });
+                this.editingId = null;
+                const addForm = document.getElementById('addForm');
+                addForm.onsubmit = e => {
                     e.preventDefault();
+                    if (addForm.dataset.submitting === 'true') return;
                     const u = Auth.getUser();
                     const type = document.getElementById('cType').value;
                     if (!type) { Utils.showToast('Required', 'Please select a type', 'error'); return; }
+                    addForm.dataset.submitting = 'true';
+                    const submitBtn = addForm.querySelector('button[type="submit"]');
+                    if (submitBtn) submitBtn.disabled = true;
+
+                    this.editingId = null;
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('inq');
                     const directRet = document.getElementById('cReturnDate')?.value || '';
@@ -13697,8 +13796,9 @@
                     const inqDateVal = document.getElementById('cInqDate').value;
                     const depDateVal = document.getElementById('cDate').value;
                     const rem = document.getElementById('cDesc').value;
+                    const initialStatus = document.getElementById('cStatusStage')?.value || 'New';
+                    const newId = this.generateUniqueId();
                     const inq = {
-                        id: 'INQ' + Date.now(),
                         clientName: document.getElementById('cName').value.trim(),
                         contactNumber: document.getElementById('cPhone').value.trim(),
                         email: document.getElementById('cEmail').value.trim(),
@@ -13711,19 +13811,22 @@
                         followUpDate: document.getElementById('cFollowUp')?.value || '',
                         remarks: rem,
                         description: rem,
-                        status: document.getElementById('cStatusStage')?.value || 'New',
-                        statusHistory: [{ status: document.getElementById('cStatusStage')?.value || 'New', timestamp: new Date().toISOString(), changedBy: u.name }],
+                        status: initialStatus,
+                        statusHistory: [{ status: initialStatus, timestamp: new Date().toISOString(), changedBy: u?.name || 'Staff' }],
                         inquiryDate: new Date(inqDateVal + 'T12:00:00').toISOString(),
-                        documents: Inquiries._uploadedDocs || [],
-                        employeeId: u.id,
-                        employeeName: u.name,
+                        documents: Array.isArray(Inquiries._uploadedDocs) ? Inquiries._uploadedDocs.map(d => ({ ...d })) : [],
+                        employeeId: u?.id || '',
+                        employeeName: u?.name || 'Staff',
                         ...fareData,
                         ...tripData,
-                        returnDate: finalReturn
+                        returnDate: finalReturn,
+                        id: newId
                     };
-                    Storage.saveInquiry(inq);
+                    const targetMonth = Utils.monthKey(inqDateVal || depDateVal);
+                    Storage.saveInquiry(inq, { isNew: true });
+                    if (targetMonth) MonthGroups.ensure(this.SECTION).add(targetMonth);
                     Utils.showToast('Success', 'Inquiry added');
-                    m.remove();
+                    Modal.close();
                     Router.navigate('inquiries');
                 };
             },
@@ -13732,14 +13835,15 @@
                 if (wrap) wrap.classList.remove('hidden');
             },
             edit(id) {
-                const inq = Storage.getInquiries().find(i => i.id === id);
+                const inq = Storage.getInquiries().find(i => i.id === id || i._fsDocId === id);
                 if (!inq) return;
-                Inquiries._uploadedDocs = Array.isArray(inq.documents) ? [...inq.documents] : [];
+                this.resetModalState();
+                Inquiries._uploadedDocs = Array.isArray(inq.documents) ? inq.documents.map(d => ({ ...d })) : [];
                 const n = TravelRecordUtil.normalize(inq);
 
                 const html = `
             <form id="editForm" class="space-y-4">
-                <input type="hidden" value="${inq.id}">
+                <input type="hidden" id="editInquiryId" value="${Utils.escapeHtml(inq.id)}">
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-group"><label class="form-label">Client / Main Contact Name *</label><input type="text" id="eName" class="form-input" value="${Utils.escapeHtml(inq.clientName || n.passengersList[0]?.name || '')}" required></div>
                     <div class="form-group"><label class="form-label">Contact No. (with Country Code) *</label><input type="text" id="ePhone" class="form-input" value="${Utils.escapeHtml(n.contactNumber)}" required oninput="Inquiries.checkDuplicate(this.value)"></div>
@@ -13797,9 +13901,16 @@
                 </div>
             </form>`;
 
-                const m = Modal.show('Edit Inquiry', html, '', true);
-                document.getElementById('editForm').onsubmit = e => {
+                Modal.show('Edit Inquiry', html, { wide: true, onClose: () => Inquiries.resetModalState() });
+                this.editingId = inq.id;
+                const editForm = document.getElementById('editForm');
+                editForm.onsubmit = e => {
                     e.preventDefault();
+                    if (editForm.dataset.submitting === 'true') return;
+                    const targetId = this.editingId || document.getElementById('editInquiryId')?.value || inq.id;
+                    const latest = Storage.getInquiries().find(i => i.id === targetId || i._fsDocId === targetId) || inq;
+                    editForm.dataset.submitting = 'true';
+
                     const fareData = Utils.extractFareData();
                     const tripData = FlightUtil.collectTripData('einq');
                     const directRet = document.getElementById('eReturnDate')?.value || '';
@@ -13807,32 +13918,39 @@
                     const inqDateVal = document.getElementById('eInqDate').value;
                     const depDateVal = document.getElementById('eDate').value;
                     const rem = document.getElementById('eDesc').value;
-                    inq.clientName = document.getElementById('eName').value.trim();
-                    inq.contactNumber = document.getElementById('ePhone').value.trim();
-                    inq.email = document.getElementById('eEmail').value.trim();
-                    inq.inquiryFor = document.getElementById('eType').value;
-                    inq.fromLocation = document.getElementById('eFrom').value;
-                    inq.destination = document.getElementById('eDest').value;
-                    inq.bookingDate = inqDateVal;
-                    inq.departureDate = depDateVal;
-                    inq.travelDate = depDateVal;
-                    inq.inquiryDate = new Date(inqDateVal + 'T12:00:00').toISOString();
-                    inq.followUpDate = document.getElementById('eFollowUp')?.value || '';
-                    inq.remarks = rem;
-                    inq.description = rem;
-                    const oldStatus = inq.status;
-                    const newStatus = document.getElementById('eStatusStage')?.value || inq.status || 'New';
-                    inq.status = newStatus;
+                    const oldStatus = latest.status;
+                    const newStatus = document.getElementById('eStatusStage')?.value || latest.status || 'New';
+                    const statusHistory = Array.isArray(latest.statusHistory) ? [...latest.statusHistory] : [];
                     if (oldStatus !== newStatus) {
-                        inq.statusHistory = inq.statusHistory || [];
-                        inq.statusHistory.push({ status: newStatus, timestamp: new Date().toISOString(), changedBy: Auth.getUser()?.name || 'Staff' });
+                        statusHistory.push({ status: newStatus, timestamp: new Date().toISOString(), changedBy: Auth.getUser()?.name || 'Staff' });
                     }
-                    inq.documents = Inquiries._uploadedDocs;
-                    Object.assign(inq, tripData, { returnDate: finalReturn }, fareData);
+                    const updated = {
+                        ...latest,
+                        clientName: document.getElementById('eName').value.trim(),
+                        contactNumber: document.getElementById('ePhone').value.trim(),
+                        email: document.getElementById('eEmail').value.trim(),
+                        inquiryFor: document.getElementById('eType').value,
+                        fromLocation: document.getElementById('eFrom').value,
+                        destination: document.getElementById('eDest').value,
+                        bookingDate: inqDateVal,
+                        departureDate: depDateVal,
+                        travelDate: depDateVal,
+                        inquiryDate: new Date(inqDateVal + 'T12:00:00').toISOString(),
+                        followUpDate: document.getElementById('eFollowUp')?.value || '',
+                        remarks: rem,
+                        description: rem,
+                        status: newStatus,
+                        statusHistory,
+                        documents: Array.isArray(Inquiries._uploadedDocs) ? Inquiries._uploadedDocs.map(d => ({ ...d })) : [],
+                        ...tripData,
+                        returnDate: finalReturn,
+                        ...fareData,
+                        id: latest.id
+                    };
 
-                    Storage.saveInquiry(inq);
+                    Storage.saveInquiry(updated, { isNew: false });
                     Utils.showToast('Success', 'Inquiry updated');
-                    m.remove();
+                    Modal.close();
                     Router.navigate('inquiries');
                 };
             },
@@ -13843,8 +13961,7 @@
                 if (s === 'Successful') this.convertToBooking(inq.id);
                 else if (s === 'Unsuccessful') this.fail(inq);
                 else {
-                    inq.status = s;
-                    Storage.saveInquiry(inq);
+                    Storage.saveInquiry({ ...inq, status: s }, { isNew: false });
                     Utils.showToast('Updated', `Status: ${s}`);
                     Router.navigate('inquiries');
                 }
@@ -13938,11 +14055,9 @@
                     if (paidAmount !== undefined && !Number.isNaN(paidAmount)) bk.paidAmount = paidAmount;
                     if (partialPayments && partialPayments.length > 0) bk.partialPayments = partialPayments;
                     Storage.saveBooking(bk);
-                    inq.status = 'Successful';
-                    inq.closingDate = issuedDate;
-                    Storage.saveInquiry(inq);
+                    Storage.saveInquiry({ ...inq, status: 'Successful', closingDate: issuedDate }, { isNew: false });
                     Utils.showToast('Success', 'Booking created');
-                    m.remove();
+                    Modal.close();
                     Router.navigate('inquiries');
                 };
             },
@@ -14001,11 +14116,9 @@
                 const m = Modal.show('Mark Unsuccessful', html);
                 document.getElementById('failForm').onsubmit = e => {
                     e.preventDefault();
-                    inq.status = 'Unsuccessful';
-                    inq.reason = document.getElementById('reason').value;
-                    Storage.saveInquiry(inq);
+                    Storage.saveInquiry({ ...inq, status: 'Unsuccessful', reason: document.getElementById('reason').value }, { isNew: false });
                     Utils.showToast('Updated', 'Marked unsuccessful');
-                    m.remove();
+                    Modal.close();
                     Router.navigate('inquiries');
                 };
             },
@@ -21773,7 +21886,7 @@
                 }, 100);
                 if (page === 'my-bookings') setTimeout(() => MyBookings.afterRender(), 50);
                 if (page === 'inquiries') {
-                    Inquiries.previewId = null;
+                    if (typeof Inquiries.resetModalState === 'function') Inquiries.resetModalState();
                     Preview.close();
                     setTimeout(() => { Inquiries.applyFilters(); animateElements(); }, 50);
                 }
