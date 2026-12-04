@@ -5445,7 +5445,7 @@
                     }).catch(() => { });
                     return;
                 }
-                navigator.serviceWorker.register('serviceWorker.js?v=9').then(reg => {
+                navigator.serviceWorker.register('serviceWorker.js?v=10').then(reg => {
                     if (reg && typeof reg.update === 'function') reg.update().catch(() => { });
                 }).catch(() => { });
             });
