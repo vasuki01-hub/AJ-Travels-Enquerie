@@ -9925,7 +9925,9 @@
                 const val = TravelRecordUtil.checkPassportValidity(pp.dateOfExpiry, depDate);
                 if (pp.bioImage && pp.bioImage.data) this._paxBioImages[rowId] = pp.bioImage;
 
-                const hasPrefsData = tp.mealCode !== 'Standard / None' || tp.seatPref !== 'No Preference' || tp.ffNumber || tp.ssrCodes.length || tp.ssrNote || tp.mealNote;
+                const hasEmD = Array.isArray(normP.emdReceipts) && normP.emdReceipts.length > 0;
+                const emdDisplayStr = normP.emdReceipts.map(r => `${r.number || ''}${r.amount ? ` (${r.currency || 'GBP'} ${Number(r.amount).toFixed(2)})` : ''}${r.tag ? ` [${r.tag}]` : ''}`).filter(Boolean).join(', ');
+                const hasPrefsData = tp.mealCode !== 'Standard / None' || tp.seatPref !== 'No Preference' || Boolean(tp.assignedSeats) || Boolean(normP.eTicketNumber) || hasEmD || tp.ffNumber || tp.ssrCodes.length || tp.ssrNote || tp.mealNote;
                 const hasPpData = Boolean(pp.number || pp.surname || pp.givenNames || pp.dateOfExpiry || pp.dob);
                 const isCustomCountry = pp.issuingCountry && !TravelRecordUtil.COUNTRY_CODES.includes(pp.issuingCountry);
                 const selectedCountry = isCustomCountry ? 'OTHER' : (pp.issuingCountry || '');
@@ -9937,6 +9939,9 @@
                     : '';
 
                 const prefSummary = [
+                    normP.eTicketNumber ? `TKT:${normP.eTicketNumber}` : '',
+                    hasEmD ? `EMD:${normP.emdReceipts.length}` : '',
+                    tp.assignedSeats ? tp.assignedSeats : '',
                     tp.mealCode && tp.mealCode !== 'Standard / None' ? tp.mealCode.split(' - ')[0] : '',
                     tp.seatPref && tp.seatPref !== 'No Preference' ? tp.seatPref : '',
                     tp.ssrCodes.length ? tp.ssrCodes.join('+') : ''
@@ -9945,13 +9950,23 @@
                 return `
                 <div class="pax-sub-acc${hasPrefsData ? ' is-open' : ''}">
                     <div class="pax-sub-header" onclick="Utils.togglePaxSub(this)">
-                        <span><i class="uil uil-utensils" style="color:#4338CA;"></i> Travel Preferences &amp; Special Requests (SSR)</span>
+                        <span><i class="uil uil-utensils" style="color:#4338CA;"></i> E-Ticket, Seats, Travel Preferences &amp; SSR</span>
                         <span style="display:flex;align-items:center;gap:8px;">
                             <span class="pax-pref-summary" style="font-size:11px;color:#475569;font-weight:700;">${this.escapeHtml(prefSummary)}</span>
                             <span class="pax-sub-chev">${hasPrefsData ? '▲' : '▼'}</span>
                         </span>
                     </div>
                     <div class="pax-sub-body">
+                        <div class="grid grid-cols-2 gap-4" style="margin-bottom:10px;">
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#0F172A;">E-Ticket Number (FA PAX)</label>
+                                <input type="text" class="form-input font-mono pax-eticket" placeholder="e.g. 098-3952836799" value="${this.escapeHtml(normP.eTicketNumber || '')}">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#0F172A;">EMD / Ancillary Receipts (DTAI)</label>
+                                <input type="text" class="form-input font-mono pax-emd" placeholder="e.g. 098-4220287687 (GBP 24.40) [E9]" value="${this.escapeHtml(emdDisplayStr)}">
+                            </div>
+                        </div>
                         <div class="grid grid-cols-2 gap-4" style="margin-bottom:10px;">
                             <div class="pax-meal-wrap">
                                 <label style="font-size:11px;font-weight:700;color:#475569;">Meal Preference</label>
@@ -9969,10 +9984,18 @@
                             </div>
                         </div>
                         <div style="margin-bottom:10px;">
-                            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Seat Preference</label>
-                            <input type="hidden" class="pax-seat-val" value="${this.escapeHtml(tp.seatPref || 'No Preference')}">
-                            <div class="pax-seat-group">
-                                ${TravelRecordUtil.SEAT_PREFS.map(sp => `<button type="button" class="pax-seat-pill ${(tp.seatPref || 'No Preference') === sp ? 'active' : ''}" onclick="Utils.selectSeatPill(this, '${this.escapeHtml(sp)}')">${this.escapeHtml(sp)}</button>`).join('')}
+                            <div class="grid grid-cols-2 gap-4" style="margin-bottom:6px;">
+                                <div>
+                                    <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Seat Preference</label>
+                                    <input type="hidden" class="pax-seat-val" value="${this.escapeHtml(tp.seatPref || 'No Preference')}">
+                                    <div class="pax-seat-group">
+                                        ${TravelRecordUtil.SEAT_PREFS.map(sp => `<button type="button" class="pax-seat-pill ${(tp.seatPref || 'No Preference') === sp ? 'active' : ''}" onclick="Utils.selectSeatPill(this, '${this.escapeHtml(sp)}')">${this.escapeHtml(sp)}</button>`).join('')}
+                                    </div>
+                                </div>
+                                <div>
+                                    <label style="font-size:11px;font-weight:700;color:#0F172A;display:block;margin-bottom:4px;">Assigned Seat(s) (SSR RQST)</label>
+                                    <input type="text" class="form-input font-mono pax-assigned-seats" placeholder="e.g. LGW-AMD: 18D, AMD-LGW: 18D" value="${this.escapeHtml(tp.assignedSeats || '')}">
+                                </div>
                             </div>
                         </div>
                         <div>
@@ -10854,15 +10877,27 @@
                         });
                         if (name || netFare || quotedFare || nodes.length === 1) {
                             const paxObj = { name: name || 'Passenger', category, netFare, quotedFare, baggage: bag };
-                            if (node.querySelector('.pax-meal-sel') || node.querySelector('.pax-pp-number')) {
+                            if (node.querySelector('.pax-meal-sel') || node.querySelector('.pax-pp-number') || node.querySelector('.pax-eticket')) {
                                 const cSel = node.querySelector('.pax-pp-country-sel')?.value || '';
                                 const cCust = node.querySelector('.pax-pp-country-custom')?.value?.trim().toUpperCase() || '';
+                                paxObj.eTicketNumber = (node.querySelector('.pax-eticket')?.value || '').trim();
+                                const rawEmd = (node.querySelector('.pax-emd')?.value || '').trim();
+                                paxObj.emdReceipts = rawEmd
+                                    ? rawEmd.split(',').map(tok => {
+                                        const s = tok.trim();
+                                        const m = /^([0-9-]+)(?:\s*\(([A-Z]{3})\s*([0-9.]+)\))?(?:\s*\[([^\]]+)\])?$/i.exec(s);
+                                        return m
+                                            ? { number: m[1], currency: (m[2] || 'GBP').toUpperCase(), amount: m[3] ? parseFloat(m[3]) : 0, tag: m[4] || '' }
+                                            : { number: s, currency: 'GBP', amount: 0, tag: '' };
+                                    }).filter(r => r.number)
+                                    : [];
                                 paxObj.travelPrefs = {
                                     mealCode: node.querySelector('.pax-meal-sel')?.value || 'Standard / None',
                                     mealNote: node.querySelector('.pax-meal-note')?.value?.trim() || '',
                                     ffAirline: node.querySelector('.pax-ff-airline')?.value?.trim() || '',
                                     ffNumber: node.querySelector('.pax-ff-number')?.value?.trim() || '',
                                     seatPref: node.querySelector('.pax-seat-val')?.value || 'No Preference',
+                                    assignedSeats: node.querySelector('.pax-assigned-seats')?.value?.trim() || '',
                                     ssrCodes: Array.from(node.querySelectorAll('.pax-ssr-cb:checked')).map(cb => cb.value),
                                     ssrNote: node.querySelector('.pax-ssr-note')?.value?.trim() || ''
                                 };
@@ -11198,7 +11233,8 @@
                 'CABIN CLASS', 'CHECK-IN BAGGAGE', 'CABIN BAGGAGE', 'EXTRA BAGGAGE',
                 'PASSPORT EXACT NAME', 'PASSPORT NO. & TYPE', 'NATIONALITY', 'SEX', 'DOB',
                 'PLACE OF BIRTH (POB)', 'ISSUE DATE', 'EXPIRY DATE & STATUS', 'ISSUING AUTHORITY',
-                'MEAL PREF.', 'SEAT PREF.', 'FREQUENT FLYER', 'SSR / ASSISTANCE'
+                'MEAL PREF.', 'SEAT PREF. / ASSIGNED', 'FREQUENT FLYER', 'SSR / ASSISTANCE',
+                'E-TICKET NO.', 'EMD / ANCILLARY RECEIPTS'
             ],
             formatPaxExtraFields(pax = {}, departureDate = '', recordCabin = '') {
                 const pp = pax.passport || {};
@@ -11214,12 +11250,15 @@
                 const mealStr = (tp.mealCode && tp.mealCode !== 'Standard / None')
                     ? `${tp.mealCode}${tp.mealNote ? ' - ' + tp.mealNote : ''}`
                     : (tp.mealNote || '');
-                const seatStr = (tp.seatPref && tp.seatPref !== 'No Preference') ? tp.seatPref : '';
+                const seatPrefPart = (tp.seatPref && tp.seatPref !== 'No Preference') ? tp.seatPref : '';
+                const seatStr = [tp.assignedSeats || '', seatPrefPart].filter(Boolean).join(' · ');
                 const ffStr = [tp.ffAirline, tp.ffNumber].filter(Boolean).join(' · ');
                 const ssrStr = [
                     Array.isArray(tp.ssrCodes) && tp.ssrCodes.length ? tp.ssrCodes.join(', ') : '',
                     tp.ssrNote || ''
                 ].filter(Boolean).join(' — ');
+                const emdList = Array.isArray(pax.emdReceipts) ? pax.emdReceipts : [];
+                const emdStr = emdList.map(r => `${r.number || ''}${r.amount ? ` (${r.currency || 'GBP'} ${Number(r.amount).toFixed(2)})` : ''}${r.tag ? ` [${r.tag}]` : ''}`).filter(Boolean).join('; ');
                 return {
                     cabinClass: recordCabin || pax.cabinClass || '',
                     checkInBaggage: bag.checkIn || '',
@@ -11239,25 +11278,34 @@
                     mealStr,
                     seatStr,
                     ffStr,
-                    ssrStr
+                    ssrStr,
+                    eTicketNumber: pax.eTicketNumber || '',
+                    emdStr
                 };
             },
             normalizePaxExtras(p = {}) {
                 const tp = (p && p.travelPrefs) || {};
                 const pp = (p && p.passport) || {};
                 const bag = this.normalizeBaggage(p && p.baggage);
+                const rawEmd = Array.isArray(p?.emdReceipts) ? p.emdReceipts : [];
                 return {
                     name: String(p?.name || '').trim() || 'Passenger',
                     category: this.normalizeCat(p?.category),
                     netFare: Number(p?.netFare) || 0,
                     quotedFare: Number(p?.quotedFare) || 0,
                     baggage: bag,
+                    eTicketNumber: String(p?.eTicketNumber || '').trim(),
+                    emdReceipts: rawEmd.map(r => (typeof r === 'string'
+                        ? { number: r, currency: 'GBP', amount: 0, tag: '' }
+                        : { number: String(r?.number || '').trim(), currency: String(r?.currency || 'GBP').toUpperCase(), amount: Number(r?.amount) || 0, tag: String(r?.tag || '').trim() }
+                    )).filter(r => r.number),
                     travelPrefs: {
                         mealCode: tp.mealCode || 'Standard / None',
                         mealNote: tp.mealNote || '',
                         ffAirline: tp.ffAirline || '',
                         ffNumber: tp.ffNumber || '',
                         seatPref: tp.seatPref || 'No Preference',
+                        assignedSeats: String(tp.assignedSeats || '').trim(),
                         ssrCodes: Array.isArray(tp.ssrCodes) ? [...tp.ssrCodes] : [],
                         ssrNote: tp.ssrNote || ''
                     },
@@ -11534,6 +11582,7 @@
                 const issuedFrom = rec.issuedFrom || rec.supplier || '';
                 const dateChangeCharges = String(rec.dateChangeCharges || rec.dateChangePolicy || primaryQuote?.dateChangeCharges || '').trim();
                 const cancellationCharges = String(rec.cancellationCharges || rec.cancellationPolicy || primaryQuote?.cancellationCharges || '').trim();
+                const emergencyContact = String(rec.emergencyContact || '').trim();
                 const remarks = rec.remarks || rec.bookingDetails || rec.description || rec.notes || '';
                 const isCritical = this.isCriticalRemark(remarks);
 
@@ -11567,6 +11616,7 @@
                     issuedFrom,
                     dateChangeCharges,
                     cancellationCharges,
+                    emergencyContact,
                     remarks,
                     isCritical,
                     raw: rec
@@ -12009,8 +12059,8 @@
                         <div class="sheet-table-wrap">
                             <table class="sheet-table">
                                 <thead><tr>${headers.map((h, hIdx) => hIdx === 0 && h === 'SELECT'
-                                    ? `<th style="text-align:center;width:40px;"><input type="checkbox" class="bulk-cb month-select-all-cb" data-section="${section}" data-month="${monthKey}" ${monthAllSelected ? 'checked' : ''} title="Select all in ${Utils.escapeHtml(monthTitle)}" onchange="BulkSelect.toggleMonth('${section}', '${monthKey}', this.checked)"></th>`
-                                    : `<th>${Utils.escapeHtml(h)}</th>`).join('')}</tr></thead>
+                        ? `<th style="text-align:center;width:40px;"><input type="checkbox" class="bulk-cb month-select-all-cb" data-section="${section}" data-month="${monthKey}" ${monthAllSelected ? 'checked' : ''} title="Select all in ${Utils.escapeHtml(monthTitle)}" onchange="BulkSelect.toggleMonth('${section}', '${monthKey}', this.checked)"></th>`
+                        : `<th>${Utils.escapeHtml(h)}</th>`).join('')}</tr></thead>
                                 <tbody>${tableRows}</tbody>
                                 ${tfootHtml}
                             </table>
@@ -12773,7 +12823,9 @@
                                             { t: 's', v: ex.mealStr, _left: true, _bg: rowBg },
                                             { t: 's', v: ex.seatStr, _bg: rowBg },
                                             { t: 's', v: ex.ffStr, _bg: rowBg },
-                                            { t: 's', v: ex.ssrStr, _left: true, _color: ex.ssrStr ? 'D97706' : '1E293B', _bg: rowBg }
+                                            { t: 's', v: ex.ssrStr, _left: true, _color: ex.ssrStr ? 'D97706' : '1E293B', _bg: rowBg },
+                                            { t: 's', v: ex.eTicketNumber, _bold: Boolean(ex.eTicketNumber), _bg: rowBg },
+                                            { t: 's', v: ex.emdStr, _left: true, _bg: rowBg }
                                         );
                                     }
                                     const lineEst = Math.max(1, isMultiCity ? mcLegs.length : 1, Math.ceil(Math.max((n.remarks || '').length, bagTotalText.length) / 36));
@@ -13071,7 +13123,9 @@
                                     ex.mealStr || '-',
                                     ex.seatStr || '-',
                                     ex.ffStr || '-',
-                                    ex.ssrStr || '-'
+                                    ex.ssrStr || '-',
+                                    ex.eTicketNumber || '-',
+                                    ex.emdStr || '-'
                                 ].map(v => this.sanitizePdfText(v)));
                             });
                         }
@@ -13517,9 +13571,11 @@
                                 ${hasBioImg ? `<div style="margin-top:6px;"><a href="${Utils.safeDataUrl(pp.bioImage.data)}" download="${Utils.escapeHtml(pp.bioImage.name || 'passport-bio')}" class="btn btn-outline btn-sm" style="font-size:10.5px;padding:2px 8px;">🪪 View / Download Bio Page</a></div>` : ''}
                             </div>
                             <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;font-size:11.5px;">
-                                <div style="margin-bottom:6px;"><strong style="color:#4338CA;"><i class="uil uil-utensils"></i> Travel Preferences &amp; SSR</strong></div>
+                                <div style="margin-bottom:6px;"><strong style="color:#4338CA;"><i class="uil uil-utensils"></i> E-Ticket, Seats, Preferences &amp; SSR</strong></div>
+                                ${p.eTicketNumber ? `<div style="margin-bottom:3px;"><strong>E-Ticket #:</strong> <span class="badge badge-info font-mono" style="font-size:10.5px;">${Utils.escapeHtml(p.eTicketNumber)}</span></div>` : ''}
+                                ${Array.isArray(p.emdReceipts) && p.emdReceipts.length ? `<div style="margin-bottom:3px;"><strong>EMD Receipts:</strong> <span class="font-mono" style="font-size:10.5px;color:#0F766E;font-weight:700;">${Utils.escapeHtml(p.emdReceipts.map(r => `${r.number}${r.amount ? ` (${r.currency || 'GBP'} ${Number(r.amount).toFixed(2)})` : ''}${r.tag ? ` [${r.tag}]` : ''}`).join(', '))}</span></div>` : ''}
                                 <div style="margin-bottom:3px;"><strong>Meal:</strong> <span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(mealDisplay)}</span></div>
-                                <div style="margin-bottom:3px;"><strong>Seat:</strong> <span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(tp.seatPref || 'No Preference')}</span></div>
+                                <div style="margin-bottom:3px;"><strong>Seat:</strong> <span class="badge badge-secondary" style="font-size:10.5px;">${Utils.escapeHtml(tp.assignedSeats || tp.seatPref || 'No Preference')}</span></div>
                                 <div style="margin-bottom:3px;"><strong>Frequent Flyer:</strong> <span class="font-mono">${Utils.escapeHtml(ffDisplay)}</span></div>
                                 <div><strong>SSR:</strong> ${tp.ssrCodes?.length ? tp.ssrCodes.map(c => `<span class="badge badge-warning" style="font-size:10px;margin-right:3px;">${Utils.escapeHtml(c)}</span>`).join('') : '<span class="text-muted">None</span>'}${tp.ssrNote ? `<div style="margin-top:3px;color:#334155;">${Utils.escapeHtml(tp.ssrNote)}</div>` : ''}</div>
                             </div>
@@ -13585,6 +13641,11 @@
                             <strong style="color:#991B1B;">Cancellation Charges / Policy</strong>
                             <div style="font-size:12.5px;font-weight:700;color:${/non-ref|nonref/i.test(n.cancellationCharges || '') ? '#E11D48' : '#7F1D1D'};">${Utils.escapeHtml(n.cancellationCharges || '—')}</div>
                         </div>
+                    </div>` : ''}
+                    ${n.emergencyContact ? `
+                    <div class="preview-neu-tile" style="margin-top:12px;background:#F0FDF4;border-color:#BBF7D0;">
+                        <strong style="color:#166534;">Emergency Contact (SSR PCTC)</strong>
+                        <div style="font-size:12.5px;font-weight:700;color:#14532D;">${Utils.escapeHtml(n.emergencyContact)}</div>
                     </div>` : ''}
                     <div class="preview-neu-tile" style="margin-top:12px;${n.isCritical ? 'color:#dc2626;background:#FFF1F2;border-color:#FECDD3;font-weight:700;' : ''}">
                         <strong>Remarks / Notes</strong>
@@ -13670,6 +13731,11 @@
                     </div>
                     ${FlightUtil.formatPreviewRouteBlock(i, n)}
                     ${i.gdsItinerary && Array.isArray(i.gdsItinerary.legs) && i.gdsItinerary.legs.length ? GdsParser.renderItineraryTableHtml(i.gdsItinerary, { editable: false }) : ''}
+                    ${n.emergencyContact ? `
+                    <div class="preview-neu-tile" style="margin-top:12px;background:#F0FDF4;border-color:#BBF7D0;">
+                        <strong style="color:#166534;">Emergency Contact (SSR PCTC)</strong>
+                        <div style="font-size:12.5px;font-weight:700;color:#14532D;">${Utils.escapeHtml(n.emergencyContact)}</div>
+                    </div>` : ''}
                     <div class="preview-neu-tile" style="margin-top:12px;${n.isCritical ? 'color:#dc2626;background:#FFF1F2;border-color:#FECDD3;font-weight:700;' : ''}">
                         <strong>Remarks / Description</strong>
                         ${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}
@@ -15128,23 +15194,110 @@
                 if (d.startsWith('0') && d.length >= 10) return raw;
                 return d.length >= 10 ? `+${d}` : raw;
             },
-            parseAmadeusPnrFull(rawText, refDate = new Date()) {
-                const text = String(rawText || '').replace(/\r\n/g, '\n');
-                const rawLines = text.split('\n');
-                // Unfold wrapped Amadeus continuation lines (e.g. SSR DOCS / OPW / OPC lines that wrap onto indented continuation lines)
+            _preprocessAmadeusLines(rawText) {
+                const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
                 const unfolded = [];
-                for (const ln of rawLines) {
+                const seenLineMap = new Map();
+                let afterPageBreak = false;
+                let hasScrolled = false;
+                let seenFirstHeader = false;
+                let lastLineWasSkippedDup = false;
+                let lastAddedWasHeader = false;
+
+                const isPageMarker = ln => /^(?:\)+>|>{1,3}|M|---\s*TST\b.*---)$/i.test(ln);
+                const isRpOrOfficeHdr = ln => /^(?:RP\/[A-Z0-9]+\/[A-Z0-9]*\b|[A-Z0-9]{9}\/[A-Z0-9]{4,8}\/\d{1,2}[A-Z]{3}\d{2}\b)/i.test(ln);
+                const nextNumberedInRaw = startIdx => {
+                    for (let k = startIdx + 1; k < rawLines.length; k++) {
+                        const t = rawLines[k].trim();
+                        if (!t || isPageMarker(t) || isRpOrOfficeHdr(t)) continue;
+                        const nm = /^(\d{1,2})(?:\s+(?=\S)|\.(?=[A-Z]))/.exec(t);
+                        return nm ? parseInt(nm[1], 10) : null;
+                    }
+                    return null;
+                };
+
+                for (let i = 0; i < rawLines.length; i++) {
+                    const ln = rawLines[i];
                     const trimmed = ln.trim();
                     if (!trimmed) continue;
-                    const isContinuation = /^\s{4,}/.test(ln) && !/^\d{1,2}[.\s]/.test(trimmed) && !/^RP\//i.test(trimmed) && !/^LONU/i.test(trimmed) && !/^---/.test(trimmed) && unfolded.length > 0;
-                    if (isContinuation && /(?:SSR\s+DOCS|OPW-|OPC-|FE\s+PAX)/i.test(unfolded[unfolded.length - 1])) {
-                        unfolded[unfolded.length - 1] += (trimmed.startsWith('/') ? '' : ' ') + trimmed;
-                    } else {
-                        unfolded.push(trimmed);
-                    }
-                }
 
-                const itin = this.parseRaw(text, refDate);
+                    if (isPageMarker(trimmed)) {
+                        if (/^---\s*TST\b/i.test(trimmed) && !seenFirstHeader && unfolded.length === 0) {
+                            seenFirstHeader = true;
+                            unfolded.push(trimmed);
+                            lastAddedWasHeader = true;
+                        } else {
+                            afterPageBreak = true;
+                            hasScrolled = true;
+                            lastLineWasSkippedDup = false;
+                        }
+                        continue;
+                    }
+
+                    if (isRpOrOfficeHdr(trimmed)) {
+                        if (seenLineMap.size > 0 || (hasScrolled && unfolded.some(u => u.startsWith(trimmed.slice(0, 12))))) {
+                            afterPageBreak = true;
+                            hasScrolled = true;
+                            lastLineWasSkippedDup = false;
+                            continue;
+                        }
+                        unfolded.push(trimmed);
+                        lastAddedWasHeader = true;
+                        continue;
+                    }
+
+                    const numM = /^(\d{1,2})(?:\s+(?=\S)|\.(?=[A-Z]))/.exec(trimmed);
+                    if (numM) {
+                        const lineNo = parseInt(numM[1], 10);
+                        afterPageBreak = false;
+                        lastAddedWasHeader = false;
+                        if (hasScrolled && seenLineMap.has(lineNo)) {
+                            lastLineWasSkippedDup = true;
+                            continue;
+                        }
+                        seenLineMap.set(lineNo, unfolded.length);
+                        unfolded.push(trimmed);
+                        lastLineWasSkippedDup = false;
+                        continue;
+                    }
+
+                    const isIndented = /^\s{3,}/.test(ln);
+                    if (isIndented && afterPageBreak) {
+                        const nxtNum = nextNumberedInRaw(i);
+                        const alreadyTail = unfolded.some(u => u.endsWith(trimmed) || u.includes(trimmed));
+                        if (alreadyTail || (nxtNum !== null && seenLineMap.has(nxtNum))) {
+                            lastLineWasSkippedDup = true;
+                            continue;
+                        }
+                        afterPageBreak = false;
+                    }
+
+                    if (isIndented && lastLineWasSkippedDup) {
+                        continue;
+                    }
+
+                    if (isIndented && unfolded.length > 0 && !lastAddedWasHeader && !/^(?:SEE\s+RT|BOOKING\s*[-:#]?\s*\d)/i.test(trimmed)) {
+                        const prev = unfolded[unfolded.length - 1];
+                        if (/^\d{1,2}(?:\s|\.)/.test(prev)) {
+                            const noSpaceJoin = prev.endsWith('/') || trimmed.startsWith('/') || (/\bF[AB]\s+PAX\b/i.test(prev) && /\d$/.test(prev) && /^\d/.test(trimmed));
+                            unfolded[unfolded.length - 1] = prev + (noSpaceJoin ? '' : ' ') + trimmed;
+                            continue;
+                        }
+                    }
+
+                    afterPageBreak = false;
+                    lastLineWasSkippedDup = false;
+                    lastAddedWasHeader = false;
+                    unfolded.push(trimmed);
+                }
+                return unfolded;
+            },
+            parseAmadeusPnrFull(rawText, refDate = new Date()) {
+                const text = String(rawText || '').replace(/\r\n/g, '\n');
+                const unfolded = this._preprocessAmadeusLines(text);
+                const cleanedText = unfolded.join('\n');
+
+                const itin = this.parseRaw(cleanedText, refDate);
                 let systemPNR = itin.pnr || '';
                 let bookingDate = '';
                 const airlineLocators = [];
@@ -15163,17 +15316,45 @@
                     const rpDtM = /\bRP\/[A-Z0-9]+\/[A-Z0-9]*\s+.*?\s+(\d{1,2}[A-Z]{3}\d{2})\/\d{4}Z\s+([A-Z0-9]{5,8})\b/i.exec(ln);
                     if (rpDtM) {
                         const dStr = rpDtM[1].length === 6 ? `0${rpDtM[1]}` : rpDtM[1];
-                        bookingDate = this._parseShortGdsDate(dStr, false) || bookingDate;
+                        if (!bookingDate) bookingDate = this._parseShortGdsDate(dStr, false) || bookingDate;
                         if (!systemPNR) systemPNR = rpDtM[2].toUpperCase();
                     }
                     const officeDtM = /^[A-Z0-9]{9}\/[A-Z0-9]{4,8}\/(\d{1,2}[A-Z]{3}\d{2})\b/i.exec(ln);
-                    if (officeDtM && !bookingDate) {
+                    if (officeDtM) {
                         const dStr = officeDtM[1].length === 6 ? `0${officeDtM[1]}` : officeDtM[1];
                         bookingDate = this._parseShortGdsDate(dStr, false) || bookingDate;
                     }
                 }
 
-                // Parse numbered passenger lines (handles multiple passengers on one line: "1.BHUDIA/PRIYAVADAN DHANJI   2.BHUDIA/SHEETAL PRIYAVADAN")
+                // Helper to create blank passenger profile
+                const makeBlankPax = (idxNum, fullName, cat = 'ADT', sur = '', given = '') => ({
+                    paxIndex: idxNum,
+                    name: fullName,
+                    category: cat,
+                    netFare: 0,
+                    quotedFare: 0,
+                    baggage: { checkIn: '', cabin: '', extra: '' },
+                    eTicketNumber: '',
+                    emdReceipts: [],
+                    travelPrefs: {
+                        mealCode: 'Standard / None',
+                        mealNote: '',
+                        ffAirline: '',
+                        ffNumber: '',
+                        seatPref: 'No Preference',
+                        assignedSeats: '',
+                        ssrCodes: [],
+                        ssrNote: ''
+                    },
+                    passport: {
+                        number: '', type: 'PP', issuingCountry: '',
+                        surname: sur, givenNames: given, nationality: '',
+                        dob: '', sex: '', placeOfBirth: '',
+                        dateOfIssue: '', dateOfExpiry: '', issuingAuthority: '', bioImage: null
+                    }
+                });
+
+                // Parse numbered passenger lines (handles multiple passengers on one line: "1.PATEL/DAKSHABEN   2.PATEL/RAJNIKANT CHHAGANBHAI")
                 const passengersMap = new Map();
                 for (const ln of unfolded) {
                     if (/^\s*\d+\s+[A-Z0-9]{2}\s*\d/.test(ln)) continue;
@@ -15182,49 +15363,108 @@
                         paxMatches.forEach(pm => {
                             const idxNum = parseInt(pm[1], 10);
                             const surname = pm[2].trim().toUpperCase();
-                            let given = pm[3].trim().toUpperCase();
+                            const given = pm[3].trim().toUpperCase();
                             let cat = 'ADT';
                             if (/\bCHD\b/i.test(ln)) cat = 'CHD';
                             else if (/\bINF\b/i.test(ln)) cat = 'INF';
                             const fullName = `${given} ${surname}`.replace(/\s+/g, ' ').trim();
                             if (!passengersMap.has(idxNum)) {
-                                passengersMap.set(idxNum, {
-                                    paxIndex: idxNum,
-                                    name: fullName,
-                                    category: cat,
-                                    netFare: 0,
-                                    quotedFare: 0,
-                                    baggage: { checkIn: '', cabin: '', extra: '' },
-                                    passport: {
-                                        number: '', type: 'PP', issuingCountry: '',
-                                        surname, givenNames: given, nationality: '',
-                                        dob: '', sex: '', placeOfBirth: '',
-                                        dateOfIssue: '', dateOfExpiry: '', issuingAuthority: '', bioImage: null
-                                    }
-                                });
+                                passengersMap.set(idxNum, makeBlankPax(idxNum, fullName, cat, surname, given));
                             }
                         });
                     }
                 }
 
-                // Parse SSR CTCM (Mobile), SSR CTCE (Email), SSR DOCS (Passport), OPW/OPC (Ticketing limit), FE (Fare endorsements)
-                let phone = '';
-                let email = '';
+                // Truncated/partial PNR name fallback (e.g. unnumbered top fragment "ANILKUMAR/H" before numbered elements)
+                if (passengersMap.size === 0) {
+                    for (const ln of unfolded) {
+                        if (/^(?:---|\*+|BOOKING|RP\/|[A-Z0-9]{9}\/[A-Z0-9]{4,8}\/\d)/i.test(ln)) continue;
+                        if (/^\d{1,2}(?:\s|\.)/.test(ln)) break;
+                        const fragM = /^([A-Z][A-Z\s'-]{1,30})(?:\/([A-Z][A-Z\s'-]{0,30}))?(?:\/(H|P\d))?$/i.exec(ln.trim());
+                        if (fragM && !/^(?:ARNK|SECURED|END|DATA)$/i.test(fragM[1])) {
+                            const part1 = fragM[1].trim().toUpperCase();
+                            const part2 = (fragM[2] || '').trim().toUpperCase();
+                            const isPart2Holder = part2 === 'H' || /^P\d+$/i.test(part2);
+                            const fullName = (!part2 || isPart2Holder) ? part1 : `${part2} ${part1}`.replace(/\s+/g, ' ').trim();
+                            passengersMap.set(1, makeBlankPax(1, fullName, 'ADT', part1, isPart2Holder ? '' : part2));
+                            break;
+                        }
+                    }
+                }
+
+                const ensurePaxByIndex = idxNum => {
+                    const idx = idxNum || (passengersMap.size + 1);
+                    if (!passengersMap.has(idx)) {
+                        passengersMap.set(idx, makeBlankPax(idx, `Passenger ${idx}`, 'ADT'));
+                    }
+                    return passengersMap.get(idx);
+                };
+
+                const resolvePaxIndices = (tail, hkCount = 1) => {
+                    const m = /\/P(\d+(?:-\d+)?(?:,\d+)*)/i.exec(String(tail || ''));
+                    if (m) {
+                        const out = [];
+                        m[1].split(',').forEach(part => {
+                            const rng = /^(\d+)-(\d+)$/.exec(part.trim());
+                            if (rng) {
+                                const s = parseInt(rng[1], 10), e = parseInt(rng[2], 10);
+                                for (let k = s; k <= e; k++) out.push(k);
+                            } else {
+                                const n = parseInt(part.trim(), 10);
+                                if (!Number.isNaN(n)) out.push(n);
+                            }
+                        });
+                        if (out.length) return Array.from(new Set(out));
+                    }
+                    const existing = Array.from(passengersMap.keys()).sort((a, b) => a - b);
+                    if (!existing.length) {
+                        return hkCount > 1 ? Array.from({ length: hkCount }, (_, i) => i + 1) : [1];
+                    }
+                    if (existing.length === 1 || hkCount >= existing.length) return existing;
+                    return existing.slice(0, Math.max(1, hkCount));
+                };
+
+                // Parse CTCM/CTCE/PCTC, DOCS, FA PAX (E-Ticket & EMD), /SSR RQST (Seats), SSR Meal/WCHR, RM FQ TO PAX, OPW/OPC, FE
+                const phones = [];
+                const emails = [];
+                const emergencyContacts = [];
                 const ticketingLimits = [];
                 const feRules = [];
                 let baggageFromFe = '';
                 const seatsNotes = [];
+                let quotedPerPax = 0;
+                let quotedCurrency = 'GBP';
+
+                const mealCodesMap = {};
+                (TravelRecordUtil.MEAL_CODES || []).forEach(label => {
+                    const c = label.split(' - ')[0].trim().toUpperCase();
+                    if (/^[A-Z]{4}$/.test(c)) mealCodesMap[c] = label;
+                });
+                const knownSsrSet = new Set((TravelRecordUtil.SSR_CODES || []).map(s => s.code.toUpperCase()));
 
                 for (const ln of unfolded) {
+                    if (/\b(?:APE|APM)\s+SECURED\s+DATA\b/i.test(ln)) continue;
+
                     const ctcmM = /\bSSR\s+CTCM\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s+([+\d\s-]{7,20})/i.exec(ln);
-                    if (ctcmM && !phone) {
-                        phone = this._formatPhoneDisplay(ctcmM[1].trim());
+                    if (ctcmM) {
+                        const fmt = this._formatPhoneDisplay(ctcmM[1].trim());
+                        if (fmt && !phones.includes(fmt)) phones.push(fmt);
                     }
                     const ctceM = /\bSSR\s+CTCE\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s+([^\s]+)/i.exec(ln);
-                    if (ctceM && !email) {
-                        email = ctceM[1].replace(/\/\//g, '@').replace(/\.\./g, '.').trim().toLowerCase();
+                    if (ctceM) {
+                        let rawEm = ctceM[1].replace(/\/P\d+(?:-\d+)?$/i, '').replace(/\/\//g, '@').replace(/\.\./g, '.').trim().toLowerCase();
+                        if (rawEm && rawEm.includes('@') && !emails.includes(rawEm)) emails.push(rawEm);
                     }
-                    const docsM = /\bSSR\s+DOCS\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s+([A-Z])\/([A-Z]{2,3})\/([A-Z0-9]+)\/([A-Z]{2,3})\/(\d{2}[A-Z]{3}\d{2,4})\/([MFX])\/(\d{2}[A-Z]{3}\d{2,4})\/([^/\s]+)\/([^/\s]+)(?:\/([^/\s]+))?(?:\/H)?(?:\/P(\d{1,2}))?/i.exec(ln);
+                    const pctcM = /\bSSR\s+PCTC\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s*\/\s*([^/]+?)\s*\/\s*(?:[A-Z]{2})?(\+?\d[\d\s-]{6,18})(?:\/P(\d{1,2}))?/i.exec(ln);
+                    if (pctcM) {
+                        const ecName = pctcM[1].trim().toUpperCase();
+                        const ecPhone = this._formatPhoneDisplay(pctcM[2].trim());
+                        const ecEntry = `${ecName} / ${ecPhone}${pctcM[3] ? ` (P${pctcM[3]})` : ''}`;
+                        if (!emergencyContacts.includes(ecEntry)) emergencyContacts.push(ecEntry);
+                    }
+
+                    // Strict SSR DOCS parsing bound to /P1, /P2, etc. (handles both SURNAME/GIVEN/P1 and SURNAME/GIVEN/MIDDLE/H/P2)
+                    const docsM = /\bSSR\s+DOCS\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s+([A-Z])\/([A-Z]{2,3})\/([A-Z0-9]+)\/([A-Z]{2,3})\/(\d{2}[A-Z]{3}\d{2,4})\/([MFX])\/(\d{2}[A-Z]{3}\d{2,4})\/(.+)$/i.exec(ln);
                     if (docsM) {
                         const ppType = docsM[1].toUpperCase() === 'P' ? 'PP' : docsM[1].toUpperCase();
                         const issCountry = docsM[2].toUpperCase();
@@ -15233,28 +15473,28 @@
                         const dob = this._parseShortGdsDate(docsM[5], true);
                         const sex = docsM[6].toUpperCase();
                         const exp = this._parseShortGdsDate(docsM[7], false);
-                        const sur = docsM[8].toUpperCase();
-                        const giv1 = docsM[9].toUpperCase();
-                        const giv2 = (docsM[10] && docsM[10].toUpperCase() !== 'H' && !/^P\d+$/i.test(docsM[10])) ? docsM[10].toUpperCase() : '';
-                        const givenNames = [giv1, giv2].filter(Boolean).join(' ');
-                        const pIdx = docsM[11] ? parseInt(docsM[11], 10) : null;
+                        const segs = docsM[8].split('/').map(s => s.trim().toUpperCase()).filter(Boolean);
+                        let pIdx = null;
+                        if (segs.length && /^P(\d{1,2})$/i.test(segs[segs.length - 1])) {
+                            pIdx = parseInt(segs.pop().slice(1), 10);
+                        }
+                        if (segs.length > 1 && segs[segs.length - 1] === 'H') {
+                            segs.pop();
+                        }
+                        const sur = segs[0] || '';
+                        const givenNames = segs.slice(1).join(' ');
 
                         let targetPax = pIdx && passengersMap.has(pIdx) ? passengersMap.get(pIdx) : null;
-                        if (!targetPax) {
-                            targetPax = Array.from(passengersMap.values()).find(p => p.passport.surname === sur && p.passport.givenNames.startsWith(giv1));
+                        if (!targetPax && pIdx) {
+                            targetPax = ensurePaxByIndex(pIdx);
+                            targetPax.name = `${givenNames} ${sur}`.replace(/\s+/g, ' ').trim();
                         }
                         if (!targetPax) {
-                            const nextIdx = pIdx || (passengersMap.size + 1);
-                            targetPax = {
-                                paxIndex: nextIdx,
-                                name: `${givenNames} ${sur}`.trim(),
-                                category: 'ADT',
-                                netFare: 0,
-                                quotedFare: 0,
-                                baggage: { checkIn: '', cabin: '', extra: '' },
-                                passport: { number: '', type: 'PP', issuingCountry: '', surname: sur, givenNames, nationality: '', dob: '', sex: '', placeOfBirth: '', dateOfIssue: '', dateOfExpiry: '', issuingAuthority: '', bioImage: null }
-                            };
-                            passengersMap.set(nextIdx, targetPax);
+                            targetPax = Array.from(passengersMap.values()).find(p => p.passport.surname === sur && (!givenNames || p.passport.givenNames.startsWith(givenNames.split(' ')[0])));
+                        }
+                        if (!targetPax) {
+                            targetPax = ensurePaxByIndex(pIdx || (passengersMap.size + 1));
+                            targetPax.name = `${givenNames} ${sur}`.replace(/\s+/g, ' ').trim();
                         }
                         targetPax.passport = {
                             ...targetPax.passport,
@@ -15269,6 +15509,102 @@
                             dateOfExpiry: exp
                         };
                     }
+
+                    // FA PAX E-Ticket (/ETxx/) & EMD Ancillary (/DTxx/GBPxx.xx/)
+                    const faM = /\bFA\s+PAX\s+([0-9]{3}-[0-9]{6,12})\/(ET|DT)([A-Z0-9]{2})\/(?:([A-Z]{3})\s*([0-9]+(?:\.[0-9]+)?)\/)?(\d{2}[A-Z]{3}\d{2})\b(.*)$/i.exec(ln);
+                    if (faM) {
+                        const docNum = faM[1].trim();
+                        const docKind = faM[2].toUpperCase();
+                        const amtCur = (faM[4] || 'GBP').toUpperCase();
+                        const amtVal = faM[5] ? parseFloat(faM[5]) : 0;
+                        const faDate = this._parseShortGdsDate(faM[6], false);
+                        if (!bookingDate && faDate) bookingDate = faDate;
+                        const tail = faM[7] || '';
+                        const elemM = /\/(E\d+)\b/i.exec(tail);
+                        const targets = resolvePaxIndices(tail, 1);
+                        targets.forEach(idx => {
+                            const pax = ensurePaxByIndex(idx);
+                            if (docKind === 'ET') {
+                                if (!pax.eTicketNumber) pax.eTicketNumber = docNum;
+                                else if (!pax.eTicketNumber.includes(docNum)) pax.eTicketNumber += `, ${docNum}`;
+                            } else {
+                                if (!pax.emdReceipts.some(r => r.number === docNum)) {
+                                    pax.emdReceipts.push({
+                                        number: docNum,
+                                        currency: amtCur,
+                                        amount: amtVal,
+                                        tag: elemM ? elemM[1].toUpperCase() : ''
+                                    });
+                                }
+                            }
+                        });
+                    }
+
+                    // /SSR RQST seat assignments (e.g. "/SSR RQST AI HK1 LGWAMD/18DN,P1/S3")
+                    const rqstM = /\bSSR\s+RQST\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s+([A-Z]{3})([A-Z]{3})\/([0-9]{1,3}[A-Z])[A-Z]?(?:\s*,\s*P(\d{1,2}))?(?:\/S(\d+))?/i.exec(ln);
+                    if (rqstM) {
+                        const oC = rqstM[1].toUpperCase();
+                        const dC = rqstM[2].toUpperCase();
+                        const seatCode = rqstM[3].toUpperCase();
+                        const pIdx = rqstM[4] ? parseInt(rqstM[4], 10) : 1;
+                        const segNum = rqstM[5] ? parseInt(rqstM[5], 10) : null;
+                        const pax = ensurePaxByIndex(pIdx);
+                        const seatEntry = `${oC}-${dC}: ${seatCode}`;
+                        const existingSeats = pax.travelPrefs.assignedSeats ? pax.travelPrefs.assignedSeats.split(', ').filter(Boolean) : [];
+                        if (!existingSeats.includes(seatEntry)) {
+                            existingSeats.push(seatEntry);
+                            pax.travelPrefs.assignedSeats = existingSeats.join(', ');
+                        }
+                        const noteTxt = `${oC}-${dC} P${pIdx}: ${seatCode}`;
+                        if (!seatsNotes.includes(noteTxt)) seatsNotes.push(noteTxt);
+                        (itin.legs || []).forEach((leg, li) => {
+                            if ((leg.origCode === oC && leg.destCode === dC) || (segNum && leg.lineNo === segNum)) {
+                                const tag = `P${pIdx}: ${seatCode}`;
+                                if (!leg.notes || !leg.notes.includes(tag)) {
+                                    leg.notes = [leg.notes, tag].filter(Boolean).join(' · ');
+                                }
+                            }
+                        });
+                    }
+
+                    // SSR Meals & Assistance (AVML, WCHR, MAAS, etc.)
+                    const ssrCodeM = /\bSSR\s+([A-Z]{4})\s+[A-Z0-9]{2}\s+([A-Z]{2})(\d*)(.*)$/i.exec(ln);
+                    if (ssrCodeM) {
+                        const code = ssrCodeM[1].toUpperCase();
+                        const hkCount = ssrCodeM[3] ? parseInt(ssrCodeM[3], 10) : 1;
+                        const tail = ssrCodeM[4] || '';
+                        if (mealCodesMap[code]) {
+                            resolvePaxIndices(tail, hkCount).forEach(idx => {
+                                const pax = ensurePaxByIndex(idx);
+                                pax.travelPrefs.mealCode = mealCodesMap[code];
+                            });
+                        } else if (knownSsrSet.has(code)) {
+                            resolvePaxIndices(tail, hkCount).forEach(idx => {
+                                const pax = ensurePaxByIndex(idx);
+                                if (!pax.travelPrefs.ssrCodes.includes(code)) {
+                                    pax.travelPrefs.ssrCodes.push(code);
+                                }
+                            });
+                        } else if (/^(?:WCHS|WCHC|OXYG|STCR|MEDA)$/i.test(code)) {
+                            resolvePaxIndices(tail, hkCount).forEach(idx => {
+                                const pax = ensurePaxByIndex(idx);
+                                const prevNote = pax.travelPrefs.ssrNote || '';
+                                if (!prevNote.includes(code)) {
+                                    pax.travelPrefs.ssrNote = [prevNote, code].filter(Boolean).join(', ');
+                                }
+                            });
+                        }
+                    }
+
+                    // RM FQ TO PAX GBP 900 PER PAX / RM FQ TO PAX £ 824 PP
+                    const fqM = /\bRM\s+FQ\s+TO\s+PAX\s+(?:(GBP|USD|EUR|INR|AED|CAD|AUD)|([£$€]))?\s*([0-9,]+(?:\.[0-9]+)?)/i.exec(ln);
+                    if (fqM) {
+                        const curToken = (fqM[1] || '').toUpperCase();
+                        const symToken = fqM[2] || '';
+                        quotedCurrency = curToken || (symToken === '$' ? 'USD' : (symToken === '€' ? 'EUR' : 'GBP'));
+                        quotedPerPax = parseFloat(fqM[3].replace(/,/g, '')) || 0;
+                    }
+
                     const opwM = /\b(OPW|OPC)-(.+)/i.exec(ln);
                     if (opwM) {
                         ticketingLimits.push(`${opwM[1].toUpperCase()}: ${opwM[2].trim()}`);
@@ -15300,28 +15636,52 @@
                 let dateChangeFromFe = '';
                 let cancellationFromFe = '';
                 if (feRules.length) {
-                    const hasNonRef = feRules.some(r => /NON\s*REF|NONREF/i.test(r));
-                    const hasFlex = feRules.some(r => /\bFLEX\b|CHNGS/i.test(r));
-                    if (hasFlex) dateChangeFromFe = `Contact TA for changes (${feRules.filter(r => /CHNGS|FLEX/i.test(r)).join(' | ')})`;
-                    else if (hasNonRef) dateChangeFromFe = 'As per airline fare rules (NON ENDO)';
-                    if (hasNonRef && hasFlex) cancellationFromFe = `Partial Non-Refundable / Contact TA for refund (${feRules.join(' | ')})`;
-                    else if (hasNonRef) cancellationFromFe = 'Ticket is non-refundable (NONREF)';
+                    const joinedFe = feRules.join(' | ');
+                    const hasNonRef = /NON\s*REF|NONREF|CANCELLATION|PENALTY/i.test(joinedFe);
+                    const hasChange = /\bFLEX\b|CHNGS|CHANGE/i.test(joinedFe);
+                    if (hasChange) {
+                        const chgRules = feRules.filter(r => /\bFLEX\b|CHNGS|CHANGE/i.test(r)).join(' | ');
+                        dateChangeFromFe = /CHNGS/i.test(chgRules) ? `Contact TA for changes (${chgRules})` : chgRules;
+                    } else if (/NON\s*END/i.test(joinedFe)) {
+                        dateChangeFromFe = `As per airline fare rules (${joinedFe})`;
+                    }
+                    if (/NON\s*REF|NONREF/i.test(joinedFe) && !/CANCELLATION/i.test(joinedFe)) {
+                        cancellationFromFe = hasChange
+                            ? `Partial Non-Refundable / Contact TA for refund (${joinedFe})`
+                            : 'Ticket is non-refundable (NONREF)';
+                    } else if (hasNonRef) {
+                        cancellationFromFe = feRules.filter(r => /NON\s*REF|NONREF|CANCELLATION|PENALTY/i.test(r)).join(' | ');
+                    }
                 }
 
                 const passengersList = Array.from(passengersMap.values()).sort((a, b) => a.paxIndex - b.paxIndex).map(({ paxIndex, ...p }) => {
                     if (baggageFromFe && !p.baggage.checkIn) p.baggage.checkIn = baggageFromFe;
+                    if (quotedPerPax > 0 && !p.quotedFare) p.quotedFare = quotedPerPax;
                     return p;
                 });
 
+                const totalFareQuoted = quotedPerPax > 0
+                    ? Math.round(passengersList.reduce((s, p) => s + (Number(p.quotedFare) || 0), 0) * 100) / 100
+                    : 0;
+                const phone = phones[0] || '';
+                const email = emails[0] || '';
+                const emergencyContact = emergencyContacts.join(' | ');
+
                 const summary = this._inferTripSummary(itin.legs || []);
                 return {
-                    isPnrDump: Boolean(systemPNR || passengersList.length || airlineLocators.length || ticketingLimits.length),
+                    isPnrDump: Boolean(systemPNR || passengersList.length || airlineLocators.length || ticketingLimits.length || feRules.length),
                     systemPNR,
                     airlinePNR: airlineLocators.join(', '),
                     airlineLocators,
                     bookingDate,
                     phone,
+                    phones,
                     email,
+                    emails,
+                    emergencyContact,
+                    quotedPerPax,
+                    quotedCurrency,
+                    totalFareQuoted,
                     passengersList,
                     itinerary: itin,
                     summary,
@@ -16099,17 +16459,24 @@
                 if (this._cache[prefix]?.legs) {
                     this._cache[prefix].legs.forEach((l, i) => { if (l.notes) prevNotes[i] = l.notes; });
                 }
-                const parsed = this.parseRaw(raw);
-                if (!parsed.legs.length) {
-                    if (opts.showToast) Utils.showToast('No Segments Found', 'Could not detect standard GDS flight segment lines.', 'warning');
+                const fullPnr = this.parseAmadeusPnrFull(raw);
+                const parsed = fullPnr.itinerary && fullPnr.itinerary.legs?.length ? fullPnr.itinerary : this.parseRaw(raw);
+                if (!parsed.legs.length && !(fullPnr && fullPnr.isPnrDump)) {
+                    if (opts.showToast) Utils.showToast('No Segments Found', 'Could not detect standard GDS flight segment lines or PNR data.', 'warning');
                     return null;
                 }
-                parsed.legs.forEach((l, i) => { if (prevNotes[i] != null) l.notes = prevNotes[i]; });
-                this._cache[prefix] = parsed;
-                this._editingRows[prefix] = new Set();
-                wrap.innerHTML = this.renderItineraryTableHtml(parsed, { editable: true, prefix });
+                if (parsed.legs.length) {
+                    parsed.legs.forEach((l, i) => { if (!l.notes && prevNotes[i] != null) l.notes = prevNotes[i]; });
+                    this._cache[prefix] = parsed;
+                    this._editingRows[prefix] = new Set();
+                    wrap.innerHTML = this.renderItineraryTableHtml(parsed, { editable: true, prefix });
+                } else {
+                    this._cache[prefix] = { pnr: fullPnr.systemPNR || parsed.pnr || '', legs: [], rawText: raw };
+                    this._editingRows[prefix] = new Set();
+                    wrap.innerHTML = '';
+                }
 
-                const summary = this._inferTripSummary(parsed.legs);
+                const summary = parsed.legs.length ? this._inferTripSummary(parsed.legs) : {};
                 const fieldMap = {
                     inq: { from: 'cFrom', dest: 'cDest', dep: 'cDate', ret: 'cReturnDate', pnr: null },
                     einq: { from: 'eFrom', dest: 'eDest', dep: 'eDate', ret: 'eReturnDate', pnr: null },
@@ -16117,66 +16484,69 @@
                     eb: { from: 'ebFrom', dest: 'ebDest', dep: 'ebDate', ret: 'ebReturnDate', pnr: 'ebGPnr' }
                 }[prefix] || {};
 
-                const setVal = (id, v) => { const el = id ? document.getElementById(id) : null; if (el && v != null) el.value = v; };
-                setVal(fieldMap.from, summary.fromLocation);
-                setVal(fieldMap.dest, summary.destination);
-                setVal(fieldMap.dep, summary.departureDate);
-                if (parsed.pnr && fieldMap.pnr) setVal(fieldMap.pnr, parsed.pnr);
-
-                const rad = document.querySelector(`input[name="${prefix}TripType"][value="${summary.tripType}"]`);
-                if (rad) {
-                    rad.checked = true;
-                    FlightUtil.onTripTypeChange(prefix);
-                }
-
-                if (summary.tripType === 'Round Trip') {
-                    FlightUtil.syncReturnDate(prefix, summary.returnDate);
-                    setVal(`${prefix}ReturnFrom`, summary.returnFrom);
-                    setVal(`${prefix}ReturnTo`, summary.returnTo);
-                    const segContainer = document.getElementById(`${prefix}SegmentsContainer`);
-                    if (segContainer) segContainer.innerHTML = '';
-                } else if (summary.tripType === 'Multi-City') {
-                    const segContainer = document.getElementById(`${prefix}SegmentsContainer`);
-                    if (segContainer) {
-                        segContainer.innerHTML = summary.segments.map((s, idx) => FlightUtil.segmentRowHtml(prefix, s, idx)).join('');
+                const setVal = (id, v) => { const el = id ? document.getElementById(id) : null; if (el && v != null && v !== '') el.value = v; };
+                if (parsed.legs.length) {
+                    setVal(fieldMap.from, summary.fromLocation);
+                    setVal(fieldMap.dest, summary.destination);
+                    setVal(fieldMap.dep, summary.departureDate);
+                    const rad = document.querySelector(`input[name="${prefix}TripType"][value="${summary.tripType}"]`);
+                    if (rad) {
+                        rad.checked = true;
+                        FlightUtil.onTripTypeChange(prefix);
+                    }
+                    if (summary.tripType === 'Round Trip') {
+                        FlightUtil.syncReturnDate(prefix, summary.returnDate);
+                        setVal(`${prefix}ReturnFrom`, summary.returnFrom);
+                        setVal(`${prefix}ReturnTo`, summary.returnTo);
+                        const segContainer = document.getElementById(`${prefix}SegmentsContainer`);
+                        if (segContainer) segContainer.innerHTML = '';
+                    } else if (summary.tripType === 'Multi-City') {
+                        const segContainer = document.getElementById(`${prefix}SegmentsContainer`);
+                        if (segContainer) {
+                            segContainer.innerHTML = summary.segments.map((s, idx) => FlightUtil.segmentRowHtml(prefix, s, idx)).join('');
+                        }
+                    }
+                    if (summary.cabinFormClass) {
+                        const bkCabin = document.getElementById('fBookingCabinClass');
+                        if (bkCabin) {
+                            bkCabin.value = summary.cabinFormClass;
+                            if (typeof Utils.onBookingCabinClassChange === 'function') Utils.onBookingCabinClassChange(bkCabin);
+                        }
+                        const cqCabin = document.querySelector('.class-quote-block .cq-cabin-class');
+                        if (cqCabin) {
+                            cqCabin.value = summary.cabinFormClass;
+                            if (typeof Utils.onClassQuoteCabinChange === 'function') Utils.onClassQuoteCabinChange(cqCabin);
+                        }
                     }
                 }
+                const sysPnr = fullPnr?.systemPNR || parsed.pnr || '';
+                if (sysPnr && fieldMap.pnr) setVal(fieldMap.pnr, sysPnr);
 
-                if (summary.cabinFormClass) {
-                    const bkCabin = document.getElementById('fBookingCabinClass');
-                    if (bkCabin) {
-                        bkCabin.value = summary.cabinFormClass;
-                        if (typeof Utils.onBookingCabinClassChange === 'function') Utils.onBookingCabinClassChange(bkCabin);
-                    }
-                    const cqCabin = document.querySelector('.class-quote-block .cq-cabin-class');
-                    if (cqCabin) {
-                        cqCabin.value = summary.cabinFormClass;
-                        if (typeof Utils.onClassQuoteCabinChange === 'function') Utils.onClassQuoteCabinChange(cqCabin);
-                    }
-                }
-
-                // Auto-populate full Amadeus PNR dump fields (passengers, SSR DOCS, CTCM, CTCE, airline PNRs, OPW/OPC, FE) when present
-                const fullPnr = this.parseAmadeusPnrFull(raw);
+                // Auto-populate full Amadeus PNR dump fields (passengers, SSR DOCS/RQST/CTCM/CTCE/PCTC, FA E-Tickets & EMDs, RM FQ TO PAX, OPW/OPC, FE)
                 if (fullPnr && fullPnr.isPnrDump) {
                     const isBookingForm = (prefix === 'db' || prefix === 'eb');
                     const pField = {
                         inq: { client: 'cName', phone: 'cPhone', email: 'cEmail', bDate: 'cInqDate', rem: 'cDesc' },
                         einq: { client: 'eName', phone: 'ePhone', email: 'eEmail', bDate: 'eInqDate', rem: 'eDesc' },
-                        db: { client: 'dbClient', phone: 'dbPhone', email: 'dbEmail', bDate: 'dbIssuedDate', apnr: 'dbApnr', gpnr: 'dbGpnr', rem: 'dbNotes' },
-                        eb: { client: 'ebClient', phone: 'ebPhone', email: 'ebEmail', bDate: 'ebBookingDate', apnr: 'ebAPnr', gpnr: 'ebGPnr', rem: 'ebDet' }
+                        db: { client: 'dbClient', phone: 'dbPhone', email: 'dbEmail', bDate: 'dbIssuedDate', apnr: 'dbApnr', gpnr: 'dbGpnr', ec: 'dbEmergencyContact', rem: 'dbNotes' },
+                        eb: { client: 'ebClient', phone: 'ebPhone', email: 'ebEmail', bDate: 'ebBookingDate', apnr: 'ebAPnr', gpnr: 'ebGPnr', ec: 'ebEmergencyContact', rem: 'ebDet' }
                     }[prefix] || {};
 
                     if (fullPnr.passengersList.length && pField.client) {
                         const cEl = document.getElementById(pField.client);
-                        if (cEl && !cEl.value.trim()) cEl.value = fullPnr.passengersList[0].name;
+                        if (cEl && (!cEl.value.trim() || opts.overwrite)) cEl.value = fullPnr.passengersList[0].name;
                     }
                     if (fullPnr.phone && pField.phone) {
                         const phEl = document.getElementById(pField.phone);
-                        if (phEl && !phEl.value.trim()) phEl.value = fullPnr.phone;
+                        if (phEl && (!phEl.value.trim() || opts.overwrite)) phEl.value = fullPnr.phone;
                     }
                     if (fullPnr.email && pField.email) {
                         const emEl = document.getElementById(pField.email);
-                        if (emEl && !emEl.value.trim()) emEl.value = fullPnr.email;
+                        if (emEl && (!emEl.value.trim() || opts.overwrite)) emEl.value = fullPnr.email;
+                    }
+                    if (fullPnr.emergencyContact && pField.ec) {
+                        const ecEl = document.getElementById(pField.ec);
+                        if (ecEl) ecEl.value = fullPnr.emergencyContact;
                     }
                     if (fullPnr.bookingDate && pField.bDate) {
                         const bdEl = document.getElementById(pField.bDate);
@@ -16197,11 +16567,11 @@
                     }
                     if (fullPnr.dateChangeFromFe) {
                         const dcEl = document.getElementById('fDateChangeCharges') || document.querySelector('.cq-date-change');
-                        if (dcEl && !dcEl.value.trim()) dcEl.value = fullPnr.dateChangeFromFe;
+                        if (dcEl && (!dcEl.value.trim() || opts.overwrite)) dcEl.value = fullPnr.dateChangeFromFe;
                     }
                     if (fullPnr.cancellationFromFe) {
                         const ccEl = document.getElementById('fCancellationCharges') || document.querySelector('.cq-cancellation');
-                        if (ccEl && !ccEl.value.trim()) ccEl.value = fullPnr.cancellationFromFe;
+                        if (ccEl && (!ccEl.value.trim() || opts.overwrite)) ccEl.value = fullPnr.cancellationFromFe;
                     }
                     if (fullPnr.passengersList.length) {
                         const paxContainer = document.getElementById('paxEditorRows') || document.querySelector('.cq-pax-rows');
@@ -16216,26 +16586,39 @@
                                 const rid = ++Utils._paxRowCounter;
                                 return Utils.paxRowCardHtml(rid, p, isBookingForm, fbBag);
                             }).join('');
+                            if (fullPnr.quotedPerPax > 0) {
+                                const qTotalEl = document.getElementById('fTotalQuoted');
+                                if (qTotalEl) delete qTotalEl.dataset.manual;
+                            }
                             if (isBookingForm) Utils.recalcPaxForm();
                             else Utils.recalcClassQuoteBlock(paxContainer.closest('.class-quote-block'));
                         }
                     }
-                    if (pField.rem && (fullPnr.ticketingLimits.length || fullPnr.feRules.length || fullPnr.seatsNotes.length)) {
+                    if (pField.rem) {
                         const remEl = document.getElementById(pField.rem);
+                        const altPhones = (fullPnr.phones || []).slice(1);
+                        const altEmails = (fullPnr.emails || []).slice(1);
                         const extraNotes = [
                             ...fullPnr.ticketingLimits,
+                            ...(altPhones.length ? [`Alt Phones: ${altPhones.join(', ')}`] : []),
+                            ...(altEmails.length ? [`Alt Emails: ${altEmails.join(', ')}`] : []),
+                            ...(fullPnr.emergencyContact ? [`Emergency Contact: ${fullPnr.emergencyContact}`] : []),
                             ...(fullPnr.feRules.length ? [`FE: ${fullPnr.feRules.join(' | ')}`] : []),
                             ...(fullPnr.seatsNotes.length ? [`Seats: ${fullPnr.seatsNotes.join(', ')}`] : [])
-                        ].join('\n');
-                        if (remEl && extraNotes && !remEl.value.includes(fullPnr.ticketingLimits[0] || '___')) {
-                            remEl.value = [remEl.value.trim(), extraNotes].filter(Boolean).join('\n');
+                        ].filter(Boolean);
+                        if (remEl && extraNotes.length) {
+                            const existing = remEl.value.trim();
+                            const toAdd = extraNotes.filter(line => !existing.includes(line));
+                            if (toAdd.length) {
+                                remEl.value = [existing, ...toAdd].filter(Boolean).join('\n');
+                            }
                         }
                     }
                 }
 
                 if (opts.showToast !== false) {
                     const paxMsg = (fullPnr && fullPnr.passengersList.length) ? ` · ${fullPnr.passengersList.length} Pax` : '';
-                    Utils.showToast('Itinerary Parsed', `Decoded ${parsed.legs.length} flight leg${parsed.legs.length === 1 ? '' : 's'}${parsed.pnr ? ` · PNR: ${parsed.pnr}` : ''}${paxMsg}`);
+                    Utils.showToast('PNR / Itinerary Parsed', `Decoded ${parsed.legs.length} flight leg${parsed.legs.length === 1 ? '' : 's'}${(sysPnr) ? ` · PNR: ${sysPnr}` : ''}${paxMsg}`);
                 }
                 return parsed;
             }
@@ -16832,11 +17215,9 @@ NET ECO: 1287.09
 *Economy Class Fare:* £ 1340.00 Per Adult
 *Baggage allowance:* 2 X 23kg per pax | *Hand Baggage:* 7kg
 *Date Change:* GBP 120 before 48 hrs of departure + any fare difference
-*Cancellation:* GBP 270.00 before 48 hrs; non-refundable after departure
+*Cancellation:* GBP 270.00 before 48 hrs; non-refundable after departure`,
 
-**********************************************************************
-----------------------------------------------------------------------
-**********************************************************************
+            SAMPLE_BOOKING_TEMPLATE: `BOOKING - 1
 
 --- TST RLR MSC ---
 RP/LONU12436/LONU12436            NK/SU   4DEC26/1612Z   8TQIRL
@@ -16845,12 +17226,58 @@ LONU12436/2026YP/4DEC26
   3  EY 062 E 19MAR 5 LHRAUH HK2  0840 1940  19MAR  E  EY/8TQIRL
   4  ARNK
   5  FZ 047 T 22MAR 1 DXBMCT HK2  1850 2000  22MAR  E  FZ/P8PPVY
+  6  EY 693 L 29MAR 1*MCTAUH HK2  1155 1305  29MAR  E  EY/8TQIRL
+  7  EY 067 L 29MAR 1*AUHLHR HK2  1410 1845  29MAR  E  EY/8TQIRL
  10 SSR CTCM EY HK2 447913411006
  12 SSR CTCE EY HK2 PDBHUDIA1//GMAIL.COM
  14 SSR DOCS EY HK1 P/GBR/127683159/GBR/12AUG71/M/11NOV31/BHUDIA
        /PRIYAVADAN/DHANJI/H/P1
+ 16 SSR DOCS EY HK1 P/GBR/146948970/GBR/18JUN76/F/23FEB34/BHUDIA
+       /SHEETAL/PRIYAVADAN/H/P2
  24 OPW-12DEC:1535/1C7/EY REQUIRES TICKET ON OR BEFORE 14DEC:1535 LON TIME ZONE/TKT/S3,6-7
- 26 FE PAX NON ENDO/ NONREF/S3,6-7/P1-2`,
+ 26 FE PAX NON ENDO/ NONREF/S3,6-7/P1-2
+ 27 FE PAX NON-END/FLEX/30KGS CTC TA FOR CHNGS AND RFND/S5/P1-2
+
+**********************
+
+BOOKING - 2
+
+--- TST TSM RLR ---
+RP/LONU12436/LONU12436            DW/GS   1DEC26/1225Z   9RLC6K
+LONU12436/2026YP/30NOV26
+  1.PATEL/DAKSHABEN   2.PATEL/RAJNIKANT CHHAGANBHAI
+  3  AI 160 H 07JAN 4 LGWAMD HK2  1330 0445  08JAN  E  AI/9RLC6K
+  4  AI 159 U 16MAR 2 AMDLGW HK2  0615 1150  16MAR  E  AI/9RLC6K
+  9 /SSR RQST AI HK1 LGWAMD/18DN,P1/S3
+ 10 /SSR RQST AI HK1 LGWAMD/18EN,P2/S3
+ 13 SSR CTCM AI HK2 447899368962
+ 15 SSR CTCE AI HK2 RAAGPATEL24//HOTMAIL.CO.UK
+ 16 SSR WCHR AI HK2/S3
+ 18 SSR AVML AI HK2/S3
+ 20 SSR DOCS AI HK1 P/GBR/161183316/GBR/24FEB43/M/08MAR36/PATEL/
+       RAJNIKANT/CHHAGANBHAI/H/P2
+ 21 SSR DOCS AI HK1 P/GBR/161078742/GBR/12OCT54/F/07MAR36/PATEL/
+       DAKSHABEN/P1
+ 22 SSR PCTC AI HK/ JANVI PATEL/GB447385582635/P1
+ 25 RM FQ TO PAX GBP 900 PER PAX
+ 27 FA PAX 098-3952836799/ETAI/30NOV26/LONU12436/91283334/S3-4/P1
+ 28 FA PAX 098-3952836800/ETAI/30NOV26/LONU12436/91283334/S3-4/P2
+ 29 FA PAX 098-4220287687/DTAI/GBP24.40/30NOV26/LONAI08AA/91408660/P1/E9
+ 38 FE PAX VALID ON AI/ NON-END CHANGE/ CANCELLATION NO-SHOW PENALTY MAY APPLY AS PER FARE RULES/S3-4/P1-2
+
+****************************
+
+BOOKING - 3
+
+--- TST TSM RLR ---
+RP/LONU12436/LONU12436            DS/SU  19NOV26/1436Z   94TFY4
+LONU12436/2026YP/17NOV26
+       ANILKUMAR/H
+ 11 SSR AVML AI HK1/S3
+ 13 RM FQ TO PAX £ 824 PP
+ 14 FA PAX 098-3952642164/ETAI/19NOV26/LONU12436/91283334/S2-3
+ 15 FA PAX 098-1956812856/DTAI/GBP15.90/19NOV26/LONU12436/91283334/E6
+ 20 FE PAX VALID ON AI/ NON-END CHANGE/ CANCELLATION NO-SHOW PENALTY MAY APPLY AS PER FARE RULES/S2-3`,
 
             _parseHeaderDate(text) {
                 const months = GdsParser.MONTHS;
@@ -16893,12 +17320,21 @@ LONU12436/2026YP/4DEC26
                 const blocks = [];
                 let cur = [];
                 const isMajorDivider = ln => /^\s*(?:\*{45,}|-{45,})\s*$/.test(ln);
-                const isClientHeader = ln => /^\s*(?:INQUIRY|INQUERY|ENQUIRY|ENQUERY|CLIENT)\s*[-:#]?\s*\d+\b/i.test(ln);
+                const isClientHeader = ln => /^\s*(?:INQUIRY|INQUERY|ENQUIRY|ENQUERY|CLIENT|BOOKING)\s*[-:#]?\s*\d+\b/i.test(ln);
                 const isEndDivider = ln => /^\s*-{8,}\s*END\s*-{8,}\s*$/i.test(ln);
-                const isStandalonePnrStart = ln => /^\s*---\s*TST\s+RLR/i.test(ln);
+                const isStandalonePnrStart = ln => /^\s*---\s*TST\b.*---$/i.test(ln);
+                const isMidDumpScrollContinuation = idx => {
+                    const recentNonEmpty = cur.map(x => x.trim()).filter(Boolean).slice(-4);
+                    if (recentNonEmpty.some(x => /^(?:\)+>|>{1,3}|M)$/i.test(x))) return true;
+                    const nxtLines = lines.slice(idx + 1, idx + 4).map(x => x.trim()).filter(Boolean);
+                    const rpLine = nxtLines.find(x => /^RP\/[A-Z0-9]+/i.test(x));
+                    const rpM = rpLine ? /\b([A-Z0-9]{5,8})\b\s*$/i.exec(rpLine) : null;
+                    if (rpM && cur.some(c => c.includes(rpM[1]))) return true;
+                    return false;
+                };
 
                 const flush = () => {
-                    const txt = cur.join('\n').trim();
+                    const txt = cur.join('\n').replace(/(?:\n\s*[*_-]{16,}\s*)+$/g, '').trim();
                     cur = [];
                     if (txt && !this._isBoilerplateOrDecorative(txt)) {
                         blocks.push(txt);
@@ -16916,7 +17352,7 @@ LONU12436/2026YP/4DEC26
                         cur.push(ln);
                         continue;
                     }
-                    if (isStandalonePnrStart(ln)) {
+                    if (isStandalonePnrStart(ln) && !isMidDumpScrollContinuation(i)) {
                         const curText = cur.join('\n');
                         const hasOwnItineraryOrBoilerplate = /COMMAN\s+FOR\s+ALL|Option\s*-|^\s*RP\/|^\s*\d+\s+[A-Z0-9]{2}\s*\d/im.test(curText);
                         if (!cur.some(x => x.trim()) || hasOwnItineraryOrBoilerplate) {
@@ -17280,12 +17716,12 @@ LONU12436/2026YP/4DEC26
                         });
                     } else {
                         let cabinClass = GdsParser.mapCabinToFormClass(itin?.legs?.[0]?.cabin) || 'Economy Class';
-                        let quotedPerPax = 0;
+                        let quotedPerPax = pnrData?.quotedPerPax || 0;
                         if (fareLine) {
                             const fm = /^(Economy|Premium\s+Economy|Business|First)\s+Class(?:\s+Fare)?\s*:\s*[£$€]?\s*([0-9,]+(?:\.[0-9]+)?)/i.exec(fareLine);
                             if (fm) {
                                 cabinClass = /premium/i.test(fm[1]) ? 'Premium Economy Class' : (/business/i.test(fm[1]) ? 'Business Class' : (/first/i.test(fm[1]) ? 'First Class' : 'Economy Class'));
-                                quotedPerPax = parseFloat(fm[2].replace(/,/g, '')) || 0;
+                                quotedPerPax = parseFloat(fm[2].replace(/,/g, '')) || quotedPerPax;
                             }
                         }
                         const netPerPax = netEntries[0]?.values?.[0] || 0;
@@ -17293,6 +17729,7 @@ LONU12436/2026YP/4DEC26
                             optionLabel: 'Option 1',
                             airlineLabel: itin?.legs?.[0]?.airline || '',
                             cabinClass,
+                            currencyCode: pnrData?.quotedCurrency || 'GBP',
                             netPerPax,
                             quotedPerPax,
                             baggage: { checkIn: defCheckIn, cabin: defCabin, extra: '' },
@@ -17309,6 +17746,7 @@ LONU12436/2026YP/4DEC26
                     const paxNames = pnrData?.passengersList?.length ? pnrData.passengersList : null;
                     const count = paxNames ? paxNames.length : Math.max(1, fallbackPaxCount || 1);
                     const bag = TravelRecordUtil.normalizeBaggage(opt.baggage);
+                    const effQuoted = opt.quotedPerPax || pnrData?.quotedPerPax || 0;
                     const passengersList = [];
                     for (let pi = 0; pi < count; pi++) {
                         const baseP = paxNames ? paxNames[pi] : null;
@@ -17316,8 +17754,14 @@ LONU12436/2026YP/4DEC26
                             name: baseP?.name || (count > 1 ? `Passenger ${pi + 1}` : 'Passenger 1'),
                             category: baseP?.category || 'ADT',
                             netFare: opt.netPerPax || 0,
-                            quotedFare: opt.quotedPerPax || 0,
+                            quotedFare: effQuoted || baseP?.quotedFare || 0,
                             baggage: { ...bag },
+                            eTicketNumber: baseP?.eTicketNumber || '',
+                            emdReceipts: Array.isArray(baseP?.emdReceipts) ? baseP.emdReceipts.map(r => ({ ...r })) : [],
+                            travelPrefs: baseP?.travelPrefs ? {
+                                ...baseP.travelPrefs,
+                                ssrCodes: Array.isArray(baseP.travelPrefs.ssrCodes) ? [...baseP.travelPrefs.ssrCodes] : []
+                            } : undefined,
                             passport: baseP?.passport ? { ...baseP.passport } : undefined
                         });
                     }
@@ -17328,7 +17772,7 @@ LONU12436/2026YP/4DEC26
                         optionLabel: opt.optionLabel,
                         airlineLabel: opt.airlineLabel,
                         cabinClass: opt.cabinClass || 'Economy Class',
-                        currencyCode: 'GBP',
+                        currencyCode: opt.currencyCode || pnrData?.quotedCurrency || 'GBP',
                         baggage: bag,
                         passengersList,
                         totalNet,
@@ -17389,6 +17833,7 @@ LONU12436/2026YP/4DEC26
                 if (!entry.clientName || entry.clientName === 'Passenger 1') missing.push('Client Name');
                 if (!entry.contactNumber) missing.push('Phone Number');
                 if (!entry.departureDate) warnings.push('Departure Date');
+                if (entry.isBookingHint && !(entry.gdsItinerary?.legs?.length)) warnings.push('Flight Segments (Truncated PNR)');
                 const primaryQ = entry.classQuotes?.[0];
                 if (!primaryQ || !primaryQ.totalNet) warnings.push('Net Fare');
                 if (!primaryQ || !primaryQ.totalQuoted) warnings.push('Quoted Fare');
@@ -17410,8 +17855,8 @@ LONU12436/2026YP/4DEC26
                     const pnrData = GdsParser.parseAmadeusPnrFull(blockText);
                     const contactInfo = this._extractContactInfo(blockText, pnrData);
                     const isFlaggedNA = /(?:^|\n)\s*(?:N\/A|NILL(?:\s+NHAI)?|NIL)\s*(?:\n|$)/i.test(blockText);
-                    const isBookingHint = /(?:^|\n)\s*BOOKING\b/i.test(blockText) || (pnrData.isPnrDump && pnrData.passengersList.length > 0 && /SSR\s+DOCS|OPW-|OPC-|FE\s+PAX/i.test(blockText));
-                    const headerLabelM = /^\s*((?:INQUIRY|INQUERY|ENQUIRY|ENQUERY|CLIENT)\s*[-:#]?\s*\d+)/im.exec(blockText);
+                    const isBookingHint = /(?:^|\n)\s*BOOKING\b/i.test(blockText) || (pnrData.isPnrDump && pnrData.passengersList.length > 0 && /SSR\s+(?:DOCS|AVML|WCHR|RQST|PCTC)|FA\s+PAX|OPW-|OPC-|FE\s+PAX/i.test(blockText));
+                    const headerLabelM = /^\s*((?:INQUIRY|INQUERY|ENQUIRY|ENQUERY|CLIENT|BOOKING)\s*[-:#]?\s*\d+)/im.exec(blockText);
                     const sourceLabel = headerLabelM ? headerLabelM[1].toUpperCase() : (isBookingHint ? `BOOKING #${bIdx + 1}` : `ENTRY #${bIdx + 1}`);
 
                     const querySlices = this._splitQueriesInBlock(blockText);
@@ -17482,7 +17927,16 @@ LONU12436/2026YP/4DEC26
                         const classQuotes = this._parseOptionsInSlice(blockText, pnrData, contactInfo.paxCount);
                         const firstItin = classQuotes.find(q => q.itinerary?.legs?.length)?.itinerary || (pnrData.itinerary?.legs?.length ? pnrData.itinerary : null);
                         const tripSum = firstItin ? GdsParser._inferTripSummary(firstItin.legs) : {};
-                        const notesList = Array.from(new Set(classQuotes.map(q => q.notes).filter(Boolean)));
+                        const altPhones = (pnrData.phones || []).slice(1);
+                        const altEmails = (pnrData.emails || []).slice(1);
+                        const notesList = Array.from(new Set([
+                            ...classQuotes.map(q => q.notes).filter(Boolean),
+                            ...pnrData.ticketingLimits,
+                            ...(altPhones.length ? [`Alt Phones: ${altPhones.join(', ')}`] : []),
+                            ...(altEmails.length ? [`Alt Emails: ${altEmails.join(', ')}`] : []),
+                            ...(pnrData.emergencyContact ? [`Emergency Contact: ${pnrData.emergencyContact}`] : []),
+                            ...(pnrData.feRules.length ? [`FE: ${pnrData.feRules.join(' | ')}`] : [])
+                        ].filter(Boolean)));
                         const entry = {
                             uid: `bulk_${Date.now()}_${bIdx}`,
                             included: !isFlaggedNA,
@@ -17494,6 +17948,7 @@ LONU12436/2026YP/4DEC26
                             clientName: contactInfo.clientName,
                             contactNumber: contactInfo.phone,
                             email: contactInfo.email,
+                            emergencyContact: pnrData.emergencyContact || '',
                             systemPNR: pnrData.systemPNR || firstItin?.pnr || '',
                             airlinePNR: pnrData.airlinePNR || '',
                             issuedFrom: '',
@@ -17565,7 +18020,7 @@ LONU12436/2026YP/4DEC26
                                 <div>
                                     <div style="font-weight:800;font-size:13.5px;color:#0F172A;display:flex;align-items:center;gap:7px;">
                                         <span>${label}</span>
-                                        <button type="button" class="info-guide-btn" onclick="BulkImportUI.openFormatGuide()" title="View Supported .txt & Amadeus Format Guide & Sample Template">ⓘ</button>
+                                        <button type="button" class="info-guide-btn" onclick="BulkImportUI.openFormatGuide('${targetMode}')" title="View Supported .txt & Amadeus Format Guide & Sample Template">ⓘ</button>
                                     </div>
                                     <div style="font-size:11.5px;color:#475569;">${hint}</div>
                                 </div>
@@ -17602,25 +18057,44 @@ LONU12436/2026YP/4DEC26
 
             renderModalQuickBar(prefix, targetMode = 'enquiry') {
                 const label = targetMode === 'booking'
-                    ? 'Smart Import: Drop BOOKING.txt or Paste Amadeus PNR'
-                    : 'Smart Import: Drop .txt or Paste Client Quote';
+                    ? 'Smart Import: Drop BOOKING.txt or Paste Raw Amadeus PNR Dump'
+                    : 'Smart Import: Drop .txt or Paste Client Quote / GDS Text';
+                const placeholder = targetMode === 'booking'
+                    ? 'Paste full or multi-page Amadeus PNR dump (supports )> / M scrolling, SSR DOCS, FA PAX E-Ticket/EMD, SSR RQST seats, AVML/WCHR, CTCM/CTCE/PCTC, RM FQ TO PAX)...'
+                    : 'Paste raw client inquiry block, Option quote, or Amadeus PNR lines here...';
                 return `
-                    <div style="background:linear-gradient(135deg,#EFF6FF 0%,#F8FAFF 100%);border:1.5px dashed #93C5FD;border-radius:14px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;"
+                    <div id="${prefix}SmartQuickBar" style="background:linear-gradient(135deg,#EFF6FF 0%,#F8FAFF 100%);border:1.5px dashed #93C5FD;border-radius:14px;padding:12px 14px;margin-bottom:10px;"
                          ondragover="event.preventDefault(); this.style.borderColor='#2563EB';"
                          ondragleave="this.style.borderColor='#93C5FD';"
                          ondrop="BulkImportUI.handleModalDrop(event, '${prefix}', '${targetMode}')">
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <i class="uil uil-bolt" style="color:#2563EB;font-size:18px;"></i>
-                            <span style="font-size:12.5px;font-weight:800;color:#1E293B;">${label}</span>
-                            <button type="button" class="info-guide-btn" onclick="BulkImportUI.openFormatGuide()" title="View Format Guide & Sample Template">ⓘ</button>
+                        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <i class="uil uil-bolt" style="color:#2563EB;font-size:18px;"></i>
+                                <span style="font-size:12.5px;font-weight:800;color:#1E293B;">${label}</span>
+                                <button type="button" class="info-guide-btn" onclick="BulkImportUI.openFormatGuide('${targetMode}')" title="View Format Guide & Sample Template">ⓘ</button>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <label class="btn btn-outline btn-sm" style="cursor:pointer;margin:0;background:#FFFFFF;">
+                                    <i class="uil uil-upload"></i> Drop / Browse .txt
+                                    <input type="file" accept=".txt,.log,.text" style="display:none;" onchange="BulkImportUI.handleModalFile(event, '${prefix}', '${targetMode}')">
+                                </label>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="BulkImportUI.parseModalRaw('${prefix}', '${targetMode}')">
+                                    <i class="uil uil-magic"></i> Parse &amp; Auto-Fill
+                                </button>
+                            </div>
                         </div>
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <label class="btn btn-outline btn-sm" style="cursor:pointer;margin:0;background:#FFFFFF;">
-                                <i class="uil uil-upload"></i> Drop / Browse .txt
-                                <input type="file" accept=".txt,.log,.text" style="display:none;" onchange="BulkImportUI.handleModalFile(event, '${prefix}', '${targetMode}')">
-                            </label>
+                        <div style="margin-top:8px;">
+                            <textarea id="${prefix}ModalSmartRaw" class="form-textarea font-mono" rows="3" style="font-size:11.5px;background:#FFFFFF;border-color:#BFDBFE;min-height:66px;" placeholder="${placeholder}"></textarea>
                         </div>
                     </div>`;
+            },
+
+            parseModalRaw(prefix, targetMode = 'enquiry') {
+                const raw = document.getElementById(`${prefix}ModalSmartRaw`)?.value || '';
+                if (!raw.trim()) {
+                    return Utils.showToast('Empty Input', 'Paste raw GDS / Amadeus PNR or notepad text first.', 'warning');
+                }
+                this._applyTextToOpenForm(raw, prefix, targetMode);
             },
 
             toggleBody(secKey) {
@@ -17688,25 +18162,28 @@ LONU12436/2026YP/4DEC26
             },
 
             _applyTextToOpenForm(text, prefix, targetMode) {
+                const smartTa = document.getElementById(`${prefix}ModalSmartRaw`);
+                if (smartTa && !smartTa.value.trim()) smartTa.value = text;
                 const ta = document.getElementById(`${prefix}GdsRaw`);
+                let gdsApplied = null;
                 if (ta) {
                     ta.value = text;
-                    GdsParser.parseAndApply(prefix, { showToast: false });
+                    gdsApplied = GdsParser.parseAndApply(prefix, { showToast: false, overwrite: true });
                 }
                 const parsed = BulkImportEngine.parseText(text, { targetMode });
                 if (parsed.entries.length > 1) {
-                    Utils.showToast('Multiple Clients Detected', `Found ${parsed.entries.length} blocks — opening Mass-Import Preview.`, 'info');
+                    Utils.showToast('Multiple Blocks Detected', `Found ${parsed.entries.length} blocks — opening Mass-Import Preview.`, 'info');
                     this.openPreviewModal(parsed, targetMode);
                     return;
                 }
                 const entry = parsed.entries[0];
-                if (!entry) return Utils.showToast('No Data Found', 'Could not extract structured fields from this file.', 'warning');
+                if (!entry) return Utils.showToast('No Data Found', 'Could not extract structured fields from this text or file.', 'warning');
 
                 const fMap = {
                     inq: { name: 'cName', phone: 'cPhone', email: 'cEmail', inqDate: 'cInqDate', rem: 'cDesc' },
                     einq: { name: 'eName', phone: 'ePhone', email: 'eEmail', inqDate: 'eInqDate', rem: 'eDesc' },
-                    db: { name: 'dbClient', phone: 'dbPhone', email: 'dbEmail', inqDate: 'dbIssuedDate', gpnr: 'dbGpnr', apnr: 'dbApnr', rem: 'dbNotes' },
-                    eb: { name: 'ebClient', phone: 'ebPhone', email: 'ebEmail', inqDate: 'ebBookingDate', gpnr: 'ebGPnr', apnr: 'ebAPnr', rem: 'ebDet' }
+                    db: { name: 'dbClient', phone: 'dbPhone', email: 'dbEmail', inqDate: 'dbIssuedDate', gpnr: 'dbGpnr', apnr: 'dbApnr', ec: 'dbEmergencyContact', rem: 'dbNotes' },
+                    eb: { name: 'ebClient', phone: 'ebPhone', email: 'ebEmail', inqDate: 'ebBookingDate', gpnr: 'ebGPnr', apnr: 'ebAPnr', ec: 'ebEmergencyContact', rem: 'ebDet' }
                 }[prefix] || {};
 
                 const setIf = (id, v) => { const el = id ? document.getElementById(id) : null; if (el && v) el.value = v; };
@@ -17716,7 +18193,8 @@ LONU12436/2026YP/4DEC26
                 setIf(fMap.inqDate, entry.enquiryDate);
                 setIf(fMap.gpnr, entry.systemPNR);
                 setIf(fMap.apnr, entry.airlinePNR);
-                setIf(fMap.rem, entry.remarks);
+                setIf(fMap.ec, entry.emergencyContact);
+                if (!gdsApplied) setIf(fMap.rem, entry.remarks);
 
                 if (targetMode === 'enquiry' && document.getElementById('classQuoteBlocks') && entry.classQuotes?.length) {
                     Utils._classQuoteCounter = 0;
@@ -17758,30 +18236,43 @@ LONU12436/2026YP/4DEC26
                 this.openPreviewModal(parsed, targetMode);
             },
 
-            openFormatGuide() {
+            _guideTab: 'enquiry',
+
+            openFormatGuide(mode = 'enquiry') {
+                this._guideTab = mode === 'booking' ? 'booking' : 'enquiry';
+                const isBk = this._guideTab === 'booking';
+                const activeSample = isBk ? BulkImportEngine.SAMPLE_BOOKING_TEMPLATE : BulkImportEngine.SAMPLE_TEMPLATE;
                 const html = `
                     <div class="space-y-4">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" id="guideTabEnqBtn" class="btn btn-sm ${!isBk ? 'btn-primary' : 'btn-outline'}" onclick="BulkImportUI.switchFormatGuideTab('enquiry')">
+                                <i class="uil uil-clipboard-notes"></i> Notepad Enquiry Format (04 DEC 2026)
+                            </button>
+                            <button type="button" id="guideTabBkBtn" class="btn btn-sm ${isBk ? 'btn-primary' : 'btn-outline'}" onclick="BulkImportUI.switchFormatGuideTab('booking')">
+                                <i class="uil uil-plane-departure"></i> Multi-Booking Amadeus GDS Format (BOOKING_2)
+                            </button>
+                        </div>
                         <div style="background:#EFF6FF;border:1.5px solid #BFDBFE;border-radius:14px;padding:12px 14px;font-size:12.5px;color:#1E293B;line-height:1.55;">
-                            <strong style="color:#1D4ED8;display:block;margin-bottom:4px;">Supported Notepad &amp; Amadeus GDS Structure</strong>
+                            <strong style="color:#1D4ED8;display:block;margin-bottom:4px;">Supported Notepad &amp; Multi-Page Amadeus GDS Rules</strong>
                             <ul style="margin:0;padding-left:18px;">
-                                <li><strong>Top Date Header:</strong> <code>04 DEC 2026</code> (sets Enquiry/Booking date automatically).</li>
-                                <li><strong>Client Segmentation:</strong> Separate clients with <code>***...***</code> / <code>---...---</code> dividers or headers like <code>INQUERY - 1</code>, <code>CLIENT - 2</code>, <code>CLIENT - 3</code>.</li>
-                                <li><strong>Multi-Query Clients:</strong> Use <code>QUERY - 1</code> / <code>Q1*</code> and <code>QUERY - 2</code> / <code>Q2*</code> inside one client block — choose Split or Merge in Preview.</li>
-                                <li><strong>Quote Options &amp; Split Net Fares:</strong> <code>Option - 1</code>, <code>Option - 1-A</code>, <code>NET: 949.78</code>, <code>NET ECO:</code>, <code>NET PRE. ECO:</code>, <code>NET BUS:</code>, <code>699.58 + 166.10 = 865.68</code>, or <code>1012.59 &amp; 1035.59</code>.</li>
-                                <li><strong>Fares, Baggage &amp; Penalties:</strong> <code>*Economy Class Fare:* £ 995.00 Per Adult</code>, <code>*Baggage allowance:* 30kg | *Hand Baggage:* 7kg</code>, <code>*Date Change:* ...</code>, <code>*Cancellation:* ...</code> (also <code>[FZ]</code> / <code>[EY]</code> per-carrier lines).</li>
-                                <li><strong>Full Amadeus PNR Dump (<code>BOOKING.txt</code>):</strong> Auto-parses <code>RP/...</code> System PNR, Airline PNRs (<code>EY/8TQIRL</code>, <code>FZ/P8PPVY</code>), <code>1.SURNAME/GIVEN</code>, <code>ARNK</code>, <code>SSR CTCM</code>, <code>SSR CTCE</code>, <code>SSR DOCS</code> Passports, <code>OPW/OPC</code>, and <code>FE</code> rules.</li>
-                                <li><strong>Auto-Filtering:</strong> Decorative headers (<code>OM NAMAH SHIVAYA</code>), staff footers &amp; <code>COMMAN FOR ALL CLIENT</code> are ignored; <code>N/A</code> / <code>NILL</code> blocks are flagged for review.</li>
+                                <li><strong>Segmentation:</strong> Split entries automatically via <code>***</code> / <code>---</code> dividers or headers like <code>INQUERY - 1</code>, <code>CLIENT - 2</code>, <code>BOOKING - 1</code>, <code>BOOKING - 2</code>, <code>BOOKING - 3</code>.</li>
+                                <li><strong>Multi-Page Terminal Dumps (<code>)&gt;</code> / <code>M</code>):</strong> Automatically strips Amadeus scroll prompts, repeated <code>--- TST TSM RLR ---</code> / <code>RP/...</code> headers &amp; duplicate line numbers (e.g. lines 30–37), and merges wrapped continuation lines cleanly.</li>
+                                <li><strong>Strict Passenger &amp; Passport Binding (<code>SSR DOCS</code>):</strong> Strictly maps <code>/P1</code>, <code>/P2</code> passports (including 2-part or 3-part names &amp; out-of-order DOCS lines), plus partial PNR fragments like <code>ANILKUMAR/H</code>.</li>
+                                <li><strong>E-Tickets &amp; Ancillary EMDs (<code>FA PAX</code>):</strong> Extracts <code>/ETAI/</code> ticket numbers and <code>/DTAI/GBPxx.xx/</code> EMD receipts per passenger (even across wrapped lines).</li>
+                                <li><strong>Seats, Meals &amp; SSRs:</strong> Extracts <code>/SSR RQST</code> seats (e.g. <code>LGWAMD/18DN,P1</code>), <code>SSR AVML</code> / other meal codes, and <code>SSR WCHR</code> assistance (both <code>HK2</code> all-pax &amp; <code>/P1</code> targeted).</li>
+                                <li><strong>Contacts, Emergency &amp; Quoted Fare:</strong> Reads all <code>SSR CTCM</code> phones, <code>SSR CTCE</code> emails, <code>SSR PCTC</code> emergency contact (ignoring masked <code>APE/APM SECURED DATA</code>), <code>RM FQ TO PAX GBP 900 PER PAX</code> / <code>£ 824 PP</code>, <code>OPW/OPC</code>, and wrapped <code>FE PAX</code> rules.</li>
+                                <li><strong>Notepad Quotes &amp; Auto-Filtering:</strong> Supports <code>QUERY - 1/2</code> (Split/Merge), <code>Option - 1</code>, split <code>NET</code> math, <code>*Date Change:*</code>, <code>*Cancellation:*</code>, and flags <code>N/A</code> / <code>NILL</code> &amp; truncated PNRs for review.</li>
                             </ul>
                         </div>
                         <div>
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
-                                <strong style="font-size:12.5px;color:#0F172A;">Sample Template Preview</strong>
+                                <strong style="font-size:12.5px;color:#0F172A;" id="guideSampleHeading">${isBk ? 'Amadeus Multi-Booking Sample (BOOKING_2 Format)' : 'Notepad Enquiry Sample (04 DEC 2026 Format)'}</strong>
                                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="BulkImportUI.copySampleFormat()"><i class="uil uil-copy"></i> Copy Sample Format</button>
                                     <button type="button" class="btn btn-primary btn-sm" onclick="BulkImportUI.downloadSampleTemplate()"><i class="uil uil-download-alt"></i> Download Sample .txt Template</button>
                                 </div>
                             </div>
-                            <pre class="format-guide-code">${Utils.escapeHtml(BulkImportEngine.SAMPLE_TEMPLATE)}</pre>
+                            <pre class="format-guide-code" id="guideSampleCodePre">${Utils.escapeHtml(activeSample)}</pre>
                         </div>
                     </div>`;
                 Modal.open({
@@ -17792,26 +18283,43 @@ LONU12436/2026YP/4DEC26
                 });
             },
 
+            switchFormatGuideTab(mode) {
+                this._guideTab = mode === 'booking' ? 'booking' : 'enquiry';
+                const isBk = this._guideTab === 'booking';
+                const b1 = document.getElementById('guideTabEnqBtn');
+                const b2 = document.getElementById('guideTabBkBtn');
+                const pre = document.getElementById('guideSampleCodePre');
+                const hdr = document.getElementById('guideSampleHeading');
+                if (b1) b1.className = `btn btn-sm ${!isBk ? 'btn-primary' : 'btn-outline'}`;
+                if (b2) b2.className = `btn btn-sm ${isBk ? 'btn-primary' : 'btn-outline'}`;
+                if (hdr) hdr.textContent = isBk ? 'Amadeus Multi-Booking Sample (BOOKING_2 Format)' : 'Notepad Enquiry Sample (04 DEC 2026 Format)';
+                if (pre) pre.textContent = isBk ? BulkImportEngine.SAMPLE_BOOKING_TEMPLATE : BulkImportEngine.SAMPLE_TEMPLATE;
+            },
+
             async copySampleFormat() {
+                const txt = this._guideTab === 'booking' ? BulkImportEngine.SAMPLE_BOOKING_TEMPLATE : BulkImportEngine.SAMPLE_TEMPLATE;
                 try {
-                    await navigator.clipboard.writeText(BulkImportEngine.SAMPLE_TEMPLATE);
-                    Utils.showToast('Copied!', 'Sample notepad & GDS template copied to clipboard.', 'success');
+                    await navigator.clipboard.writeText(txt);
+                    Utils.showToast('Copied!', 'Sample format copied to clipboard.', 'success');
                 } catch (_) {
                     Utils.showToast('Copy Blocked', 'Please use Download Sample .txt Template instead.', 'warning');
                 }
             },
 
             downloadSampleTemplate() {
-                const blob = new Blob([BulkImportEngine.SAMPLE_TEMPLATE], { type: 'text/plain;charset=utf-8' });
+                const isBk = this._guideTab === 'booking';
+                const txt = isBk ? BulkImportEngine.SAMPLE_BOOKING_TEMPLATE : BulkImportEngine.SAMPLE_TEMPLATE;
+                const fname = isBk ? 'AJ_Travels_Booking_GDS_Template.txt' : 'AJ_Travels_Enquiry_Notepad_Template.txt';
+                const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'AJ_Travels_Bulk_Import_Template.txt';
+                a.download = fname;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1200);
-                Utils.showToast('Downloaded', 'AJ_Travels_Bulk_Import_Template.txt saved.', 'success');
+                Utils.showToast('Downloaded', `${fname} saved.`, 'success');
             },
 
             openPreviewModal(parsed, targetMode = 'enquiry') {
@@ -17930,14 +18438,29 @@ LONU12436/2026YP/4DEC26
                                 <input type="text" list="bulkSupplierDatalist" class="form-input form-input-sm ${isBooking && !e.issuedFrom ? 'bulk-input-warn' : ''}" value="${Utils.escapeHtml(e.issuedFrom)}" placeholder="SKYLORD / TBO / Direct" oninput="BulkImportUI.updateEntry(${idx}, 'issuedFrom', this.value)">
                             </div>
                         </div>` : ''}
+                        ${(quotes[0]?.passengersList?.some(p => p.passport?.number || p.eTicketNumber || (p.emdReceipts && p.emdReceipts.length) || p.travelPrefs?.assignedSeats || (p.travelPrefs?.mealCode && p.travelPrefs.mealCode !== 'Standard / None') || p.travelPrefs?.ssrCodes?.length) || e.emergencyContact) ? `
+                        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:11px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                            <strong style="color:#0F172A;">Extracted PNR Profile:</strong>
+                            ${(quotes[0]?.passengersList || []).map((p, pi) => {
+                                const chips = [];
+                                if (p.passport?.number) chips.push(`PP:${p.passport.number}`);
+                                if (p.eTicketNumber) chips.push(`TKT:${p.eTicketNumber}`);
+                                if (p.emdReceipts?.length) chips.push(`EMD:${p.emdReceipts.map(r => `${r.number}(${r.currency}${r.amount})`).join('+')}`);
+                                if (p.travelPrefs?.assignedSeats) chips.push(`Seat:${p.travelPrefs.assignedSeats}`);
+                                if (p.travelPrefs?.mealCode && p.travelPrefs.mealCode !== 'Standard / None') chips.push(p.travelPrefs.mealCode.split(' - ')[0]);
+                                if (p.travelPrefs?.ssrCodes?.length) chips.push(p.travelPrefs.ssrCodes.join(','));
+                                return `<span class="badge badge-secondary" style="font-size:10px;">P${pi + 1} ${Utils.escapeHtml(p.name)}${chips.length ? ` (${Utils.escapeHtml(chips.join(' · '))})` : ''}</span>`;
+                            }).join('')}
+                            ${e.emergencyContact ? `<span class="badge badge-success" style="font-size:10px;">Emergency: ${Utils.escapeHtml(e.emergencyContact)}</span>` : ''}
+                        </div>` : ''}
 
                         <div style="font-size:11.5px;font-weight:800;color:#1E293B;margin-top:6px;">
                             Quote Options (${quotes.length}) · ${paxSummary} Pax
                         </div>
                         ${quotes.map((q, qi) => {
-                            const perNet = q.passengersList?.length ? (q.passengersList[0].netFare || 0) : (q.totalNet || 0);
-                            const perQtd = q.passengersList?.length ? (q.passengersList[0].quotedFare || 0) : (q.totalQuoted || 0);
-                            return `
+                        const perNet = q.passengersList?.length ? (q.passengersList[0].netFare || 0) : (q.totalNet || 0);
+                        const perQtd = q.passengersList?.length ? (q.passengersList[0].quotedFare || 0) : (q.totalQuoted || 0);
+                        return `
                             <div class="bulk-option-subcard">
                                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
                                     <span style="font-size:11.5px;font-weight:800;color:#1D4ED8;">${Utils.escapeHtml(q.optionLabel || `Option ${qi + 1}`)}${q.airlineLabel ? ` — ${Utils.escapeHtml(q.airlineLabel)}` : ''}</span>
@@ -17981,7 +18504,7 @@ LONU12436/2026YP/4DEC26
                                     </div>
                                 </div>
                             </div>`;
-                        }).join('')}
+                    }).join('')}
 
                         <div class="form-group" style="margin:8px 0 0 0;">
                             <label class="form-label" style="font-size:11px;">Remarks / Notes (Ticketing limits, Split net notes, Seats)</label>
@@ -18175,6 +18698,7 @@ LONU12436/2026YP/4DEC26
                         systemPNR: entry.systemPNR || itin?.pnr || '',
                         gdsPNR: entry.systemPNR || itin?.pnr || '',
                         airlinePNR: entry.airlinePNR || '',
+                        emergencyContact: entry.emergencyContact || '',
                         remarks: entry.remarks || '',
                         description: entry.remarks || '',
                         createdAt: new Date().toISOString(),
@@ -18530,6 +19054,7 @@ LONU12436/2026YP/4DEC26
                 ${TravelRecordUtil.supplierFieldHtml('eb', n.issuedFrom)}
                 <div class="form-group"><label class="form-label">Payment Date</label><input type="date" id="ebPayDate" class="form-input" value="${n.paymentDate}"></div>
             </div>
+            <div class="form-group"><label class="form-label">Emergency Contact (SSR PCTC — Optional)</label><input type="text" id="ebEmergencyContact" class="form-input" value="${Utils.escapeHtml(n.emergencyContact || '')}" placeholder="e.g. JANVI PATEL / +44 7385 582635 (P1)"></div>
             ${Utils.fareBreakdownHtml(b, { showPassengerExtras: true })}
             <div class="grid grid-cols-2 gap-4">
                 <div class="form-group"><label class="form-label">Payment Status *</label>
@@ -18626,6 +19151,7 @@ LONU12436/2026YP/4DEC26
                     }
                     b.fromLocation = document.getElementById('ebFrom')?.value || '';
                     b.destination = document.getElementById('ebDest')?.value || '';
+                    b.emergencyContact = document.getElementById('ebEmergencyContact')?.value?.trim() || '';
                     Object.assign(b, tripData, { returnDate: finalReturn }, fareData);
                     Storage.saveBooking(b);
                     Utils.showToast('Saved', 'Booking updated');
@@ -18700,6 +19226,7 @@ LONU12436/2026YP/4DEC26
                             ${TravelRecordUtil.supplierFieldHtml('db', nPre.issuedFrom, true)}
                             <div class="form-group" style="margin:0;"><label class="form-label">Payment Date *</label><input type="date" id="dbPayDate" class="form-input" value="${nPre.paymentDate || today}" required></div>
                         </div>
+                        <div class="form-group" style="margin:8px 0 0 0;"><label class="form-label">Emergency Contact (SSR PCTC — Optional)</label><input type="text" id="dbEmergencyContact" class="form-input" value="${Utils.escapeHtml(nPre.emergencyContact || '')}" placeholder="e.g. JANVI PATEL / +44 7385 582635 (P1)"></div>
                     </div>
                     ${Utils.fareBreakdownHtml(prefillData, { showPassengerExtras: true, mode: 'booking' })}
                     <div class="grid grid-cols-2 gap-4">
@@ -18802,6 +19329,7 @@ LONU12436/2026YP/4DEC26
                         paymentMode: paymentMode,
                         paidAmount: paidAmount,
                         partialPayments: partialPayments,
+                        emergencyContact: document.getElementById('dbEmergencyContact')?.value?.trim() || '',
                         remarks: rem,
                         bookingDetails: rem,
                         documents: MyBookings._uploadedDocs || [],
