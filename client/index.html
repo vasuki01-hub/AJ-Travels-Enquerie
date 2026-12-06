@@ -11252,20 +11252,30 @@
             MEAL_CODES: [
                 'Standard / None',
                 'AVML - Asian Vegetarian',
+                'FPML - Fruit Platter',
                 'VGML - Vegan',
                 'VJML - Vegetarian Jain',
+                'VLML - Vegetarian Lacto-Ovo',
                 'HNML - Hindu Non-Veg',
                 'MOML - Halal / Muslim',
                 'KSML - Kosher',
-                'CHML - Child Meal',
-                'BBML - Baby Meal',
                 'DBML - Diabetic',
                 'GFML - Gluten-Free',
+                'BLML - Bland / Soft',
+                'LCML - Low Calorie',
+                'LSML - Low Salt',
+                'NLML - Non-Lactose',
+                'SFML - Seafood',
+                'CHML - Child Meal',
+                'BBML - Baby Meal',
+                'SPML - Special Meal',
                 'Custom'
             ],
             SEAT_PREFS: ['No Preference', 'Window', 'Aisle', 'Middle', 'Extra Legroom / Exit Row', 'Front Cabin'],
             SSR_CODES: [
                 { code: 'WCHR', label: 'WCHR - Wheelchair Assistance' },
+                { code: 'WCHC', label: 'WCHC - Wheelchair Cabin Seat' },
+                { code: 'WCHS', label: 'WCHS - Wheelchair Steps' },
                 { code: 'MAAS', label: 'MAAS - Meet & Assist' },
                 { code: 'BLND', label: 'BLND - Visual Assistance' },
                 { code: 'DEAF', label: 'DEAF - Hearing Assistance' },
@@ -15282,13 +15292,14 @@
                 const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
                 const unfolded = [];
                 const seenLineMap = new Map();
+                const seenRawMap = new Map();
                 let afterPageBreak = false;
                 let hasScrolled = false;
                 let seenFirstHeader = false;
                 let lastLineWasSkippedDup = false;
                 let lastAddedWasHeader = false;
 
-                const isPageMarker = ln => /^(?:\)+>|>{1,3}|M|---\s*TST\b.*---)$/i.test(ln);
+                const isPageMarker = ln => /^(?:\)+>|>{1,3}|M|MD|MU|\)|---\s*TST\b.*---)$/i.test(ln);
                 const isRpOrOfficeHdr = ln => /^(?:RP\/[A-Z0-9]+\/[A-Z0-9]*\b|[A-Z0-9]{9}\/[A-Z0-9]{4,8}\/\d{1,2}[A-Z]{3}\d{2}\b)/i.test(ln);
                 const nextNumberedInRaw = startIdx => {
                     for (let k = startIdx + 1; k < rawLines.length; k++) {
@@ -15335,17 +15346,19 @@
                         const lineNo = parseInt(numM[1], 10);
                         afterPageBreak = false;
                         lastAddedWasHeader = false;
-                        if (hasScrolled && seenLineMap.has(lineNo)) {
+                        const prevRaw = seenRawMap.get(lineNo) || '';
+                        if (hasScrolled && seenLineMap.has(lineNo) && prevRaw.slice(0, 18).toUpperCase() === trimmed.slice(0, 18).toUpperCase()) {
                             lastLineWasSkippedDup = true;
                             continue;
                         }
                         seenLineMap.set(lineNo, unfolded.length);
+                        seenRawMap.set(lineNo, trimmed);
                         unfolded.push(trimmed);
                         lastLineWasSkippedDup = false;
                         continue;
                     }
 
-                    const isIndented = /^\s{3,}/.test(ln);
+                    const isIndented = /^\s{2,}/.test(ln);
                     if (isIndented && afterPageBreak) {
                         const nxtNum = nextNumberedInRaw(i);
                         const alreadyTail = unfolded.some(u => u.endsWith(trimmed) || u.includes(trimmed));
@@ -15508,12 +15521,14 @@
                     return existing.slice(0, Math.max(1, hkCount));
                 };
 
-                // Parse CTCM/CTCE/PCTC, DOCS, FA PAX (E-Ticket & EMD), /SSR RQST (Seats), SSR Meal/WCHR, RM FQ TO PAX, OPW/OPC, FE
+                // Parse CTCM/CTCE/PCTC, DOCS, FA PAX (E-Ticket & EMD), /SSR RQST (Multi-Pax Seats), SSR Meal/WCHR/WCHC/..., RM DATE CHANGE/CANCELLATION/FQ TO PAX, OPW/OPC, FE
                 const phones = [];
                 const emails = [];
                 const emergencyContacts = [];
                 const ticketingLimits = [];
                 const feRules = [];
+                const rmDateChangeRules = [];
+                const rmCancelRules = [];
                 let baggageFromFe = '';
                 const seatsNotes = [];
                 let quotedPerPax = 0;
@@ -15624,64 +15639,103 @@
                         });
                     }
 
-                    // /SSR RQST seat assignments (e.g. "/SSR RQST AI HK1 LGWAMD/18DN,P1/S3")
-                    const rqstM = /\bSSR\s+RQST\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s+([A-Z]{3})([A-Z]{3})\/([0-9]{1,3}[A-Z])[A-Z]?(?:\s*,\s*P(\d{1,2}))?(?:\/S(\d+))?/i.exec(ln);
-                    if (rqstM) {
-                        const oC = rqstM[1].toUpperCase();
-                        const dC = rqstM[2].toUpperCase();
-                        const seatCode = rqstM[3].toUpperCase();
-                        const pIdx = rqstM[4] ? parseInt(rqstM[4], 10) : 1;
-                        const segNum = rqstM[5] ? parseInt(rqstM[5], 10) : null;
-                        const pax = ensurePaxByIndex(pIdx);
-                        const seatEntry = `${oC}-${dC}: ${seatCode}`;
-                        const existingSeats = pax.travelPrefs.assignedSeats ? pax.travelPrefs.assignedSeats.split(', ').filter(Boolean) : [];
-                        if (!existingSeats.includes(seatEntry)) {
-                            existingSeats.push(seatEntry);
-                            pax.travelPrefs.assignedSeats = existingSeats.join(', ');
+                    // /SSR RQST seat assignments (supports both single and multi-pax HK2 lines: "/SSR RQST AI HK2 LGWAMD/20DN,P1/20EN,P2/S3")
+                    const rqstHdrM = /\bSSR\s+RQST\s+[A-Z0-9]{2}\s+[A-Z]{2}\d*\s+([A-Z]{3})([A-Z]{3})\/(.+)$/i.exec(ln);
+                    if (rqstHdrM) {
+                        const oC = rqstHdrM[1].toUpperCase();
+                        const dC = rqstHdrM[2].toUpperCase();
+                        const rqstTail = rqstHdrM[3];
+                        const segM = /\/S(\d{1,2})\b/i.exec(rqstTail);
+                        const segNum = segM ? parseInt(segM[1], 10) : null;
+                        const seatPairs = Array.from(rqstTail.matchAll(/(\d{1,3}[A-Z])[A-Z]?\s*,\s*P(\d{1,2})/gi));
+                        if (!seatPairs.length) {
+                            const singleSeatM = /^(\d{1,3}[A-Z])[A-Z]?(?:\/S(\d{1,2}))?/i.exec(rqstTail.trim());
+                            if (singleSeatM) seatPairs.push([singleSeatM[0], singleSeatM[1], '1']);
                         }
-                        const noteTxt = `${oC}-${dC} P${pIdx}: ${seatCode}`;
-                        if (!seatsNotes.includes(noteTxt)) seatsNotes.push(noteTxt);
-                        (itin.legs || []).forEach((leg, li) => {
-                            if ((leg.origCode === oC && leg.destCode === dC) || (segNum && leg.lineNo === segNum)) {
-                                const tag = `P${pIdx}: ${seatCode}`;
-                                if (!leg.notes || !leg.notes.includes(tag)) {
-                                    leg.notes = [leg.notes, tag].filter(Boolean).join(' · ');
-                                }
+                        seatPairs.forEach(sp => {
+                            const seatCode = sp[1].toUpperCase();
+                            const pIdx = parseInt(sp[2], 10) || 1;
+                            const pax = ensurePaxByIndex(pIdx);
+                            const seatEntry = `${oC}-${dC}: ${seatCode}`;
+                            const existingSeats = pax.travelPrefs.assignedSeats ? pax.travelPrefs.assignedSeats.split(', ').filter(Boolean) : [];
+                            if (!existingSeats.includes(seatEntry)) {
+                                existingSeats.push(seatEntry);
+                                pax.travelPrefs.assignedSeats = existingSeats.join(', ');
                             }
+                            const noteTxt = `${oC}-${dC} P${pIdx}: ${seatCode}`;
+                            if (!seatsNotes.includes(noteTxt)) seatsNotes.push(noteTxt);
+                            (itin.legs || []).forEach(leg => {
+                                if ((leg.origCode === oC && leg.destCode === dC) || (segNum && leg.lineNo === segNum)) {
+                                    const tag = `P${pIdx}: ${seatCode}`;
+                                    if (!leg.notes || !leg.notes.includes(tag)) {
+                                        leg.notes = [leg.notes, tag].filter(Boolean).join(' · ');
+                                    }
+                                }
+                            });
                         });
                     }
 
-                    // SSR Meals & Assistance (AVML, WCHR, MAAS, etc.)
+                    // SSR Meals & Assistance (all IATA meals AVML/FPML/VGML/BLML/LCML/LSML/NLML/SFML/etc. + WCHR/WCHC/WCHS/MAAS/BLND/DEAF/BSCT/UMNR)
                     const ssrCodeM = /\bSSR\s+([A-Z]{4})\s+[A-Z0-9]{2}\s+([A-Z]{2})(\d*)(.*)$/i.exec(ln);
                     if (ssrCodeM) {
                         const code = ssrCodeM[1].toUpperCase();
-                        const hkCount = ssrCodeM[3] ? parseInt(ssrCodeM[3], 10) : 1;
-                        const tail = ssrCodeM[4] || '';
-                        if (mealCodesMap[code]) {
-                            resolvePaxIndices(tail, hkCount).forEach(idx => {
-                                const pax = ensurePaxByIndex(idx);
-                                pax.travelPrefs.mealCode = mealCodesMap[code];
-                            });
-                        } else if (knownSsrSet.has(code)) {
-                            resolvePaxIndices(tail, hkCount).forEach(idx => {
-                                const pax = ensurePaxByIndex(idx);
-                                if (!pax.travelPrefs.ssrCodes.includes(code)) {
-                                    pax.travelPrefs.ssrCodes.push(code);
-                                }
-                            });
-                        } else if (/^(?:WCHS|WCHC|OXYG|STCR|MEDA)$/i.test(code)) {
-                            resolvePaxIndices(tail, hkCount).forEach(idx => {
-                                const pax = ensurePaxByIndex(idx);
-                                const prevNote = pax.travelPrefs.ssrNote || '';
-                                if (!prevNote.includes(code)) {
-                                    pax.travelPrefs.ssrNote = [prevNote, code].filter(Boolean).join(', ');
-                                }
-                            });
+                        if (!/^(?:DOCS|DOCO|DOCA|RQST|CTCM|CTCE|PCTC|OTHS|FOID|TKNE|ADTK)$/.test(code)) {
+                            const hkCount = ssrCodeM[3] ? parseInt(ssrCodeM[3], 10) : 1;
+                            const tail = ssrCodeM[4] || '';
+                            const targetIndices = resolvePaxIndices(tail, hkCount);
+                            if (mealCodesMap[code]) {
+                                const mealLabel = mealCodesMap[code];
+                                targetIndices.forEach(idx => {
+                                    const pax = ensurePaxByIndex(idx);
+                                    if (!pax.travelPrefs.mealCode || pax.travelPrefs.mealCode === 'Standard / None') {
+                                        pax.travelPrefs.mealCode = mealLabel;
+                                    } else if (pax.travelPrefs.mealCode !== mealLabel) {
+                                        const prevN = pax.travelPrefs.mealNote || '';
+                                        if (!prevN.includes(mealLabel)) pax.travelPrefs.mealNote = [prevN, mealLabel].filter(Boolean).join(', ');
+                                    }
+                                });
+                            } else if (knownSsrSet.has(code)) {
+                                targetIndices.forEach(idx => {
+                                    const pax = ensurePaxByIndex(idx);
+                                    if (!pax.travelPrefs.ssrCodes.includes(code)) {
+                                        pax.travelPrefs.ssrCodes.push(code);
+                                    }
+                                });
+                            } else if (/^[A-Z]{2}ML$/i.test(code)) {
+                                targetIndices.forEach(idx => {
+                                    const pax = ensurePaxByIndex(idx);
+                                    if (!pax.travelPrefs.mealCode || pax.travelPrefs.mealCode === 'Standard / None') {
+                                        pax.travelPrefs.mealCode = 'Custom';
+                                        const prevN = pax.travelPrefs.mealNote || '';
+                                        if (!prevN.includes(code)) pax.travelPrefs.mealNote = [prevN, code].filter(Boolean).join(', ');
+                                    }
+                                });
+                            } else if (/^(?:OXYG|STCR|MEDA|EXST|CBBG|PETC|AVIH)$/i.test(code)) {
+                                targetIndices.forEach(idx => {
+                                    const pax = ensurePaxByIndex(idx);
+                                    const prevNote = pax.travelPrefs.ssrNote || '';
+                                    if (!prevNote.includes(code)) {
+                                        pax.travelPrefs.ssrNote = [prevNote, code].filter(Boolean).join(', ');
+                                    }
+                                });
+                            }
                         }
                     }
 
-                    // RM FQ TO PAX GBP 900 PER PAX / RM FQ TO PAX £ 824 PP
-                    const fqM = /\bRM\s+FQ\s+TO\s+PAX\s+(?:(GBP|USD|EUR|INR|AED|CAD|AUD)|([£$€]))?\s*([0-9,]+(?:\.[0-9]+)?)/i.exec(ln);
+                    // RM DATE CHANGE & RM CANCELLATION rules (including multi-line RM CANCELLATION entries)
+                    const rmDcM = /\bRM\s+DATE\s*CHANGE\s*[:\-]\s*(.+)$/i.exec(ln);
+                    if (rmDcM) {
+                        const val = rmDcM[1].trim();
+                        if (val && !rmDateChangeRules.includes(val)) rmDateChangeRules.push(val);
+                    }
+                    const rmCcM = /\bRM\s+CANCELLATION\s*[:\-]\s*(.+)$/i.exec(ln);
+                    if (rmCcM) {
+                        const val = rmCcM[1].trim();
+                        if (val && !rmCancelRules.includes(val)) rmCancelRules.push(val);
+                    }
+
+                    // RM FQ TO PAX GBP 900 PER PAX / RM FQ TO PAX £ 824 PP / RM FQ TO PAX 666.00 PER PAX
+                    const fqM = /\bRM\s+FQ\s+TO\s+PAX\s*(?:[:\-]\s*)?(?:(GBP|USD|EUR|INR|AED|CAD|AUD)|([£$€]))?\s*([0-9,]+(?:\.[0-9]+)?)/i.exec(ln);
                     if (fqM) {
                         const curToken = (fqM[1] || '').toUpperCase();
                         const symToken = fqM[2] || '';
@@ -15716,7 +15770,14 @@
                     }
                 }
 
-                // Derive Date Change & Cancellation summary from FE lines when present
+                // Derive Date Change & Cancellation rules: prefer explicit RM DATE CHANGE / RM CANCELLATION, fallback to FE lines
+                const mergeRmParts = parts => parts.reduce((acc, cur) => {
+                    if (!acc) return cur;
+                    return /[;,/-]\s*$/.test(acc) ? `${acc} ${cur}` : `${acc}; ${cur}`;
+                }, '');
+                const dateChangeFromRm = mergeRmParts(rmDateChangeRules);
+                const cancellationFromRm = mergeRmParts(rmCancelRules);
+
                 let dateChangeFromFe = '';
                 let cancellationFromFe = '';
                 if (feRules.length) {
@@ -15737,6 +15798,8 @@
                         cancellationFromFe = feRules.filter(r => /NON\s*REF|NONREF|CANCELLATION|PENALTY/i.test(r)).join(' | ');
                     }
                 }
+                const resolvedDateChange = dateChangeFromRm || dateChangeFromFe;
+                const resolvedCancellation = cancellationFromRm || cancellationFromFe;
 
                 const passengersList = Array.from(passengersMap.values()).sort((a, b) => a.paxIndex - b.paxIndex).map(({ paxIndex, ...p }) => {
                     if (baggageFromFe && !p.baggage.checkIn) p.baggage.checkIn = baggageFromFe;
@@ -15772,8 +15835,11 @@
                     baggageCheckIn: baggageFromFe,
                     ticketingLimits,
                     feRules,
-                    dateChangeFromFe,
-                    cancellationFromFe,
+                    dateChangeFromFe: resolvedDateChange,
+                    cancellationFromFe: resolvedCancellation,
+                    dateChangeCharges: resolvedDateChange,
+                    cancellationCharges: resolvedCancellation,
+                    hasExplicitRmPolicy: Boolean(dateChangeFromRm || cancellationFromRm),
                     seatsNotes
                 };
             },
@@ -16651,24 +16717,32 @@
                     }
                     if (fullPnr.dateChangeFromFe) {
                         const dcEl = document.getElementById('fDateChangeCharges') || document.querySelector('.cq-date-change');
-                        if (dcEl && (!dcEl.value.trim() || opts.overwrite)) dcEl.value = fullPnr.dateChangeFromFe;
+                        if (dcEl && (fullPnr.hasExplicitRmPolicy || !dcEl.value.trim() || opts.overwrite)) dcEl.value = fullPnr.dateChangeFromFe;
                     }
                     if (fullPnr.cancellationFromFe) {
                         const ccEl = document.getElementById('fCancellationCharges') || document.querySelector('.cq-cancellation');
-                        if (ccEl && (!ccEl.value.trim() || opts.overwrite)) ccEl.value = fullPnr.cancellationFromFe;
+                        if (ccEl && (fullPnr.hasExplicitRmPolicy || !ccEl.value.trim() || opts.overwrite)) ccEl.value = fullPnr.cancellationFromFe;
                     }
                     if (fullPnr.passengersList.length) {
                         const paxContainer = document.getElementById('paxEditorRows') || document.querySelector('.cq-pax-rows');
                         if (paxContainer) {
+                            const existingRows = Array.from(paxContainer.querySelectorAll('.pax-editor-row'));
+                            const prevNetByIdx = existingRows.map(r => parseFloat(r.querySelector('.pax-net')?.value) || 0);
+                            const prevQuotedByIdx = existingRows.map(r => parseFloat(r.querySelector('.pax-quote')?.value) || 0);
                             const fbBag = {
                                 checkIn: fullPnr.baggageCheckIn || document.getElementById('fBagCheckIn')?.value || '',
                                 cabin: document.getElementById('fBagCabin')?.value || '7 kg',
                                 extra: document.getElementById('fBagExtra')?.value || ''
                             };
                             Utils._paxBioImages = {};
-                            paxContainer.innerHTML = fullPnr.passengersList.map(p => {
+                            paxContainer.innerHTML = fullPnr.passengersList.map((p, idx) => {
                                 const rid = ++Utils._paxRowCounter;
-                                return Utils.paxRowCardHtml(rid, p, isBookingForm, fbBag);
+                                const mergedPax = {
+                                    ...p,
+                                    netFare: p.netFare || prevNetByIdx[idx] || 0,
+                                    quotedFare: (fullPnr.quotedPerPax > 0 ? p.quotedFare : (p.quotedFare || prevQuotedByIdx[idx] || 0))
+                                };
+                                return Utils.paxRowCardHtml(rid, mergedPax, isBookingForm, fbBag);
                             }).join('');
                             if (fullPnr.quotedPerPax > 0) {
                                 const qTotalEl = document.getElementById('fTotalQuoted');
@@ -19985,12 +20059,12 @@ LONU12436/2026YP/17NOV26
                             <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
                                 <button class="btn-action btn-action-edit" onclick="Inquiries.edit('${safeId}')" title="Edit Inquiry"><i class="uil uil-pen"></i> Edit</button>
                                 ${!isWon
-                                    ? `<button class="btn-action btn-action-book" style="background:#e0f2fe;color:#0369a1;border-color:#bae6fd;" onclick="Inquiries.convertToBooking('${safeId}')" title="Convert to Confirmed Booking"><i class="uil uil-plane-fly"></i> Convert to Booking</button>`
-                                    : `<button class="btn-action btn-action-book" onclick="${linkedBk ? `Preview.openBookingModal('${Utils.escapeHtml(linkedBk.id)}')` : `Router.navigate('my-bookings')`}" title="View Linked Booking"><i class="uil uil-check-circle"></i> Booked</button>`}
+                                ? `<button class="btn-action btn-action-book" style="background:#e0f2fe;color:#0369a1;border-color:#bae6fd;" onclick="Inquiries.convertToBooking('${safeId}')" title="Convert to Confirmed Booking"><i class="uil uil-plane-fly"></i> Convert to Booking</button>`
+                                : `<button class="btn-action btn-action-book" onclick="${linkedBk ? `Preview.openBookingModal('${Utils.escapeHtml(linkedBk.id)}')` : `Router.navigate('my-bookings')`}" title="View Linked Booking"><i class="uil uil-check-circle"></i> Booked</button>`}
                                 <button class="btn-action btn-action-delete" onclick="Inquiries.del('${safeId}')" title="Delete Inquiry"><i class="uil uil-trash-alt"></i> Delete</button>
-                                <button type="button" class="btn-action btn-action-more ${isRowOpen ? 'is-open' : ''}" data-inq-more-btn="${safeId}" onclick="Inquiries.toggleRowActions('${safeId}', this)" title="Show Follow-Up Done, Under Process & Unsuccessful">More Actions ${isRowOpen ? '▴' : '▾'}</button>
+                                <button type="button" class="btn-action btn-action-more ${isRowOpen ? 'is-open' : ''}" data-inq-more-btn="${safeId}" onclick="event.stopPropagation(); Inquiries.toggleRowActions('${safeId}', this)" title="Show Follow-Up Done, Under Process & Unsuccessful">More Actions ${isRowOpen ? '▴' : '▾'}</button>
                             </div>
-                            <div class="inq-more-actions ${isRowOpen ? 'is-open' : ''}" id="inqMoreAct_${safeId}">
+                            <div class="inq-more-actions ${isRowOpen ? 'is-open' : ''}" data-inq-more-drawer="${safeId}">
                                 <button type="button" class="btn-action btn-action-followup" onclick="Inquiries.promptFollowUpDone('${safeId}')" title="Log Follow-Up & Next Action"><i class="uil uil-check-square"></i> Follow-Up Done</button>
                                 <button type="button" class="btn-action btn-action-process ${displayStatus === 'Under Process' ? 'is-active' : ''}" onclick="Inquiries.status('${safeId}', 'Under Process')" title="Mark Under Process"><i class="uil uil-clock"></i> Under Process</button>
                                 <button type="button" class="btn-action btn-action-unsuccessful ${displayStatus === 'Unsuccessful' ? 'is-active' : ''}" onclick="Inquiries.promptUnsuccessful('${safeId}')" title="Mark Unsuccessful (Requires Reason)"><i class="uil uil-times-circle"></i> Unsuccessful</button>
@@ -20012,23 +20086,26 @@ LONU12436/2026YP/17NOV26
                 MonthGroups.syncVisible(this.SECTION, keys, mFilter !== 'all');
                 if (typeof BulkSelect !== 'undefined') BulkSelect.syncDom(this.SECTION);
             },
-            toggleRowActions(id, btnEl = null) {
-                const drawer = document.getElementById(`inqMoreAct_${id}`);
-                if (!drawer) return;
-                const open = drawer.classList.toggle('is-open');
-                const btn = btnEl || document.querySelector(`[data-inq-more-btn="${id}"]`);
-                if (btn) {
-                    btn.classList.toggle('is-open', open);
-                    btn.innerHTML = open ? 'More Actions ▴' : 'More Actions ▾';
-                }
+            toggleRowActions(id, btnEl = null, forceOpen = null) {
+                const targetId = String(id || '');
+                const scopeDrawer = btnEl?.closest?.('.row-actions')?.querySelector?.('.inq-more-actions');
+                const drawers = Array.from(document.querySelectorAll('.inq-more-actions')).filter(el => el.dataset.inqMoreDrawer === targetId);
+                const buttons = Array.from(document.querySelectorAll('[data-inq-more-btn]')).filter(el => el.dataset.inqMoreBtn === targetId);
+                const refDrawer = scopeDrawer || drawers[0];
+                if (!refDrawer && !drawers.length) return;
+                const open = forceOpen !== null ? Boolean(forceOpen) : !refDrawer.classList.contains('is-open');
+                (drawers.length ? drawers : [refDrawer]).forEach(d => {
+                    d.classList.toggle('is-open', open);
+                });
+                (buttons.length ? buttons : [btnEl].filter(Boolean)).forEach(b => {
+                    b.classList.toggle('is-open', open);
+                    b.innerHTML = open ? 'More Actions ▴' : 'More Actions ▾';
+                });
             },
             openPreview(id, rowEl) {
                 const inq = Storage.getInquiries().find(i => i.id === id);
                 if (!inq) return;
-                const drawer = document.getElementById(`inqMoreAct_${id}`);
-                if (drawer && !drawer.classList.contains('is-open')) {
-                    this.toggleRowActions(id);
-                }
+                this.toggleRowActions(id, rowEl, true);
                 Preview.openInquiryModal(id);
                 this.editingId = null;
                 this.previewId = id;
@@ -27927,9 +28004,9 @@ LONU12436/2026YP/17NOV26
                                 </div>
                             `).join('')}
                             ${inqForDay.map(i => {
-                                const safeId = Utils.escapeHtml(i.id);
-                                const isUnsucc = ['Unsuccessful', 'Fail', 'Lost'].includes(i.status);
-                                return `
+                    const safeId = Utils.escapeHtml(i.id);
+                    const isUnsucc = ['Unsuccessful', 'Fail', 'Lost'].includes(i.status);
+                    return `
                                 <div style="display:flex;flex-direction:column;gap:6px;padding:9px 10px;background:#fefce8;border:1px solid #fef08a;border-radius:10px;font-size:11.5px;">
                                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                                         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>📋</strong> ${Utils.escapeHtml(i.clientName || 'Client')} (${Utils.escapeHtml(i.destination || 'Trip')})</span>
@@ -27941,7 +28018,7 @@ LONU12436/2026YP/17NOV26
                                         <button type="button" class="btn-action btn-action-book" style="font-size:10.5px;padding:3px 7px;" onclick="Inquiries.convertToBooking('${safeId}')"><i class="uil uil-plane-fly"></i> Convert to Booking</button>
                                     </div>
                                 </div>`;
-                            }).join('')}
+                }).join('')}
                         </div>
                     ` : ''}
                 `;
