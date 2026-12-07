@@ -8190,7 +8190,11 @@
             },
             getTodayAttendance(empId) {
                 const today = (typeof Utils !== 'undefined' && Utils.getNowDateString) ? Utils.getNowDateString() : new Date().toISOString().slice(0, 10);
-                return this._ensureAttendance().find(a => a.employeeId === empId && a.date === today);
+                const matches = this._ensureAttendance().filter(a => (a.employeeId === empId || a.empId === empId) && a.date === today);
+                if (!matches.length) return undefined;
+                return matches.find(a => a.clockIn && a.clockIn !== '—' && (!a.clockOut || a.clockOut === '—'))
+                    || matches.find(a => a.clockIn && a.clockIn !== '—')
+                    || matches[0];
             },
             saveAttendanceRecord(rec) {
                 const u = Auth.getUser();
@@ -8206,7 +8210,7 @@
                 }
                 idx >= 0 ? a[idx] = copy : a.push(copy);
                 this._writeAttendance(a);
-                FirestoreSync.saveDoc('attendance', copy.id, copy);
+                return FirestoreSync.saveDoc('attendance', copy.id, copy);
             },
             async deleteAttendanceRecord(id) {
                 const a = this._ensureAttendance();
@@ -8371,6 +8375,10 @@
                         shiftEnd: '17:30',
                         workingDaysBasis: 26,
                         graceMinutes: 15,
+                        gracePeriodMinutes: 15,
+                        allowedBreakMinutes: 45,
+                        breakGraceMinutes: 0,
+                        overBreakPolicy: 'deduct',
                         latePenalty: 150,
                         earlyPenalty: 100,
                         halfDayThreshold: 4,
@@ -14127,26 +14135,40 @@
             filterMonth: 'all',
             filterPreset: 'all',
 
+            _getRecordFilterDate(rec, kind) {
+                const raw = kind === 'booking'
+                    ? (rec?.bookingDate || rec?.issuedDate || rec?.closingDate || rec?.createdAt || rec?.date || rec?.departureDate || rec?.travelDate || '')
+                    : (rec?.bookingDate || rec?.inquiryDate || rec?.createdDate || rec?.date || rec?.createdAt || rec?.followUpDate || rec?.departureDate || rec?.travelDate || '');
+                return String(raw).slice(0, 10);
+            },
+
             applyFilters(rawInqs, rawBks) {
                 let inqs = [...rawInqs];
                 let bks = [...rawBks];
 
                 // 1. Filter Year
                 if (this.filterYear !== 'all') {
-                    inqs = inqs.filter(i => (i.createdDate || i.date || i.followUpDate || i.travelDate || '').startsWith(this.filterYear));
-                    bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.date || b.travelDate || '').startsWith(this.filterYear));
+                    const yr = String(this.filterYear);
+                    inqs = inqs.filter(i => this._getRecordFilterDate(i, 'inquiry').slice(0, 4) === yr);
+                    bks = bks.filter(b => this._getRecordFilterDate(b, 'booking').slice(0, 4) === yr);
                 }
 
-                // 2. Filter Month
+                // 2. Filter Month (strictly matches selected month across selected year OR all years — never falls back to current month)
                 if (this.filterMonth !== 'all') {
+                    const mm = String(this.filterMonth).padStart(2, '0');
                     if (this.filterYear !== 'all') {
-                        const mKey = `${this.filterYear}-${String(this.filterMonth).padStart(2, '0')}`;
-                        inqs = inqs.filter(i => (i.createdDate || i.date || i.followUpDate || i.travelDate || '').startsWith(mKey));
-                        bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.date || b.travelDate || '').startsWith(mKey));
+                        const mKey = `${this.filterYear}-${mm}`;
+                        inqs = inqs.filter(i => this._getRecordFilterDate(i, 'inquiry').startsWith(mKey));
+                        bks = bks.filter(b => this._getRecordFilterDate(b, 'booking').startsWith(mKey));
                     } else {
-                        const mSuffix = `-${String(this.filterMonth).padStart(2, '0')}-`;
-                        inqs = inqs.filter(i => (i.createdDate || i.date || i.followUpDate || i.travelDate || '').includes(mSuffix));
-                        bks = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.date || b.travelDate || '').includes(mSuffix));
+                        inqs = inqs.filter(i => {
+                            const d = this._getRecordFilterDate(i, 'inquiry');
+                            return d.length >= 7 && d.slice(5, 7) === mm;
+                        });
+                        bks = bks.filter(b => {
+                            const d = this._getRecordFilterDate(b, 'booking');
+                            return d.length >= 7 && d.slice(5, 7) === mm;
+                        });
                     }
                 }
 
@@ -14161,6 +14183,20 @@
                 return { inqs, bks };
             },
 
+            getDashboardAttendancePeriod() {
+                const thisMonthKey = Utils.currentMonthKey();
+                if (this.filterYear !== 'all' && this.filterMonth !== 'all') {
+                    return `${this.filterYear}-${String(this.filterMonth).padStart(2, '0')}`;
+                }
+                if (this.filterYear === 'all' && this.filterMonth !== 'all') {
+                    return `*-${String(this.filterMonth).padStart(2, '0')}`;
+                }
+                if (this.filterYear !== 'all' && this.filterMonth === 'all') {
+                    return `${this.filterYear}-*`;
+                }
+                return thisMonthKey;
+            },
+
             render() {
                 const u = Auth.getUser() || {};
                 const rawInqs = Storage.getInquiries();
@@ -14170,7 +14206,8 @@
                 const { inqs, bks } = this.applyFilters(rawInqs, rawBks);
 
                 const thisMonthKey = Utils.currentMonthKey();
-                const bksThisMonth = bks.filter(b => (b.issuedDate || b.closingDate || b.bookingDate || b.createdAt || b.travelDate || '').startsWith(thisMonthKey));
+                const dashPeriodSpec = this.getDashboardAttendancePeriod();
+                const bksThisMonth = bks.filter(b => this._getRecordFilterDate(b, 'booking').startsWith(thisMonthKey));
                 const conv = TravelRecordUtil.computeConversionMetrics(inqs, bks);
                 const openInqs = conv.openEnquiries;
                 const convRate = conv.convRate;
@@ -14186,7 +14223,7 @@
                 const totalFollowUpsDue = dueToday.length + overdue.length;
 
                 const myEarnedSalaryCard = (u.id && u.role !== 'admin' && typeof Attendance !== 'undefined' && typeof Attendance.renderEmployeeEarnedSalaryCard === 'function')
-                    ? Attendance.renderEmployeeEarnedSalaryCard(u.id, thisMonthKey, { compact: false })
+                    ? Attendance.renderEmployeeEarnedSalaryCard(u.id, dashPeriodSpec, { compact: false })
                     : '';
 
                 const isFiltered = (this.filterYear !== 'all' || this.filterMonth !== 'all' || this.filterPreset !== 'all');
@@ -17216,13 +17253,20 @@
                 });
                 document.querySelectorAll(`.month-select-all-cb[data-section="${section}"]`).forEach(mcb => {
                     const mk = mcb.dataset.month;
-                    const rowCbs = Array.from(document.querySelectorAll(`.desktop-sheet-only .row-select-cb[data-section="${section}"][data-month="${mk}"]`));
-                    mcb.checked = rowCbs.length > 0 && rowCbs.every(c => set.has(String(c.value || '')));
+                    const deskCbs = Array.from(document.querySelectorAll(`.desktop-sheet-only .row-select-cb[data-section="${section}"][data-month="${mk}"]`));
+                    const rowCbs = deskCbs.length ? deskCbs : Array.from(document.querySelectorAll(`.row-select-cb[data-section="${section}"][data-month="${mk}"]`));
+                    const uniqueIds = Array.from(new Set(rowCbs.map(c => String(c.value || '')).filter(Boolean)));
+                    const selCount = uniqueIds.filter(id => set.has(id)).length;
+                    mcb.checked = uniqueIds.length > 0 && selCount === uniqueIds.length;
+                    mcb.indeterminate = selCount > 0 && selCount < uniqueIds.length;
                 });
                 const masterCb = document.querySelector(`.table-select-all-cb[data-section="${section}"]`);
                 if (masterCb) {
                     const allCbs = Array.from(document.querySelectorAll(`.row-select-cb[data-section="${section}"]`));
-                    masterCb.checked = allCbs.length > 0 && allCbs.every(c => set.has(String(c.value || '')));
+                    const uniqueAll = Array.from(new Set(allCbs.map(c => String(c.value || '')).filter(Boolean)));
+                    const selAllCount = uniqueAll.filter(id => set.has(id)).length;
+                    masterCb.checked = uniqueAll.length > 0 && selAllCount === uniqueAll.length;
+                    masterCb.indeterminate = selAllCount > 0 && selAllCount < uniqueAll.length;
                 }
                 this.renderFloatingBar(section);
             },
@@ -21792,6 +21836,142 @@ LONU12436/2026YP/17NOV26
         const Attendance = {
             SECTION: 'attendance',
 
+            getEffectivePolicy(empIdOrObj) {
+                const comp = Storage.getCompanySettings();
+                const emp = (empIdOrObj && typeof empIdOrObj === 'object')
+                    ? empIdOrObj
+                    : (Storage.getEmployees().find(e => e.id === empIdOrObj) || Storage.getAllEmployeesRaw().find(e => e.id === empIdOrObj) || null);
+                const graceRaw = (emp?.gracePeriodMinutes != null && emp.gracePeriodMinutes !== '') ? emp.gracePeriodMinutes : (comp.gracePeriodMinutes ?? comp.graceMinutes ?? 15);
+                const breakRaw = (emp?.allowedBreakMinutes != null && emp.allowedBreakMinutes !== '') ? emp.allowedBreakMinutes : (comp.allowedBreakMinutes ?? 45);
+                const policyRaw = (emp?.overBreakPolicy && emp.overBreakPolicy !== 'inherit') ? emp.overBreakPolicy : (comp.overBreakPolicy || 'deduct');
+                return {
+                    shiftIn: emp?.shiftIn || comp.shiftStart || '09:00',
+                    shiftOut: emp?.shiftOut || comp.shiftEnd || '17:30',
+                    graceMinutes: Math.max(0, Number(graceRaw) || 0),
+                    allowedBreakMinutes: Math.max(0, Number(breakRaw) || 45),
+                    breakGraceMinutes: Math.max(0, Number(comp.breakGraceMinutes) || 0),
+                    overBreakPolicy: policyRaw
+                };
+            },
+
+            computePunctuality(a, emp) {
+                if (!a || !a.clockIn || a.clockIn === '—' || ['Week Off', 'On Leave', 'Absent'].includes(a.status)) {
+                    return { statusKey: 'none', diffMinutes: 0, plain: '—', badgeHtml: '<span class="text-muted">—</span>' };
+                }
+                const policy = this.getEffectivePolicy(emp || a.employeeId);
+                const [sH, sM] = policy.shiftIn.split(':').map(Number);
+                const [cH, cM] = a.clockIn.split(':').map(Number);
+                if (Number.isNaN(sH) || Number.isNaN(cH)) {
+                    return { statusKey: 'none', diffMinutes: 0, plain: '—', badgeHtml: '<span class="text-muted">—</span>' };
+                }
+                const diff = (cH * 60 + (cM || 0)) - (sH * 60 + (sM || 0));
+                if (diff < 0) {
+                    const mins = Math.abs(diff);
+                    const plain = `Early by ${mins}m`;
+                    return {
+                        statusKey: 'early',
+                        diffMinutes: diff,
+                        plain,
+                        badgeHtml: `<span class="badge" style="background:#E0F2FE;color:#0369A1;border:1px solid #BAE6FD;font-size:11px;font-weight:700;"><i class="uil uil-arrow-up-right"></i> ${plain}</span>`
+                    };
+                }
+                if (diff <= policy.graceMinutes) {
+                    const plain = diff > 0 ? `✓ On-Time (+${diff}m grace)` : '✓ On-Time';
+                    return {
+                        statusKey: 'ontime',
+                        diffMinutes: diff,
+                        plain,
+                        badgeHtml: `<span class="badge badge-success" style="background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;font-size:11px;font-weight:700;">${plain}</span>`
+                    };
+                }
+                const plain = `Late by ${diff}m`;
+                return {
+                    statusKey: 'late',
+                    diffMinutes: diff,
+                    plain,
+                    badgeHtml: `<span class="badge badge-danger" style="background:#FFF1F2;color:#E11D48;border:1px solid #FECDD3;font-size:11px;font-weight:700;"><i class="uil uil-exclamation-triangle"></i> ${plain}</span>`
+                };
+            },
+
+            computeBreakAndHours(a, emp) {
+                if (!a) return { grossMinutes: 0, breakMinutes: 0, allowedBreakMinutes: 45, overBreakMinutes: 0, underBreakMinutes: 0, netMinutes: 0, isOnBreak: false, breakPlain: '—', breakBadgeHtml: '<span class="text-muted">—</span>', hoursHtml: '—' };
+                const policy = this.getEffectivePolicy(emp || a.employeeId);
+                let grossMinutes = Number(a.durationMinutes) || 0;
+                if (!grossMinutes && a.clockIn && a.clockIn !== '—' && a.clockOut && a.clockOut !== '—') {
+                    const [iH, iM] = a.clockIn.split(':').map(Number);
+                    const [oH, oM] = a.clockOut.split(':').map(Number);
+                    grossMinutes = Math.max(0, (oH * 60 + (oM || 0)) - (iH * 60 + (iM || 0)));
+                }
+                const completedBreak = Array.isArray(a.breakSessions) && a.breakSessions.length
+                    ? a.breakSessions.reduce((sum, s) => sum + (Number(s.minutes) || 0), 0)
+                    : (Number(a.breakMinutes) || 0);
+                const isOnBreak = Boolean(a.activeBreakStart);
+                const activeElapsed = isOnBreak ? Math.max(0, Math.round((Date.now() - new Date(a.activeBreakStart).getTime()) / 60000)) : 0;
+                const breakMinutes = completedBreak + activeElapsed;
+                const allowedBreakMinutes = (a.allowedBreakMinutes != null && a.allowedBreakMinutes !== '') ? Number(a.allowedBreakMinutes) : policy.allowedBreakMinutes;
+                const buffer = policy.breakGraceMinutes || 0;
+                const diff = breakMinutes - allowedBreakMinutes;
+                const overBreakMinutes = diff > buffer ? diff : 0;
+                const underBreakMinutes = diff < 0 ? Math.abs(diff) : 0;
+
+                let netMinutes = grossMinutes;
+                if (grossMinutes > 0) {
+                    if (policy.overBreakPolicy === 'deduct' || policy.overBreakPolicy === 'offset') {
+                        netMinutes = Math.max(0, grossMinutes - overBreakMinutes);
+                    } else if (policy.overBreakPolicy === 'deduct_all') {
+                        netMinutes = Math.max(0, grossMinutes - breakMinutes);
+                    }
+                }
+
+                let breakPlain = '—';
+                let breakBadgeHtml = `<span class="text-muted" style="font-size:11.5px;">0m / ${allowedBreakMinutes}m</span>`;
+                if (isOnBreak) {
+                    breakPlain = `On Break (${breakMinutes}m / ${allowedBreakMinutes}m)`;
+                    breakBadgeHtml = `<span class="badge" style="background:#FEF3C7;color:#B45309;border:1px solid #FCD34D;font-size:11px;font-weight:700;">☕ ${breakPlain}</span>`;
+                } else if (breakMinutes > 0) {
+                    if (overBreakMinutes > 0) {
+                        breakPlain = `${breakMinutes}m / ${allowedBreakMinutes}m — +${diff}m Over`;
+                        breakBadgeHtml = `<span class="badge" style="background:#FFF1F2;color:#E11D48;border:1px solid #FECDD3;font-size:11px;font-weight:700;">${breakPlain}</span>`;
+                    } else if (diff > 0) {
+                        breakPlain = `${breakMinutes}m / ${allowedBreakMinutes}m (Buffer)`;
+                        breakBadgeHtml = `<span class="badge badge-warning" style="font-size:11px;font-weight:700;">${breakPlain}</span>`;
+                    } else if (diff < 0) {
+                        breakPlain = `${breakMinutes}m / ${allowedBreakMinutes}m — ${underBreakMinutes}m Under`;
+                        breakBadgeHtml = `<span class="badge badge-success" style="background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;font-size:11px;font-weight:700;">${breakPlain}</span>`;
+                    } else {
+                        breakPlain = `${breakMinutes}m / ${allowedBreakMinutes}m — Exact`;
+                        breakBadgeHtml = `<span class="badge badge-success" style="background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;font-size:11px;font-weight:700;">${breakPlain}</span>`;
+                    }
+                } else if (['Week Off', 'On Leave', 'Absent'].includes(a.status)) {
+                    breakBadgeHtml = '<span class="text-muted">—</span>';
+                }
+
+                const fmtHrs = mins => `${Math.floor(mins / 60)}h ${mins % 60}m`;
+                let hoursHtml = '—';
+                if (grossMinutes > 0) {
+                    hoursHtml = netMinutes < grossMinutes
+                        ? `<strong>${fmtHrs(netMinutes)}</strong><div style="font-size:10px;color:#64748B;">Gross: ${fmtHrs(grossMinutes)}</div>`
+                        : (overBreakMinutes > 0 && policy.overBreakPolicy === 'offset'
+                            ? `<strong>${fmtHrs(netMinutes)}</strong><div style="font-size:10px;color:#B45309;">Stay +${overBreakMinutes}m offset</div>`
+                            : `<strong>${fmtHrs(netMinutes)}</strong>`);
+                } else if (a.clockIn && a.clockIn !== '—' && !a.clockOut) {
+                    hoursHtml = isOnBreak ? '<span style="color:#B45309;font-weight:700;">On Break</span>' : '<span style="color:#059669;font-weight:700;">In Progress</span>';
+                }
+
+                return {
+                    grossMinutes,
+                    breakMinutes,
+                    allowedBreakMinutes,
+                    overBreakMinutes,
+                    underBreakMinutes,
+                    netMinutes,
+                    isOnBreak,
+                    breakPlain,
+                    breakBadgeHtml,
+                    hoursHtml
+                };
+            },
+
             calculateRecordDuty(a, emp) {
                 if (!a) return { lateMinutes: 0, earlyMinutes: 0, overtimeMinutes: 0, scheduledShift: '—' };
                 const shiftIn = emp?.shiftIn || '09:00';
@@ -21994,11 +22174,11 @@ LONU12436/2026YP/17NOV26
                 // Fetch the freshest employee profile to ensure shiftIn / shiftOut set by Admin is instantly visible
                 const empRecord = Storage.getEmployees().find(e => e.id === authU.id) || authU;
                 const u = { ...authU, ...empRecord };
-
-                const shiftIn = u.shiftIn || '09:00';
-                const shiftOut = u.shiftOut || '17:30';
+                const policy = this.getEffectivePolicy(u);
+                const shiftIn = policy.shiftIn;
+                const shiftOut = policy.shiftOut;
                 const [sH, sM] = shiftIn.split(':').map(Number);
-                const graceMins = (sH * 60 + (sM || 0) + 15);
+                const graceMins = (sH * 60 + (sM || 0) + policy.graceMinutes);
                 const graceH = Math.floor(graceMins / 60) % 24;
                 const graceM = graceMins % 60;
                 const graceTimeStr = `${String(graceH).padStart(2, '0')}:${String(graceM).padStart(2, '0')}`;
@@ -22019,18 +22199,31 @@ LONU12436/2026YP/17NOV26
                 const targetMonth = this.selectedMonth === 'all' ? thisMonthStr : this.selectedMonth;
                 const monthRecords = myAllAttendance.filter(a => (a.date || '').startsWith(targetMonth));
                 const daysWorked = monthRecords.filter(a => a.clockIn && a.clockIn !== '—').length;
-                const onTimeDays = monthRecords.filter(a => a.status === 'Present').length;
-                const lateDays = monthRecords.filter(a => a.status === 'Late').length;
-                const totalMinutes = monthRecords.reduce((acc, a) => acc + (a.durationMinutes || 0), 0);
+                const punctStats = monthRecords.map(a => this.computePunctuality(a, u));
+                const onTimeDays = punctStats.filter(p => p.statusKey === 'early' || p.statusKey === 'ontime').length;
+                const lateDays = punctStats.filter(p => p.statusKey === 'late').length;
+                const totalMinutes = monthRecords.reduce((acc, a) => acc + this.computeBreakAndHours(a, u).netMinutes, 0);
                 const totalHoursStr = `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
 
                 let statusBadge = `<span class="badge badge-secondary" style="font-size:12.5px;padding:6px 14px"><i class="uil uil-clock"></i> Shift: ${shiftInDisplay} – ${shiftOutDisplay} (Not Clocked In)</span>`;
                 let isClockedIn = false;
                 let isClockedOut = false;
+                let isOnBreak = false;
+                let todayBreakMins = 0;
+                let liveBreakElapsedStr = '00:00';
                 if (todayAttendance) {
+                    const brkInfo = this.computeBreakAndHours(todayAttendance, u);
+                    isOnBreak = brkInfo.isOnBreak;
+                    todayBreakMins = brkInfo.breakMinutes;
+                    if (isOnBreak && todayAttendance.activeBreakStart) {
+                        const sec = Math.max(0, Math.floor((Date.now() - new Date(todayAttendance.activeBreakStart).getTime()) / 1000));
+                        liveBreakElapsedStr = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+                    }
                     if (todayAttendance.clockIn && todayAttendance.clockIn !== '—' && !todayAttendance.clockOut) {
                         isClockedIn = true;
-                        statusBadge = `<span class="badge badge-success" style="font-size:12.5px;padding:6px 14px;animation:pulse 2s infinite">● Active Shift (Clocked in at ${Utils.formatShiftTime(todayAttendance.clockIn)})</span>`;
+                        statusBadge = isOnBreak
+                            ? `<span class="badge badge-warning" style="font-size:12.5px;padding:6px 14px;background:#FEF3C7;color:#B45309;border:1px solid #FCD34D;">☕ On Break (${todayBreakMins}m / ${policy.allowedBreakMinutes}m allowed)</span>`
+                            : `<span class="badge badge-success" style="font-size:12.5px;padding:6px 14px;animation:pulse 2s infinite">● Active Shift (Clocked in at ${Utils.formatShiftTime(todayAttendance.clockIn)})</span>`;
                     } else if (todayAttendance.clockOut && todayAttendance.clockOut !== '—') {
                         isClockedOut = true;
                         statusBadge = `<span class="badge badge-primary" style="font-size:12.5px;padding:6px 14px">✓ Shift Completed (${Utils.formatShiftTime(todayAttendance.clockIn)} – ${Utils.formatShiftTime(todayAttendance.clockOut)})</span>`;
@@ -22083,6 +22276,9 @@ LONU12436/2026YP/17NOV26
                                         <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:rgba(22,119,232,0.08);border:1.5px solid rgba(22,119,232,0.25);border-radius:20px;font-size:12.5px;font-weight:600;color:var(--primary)">
                                             <i class="uil uil-schedule" style="font-size:15px"></i> Assigned Shift: <strong>${shiftInDisplay} – ${shiftOutDisplay}</strong>
                                         </div>
+                                        <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:#F0FDF4;border:1.5px solid #BBF7D0;border-radius:20px;font-size:12px;font-weight:700;color:#166534">
+                                            ☕ Allowed Break: <strong>${policy.allowedBreakMinutes}m / day</strong>
+                                        </div>
                                     </div>
                                 </div>
                                 <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
@@ -22098,6 +22294,17 @@ LONU12436/2026YP/17NOV26
                                 <button class="btn btn-primary" onclick="Attendance.clockIn()" ${isClockedIn || isClockedOut ? 'disabled style="opacity:0.5"' : ''}>
                                     <i class="uil uil-play"></i> Clock In
                                 </button>
+                                ${isClockedIn && !isClockedOut ? `
+                                    ${!isOnBreak ? `
+                                        <button type="button" class="btn btn-outline" id="attBreakBtn" style="background:#FFFBEB;color:#B45309;border-color:#FCD34D;font-weight:700;" onclick="Attendance.startBreak()">
+                                            <i class="uil uil-coffee"></i> Start Break (${todayBreakMins}m / ${policy.allowedBreakMinutes}m)
+                                        </button>
+                                    ` : `
+                                        <button type="button" class="btn btn-primary" id="attBreakBtn" style="background:#D97706;border-color:#B45309;font-weight:700;" onclick="Attendance.endBreak()">
+                                            <i class="uil uil-pause-circle"></i> End Break (<span id="attLiveBreakClock">${liveBreakElapsedStr}</span>)
+                                        </button>
+                                    `}
+                                ` : ''}
                                 <button class="btn btn-outline" style="color:var(--destructive);border-color:#fecdd3;background:#fff1f2" onclick="Attendance.clockOut()" ${!isClockedIn ? 'disabled style="opacity:0.5"' : ''}>
                                     <i class="uil uil-stopwatch"></i> Clock Out
                                 </button>
@@ -22189,6 +22396,7 @@ LONU12436/2026YP/17NOV26
                 }
 
                 let globalIdx = 0;
+                const employeesList = Storage.getAllEmployeesRaw();
                 return sortedMonths.map(mk => {
                     const recs = monthMap.get(mk);
                     const isCurrent = mk === curMonthKey;
@@ -22198,19 +22406,29 @@ LONU12436/2026YP/17NOV26
                         const st = (a.status || '').toLowerCase();
                         return st === 'present' || st === 'late' || (st !== 'on leave' && st !== 'absent' && st !== 'week off' && st !== 'half day' && st !== 'half-day' && a.clockIn && a.clockIn !== '—');
                     }).length;
-                    const totalMins = recs.reduce((s, a) => s + (a.durationMinutes || 0), 0);
-                    const totalHrsText = `${Math.floor(totalMins / 60)}h ${totalMins % 60}m`;
+                    const computedRows = recs.map(a => {
+                        const empObj = employeesList.find(e => e.id === a.employeeId) || { id: a.employeeId };
+                        return {
+                            rec: a,
+                            emp: empObj,
+                            punct: this.computePunctuality(a, empObj),
+                            brk: this.computeBreakAndHours(a, empObj)
+                        };
+                    });
+                    const totalNetMins = computedRows.reduce((s, r) => s + r.brk.netMinutes, 0);
+                    const totalOverBreakMins = computedRows.reduce((s, r) => s + r.brk.overBreakMinutes, 0);
+                    const totalHrsText = `${Math.floor(totalNetMins / 60)}h ${totalNetMins % 60}m`;
+                    const overBreakPillText = totalOverBreakMins > 0 ? `+${totalOverBreakMins}m` : '0m';
 
-                    const rowsHtml = recs.map(a => {
+                    const rowsHtml = computedRows.map(({ rec: a, punct, brk }) => {
                         const idx = globalIdx++;
-                        const hrs = a.durationMinutes ? `${Math.floor(a.durationMinutes / 60)}h ${a.durationMinutes % 60}m` : (a.clockIn && a.clockIn !== '—' && !a.clockOut ? 'In Progress' : '—');
                         const st = a.status || 'Present';
                         const badgeClass = st === 'Present' ? 'badge-success' : st === 'Late' ? 'badge-warning' : st === 'Absent' ? 'badge-danger' : (st === 'On Leave' || st === 'Week Off') ? 'badge-secondary' : 'badge-primary';
-                        const lateText = st === 'Late' ? (graceDisplay ? `⚠️ Late (>${graceDisplay})` : '⚠️ Late') : (a.clockIn && a.clockIn !== '—' ? (showEmployeeCol ? 'On-Time' : '✓ On-Time') : '—');
                         const earlyText = (a.durationMinutes && a.durationMinutes < 420 && st !== 'On Leave' && st !== 'Week Off') ? (showEmployeeCol ? '⚠️ Early' : '⚠️ Early Leave') : (a.clockOut && a.clockOut !== '—' ? (showEmployeeCol ? 'Standard' : '✓ Standard') : '—');
                         const dayLabel = Utils.formatWeekday(a.date);
+                        const rowHighlight = brk.overBreakMinutes > 0 ? ' style="background:#FFF8F8;"' : '';
                         return `
-                            <tr>
+                            <tr${rowHighlight}>
                                 <td style="text-align:center;"><input type="checkbox" class="bulk-cb row-select-cb" data-section="attendance" data-month="${mk}" value="${Utils.escapeHtml(a.id)}" ${BulkSelect.isSelected('attendance', a.id) ? 'checked' : ''} onchange="BulkSelect.toggleRow('attendance', '${Utils.escapeHtml(a.id)}', this.checked)"></td>
                                 <td style="text-align:center;font-weight:700;color:#64748b;">${idx + 1}</td>
                                 ${showEmployeeCol ? `<td>
@@ -22221,9 +22439,10 @@ LONU12436/2026YP/17NOV26
                                 <td><strong>${Utils.formatDate(a.date)}</strong> <small class="text-muted">(${dayLabel})</small></td>
                                 <td><strong>${Utils.formatShiftTime(a.clockIn || '—')}</strong></td>
                                 <td>${Utils.formatShiftTime(a.clockOut || '—')}</td>
-                                <td><span style="font-size:12px;color:${st === 'Late' ? 'var(--warning)' : 'var(--success)'}">${lateText}</span></td>
+                                <td>${punct.badgeHtml}</td>
                                 <td><span style="font-size:12px;color:${earlyText.includes('Early') ? 'var(--destructive)' : 'var(--muted-foreground)'}">${earlyText}</span></td>
-                                <td><strong>${hrs}</strong></td>
+                                <td>${brk.breakBadgeHtml}</td>
+                                <td>${brk.hoursHtml}</td>
                                 <td><span class="badge ${badgeClass}">${Utils.escapeHtml(st)}</span></td>
                                 <td><span class="text-muted" style="font-size:12px">${Utils.escapeHtml(a.notes || '—')}</span></td>
                                 <td>
@@ -22249,6 +22468,7 @@ LONU12436/2026YP/17NOV26
                                 ${isCurrent ? '<span class="month-current-pill">Current Month</span>' : ''}
                             </div>
                             <div class="month-acc-right">
+                                <span class="month-balance-pill ${totalOverBreakMins > 0 ? 'loss' : 'gain'}" title="Total excess break minutes beyond daily limit">Total Over-Break: ${Utils.escapeHtml(overBreakPillText)}</span>
                                 <span class="month-balance-pill gain">Hours: ${Utils.escapeHtml(totalHrsText)}</span>
                                 <span class="month-chevron-btn" data-acc-chevron="${section}:${mk}">${isOpen ? '▲' : '▼'}</span>
                             </div>
@@ -22264,9 +22484,10 @@ LONU12436/2026YP/17NOV26
                                             <th>Date &amp; Day</th>
                                             <th>${showEmployeeCol ? 'Clock In' : 'Login Time'}</th>
                                             <th>${showEmployeeCol ? 'Clock Out' : 'Logout Time'}</th>
-                                            <th>${showEmployeeCol ? 'Late' : 'Late Status'}</th>
+                                            <th>Punctuality</th>
                                             <th>Early Leave</th>
-                                            <th>${showEmployeeCol ? 'Hours' : 'Total Hours'}</th>
+                                            <th>Break Time</th>
+                                            <th>${showEmployeeCol ? 'Net Hours' : 'Total / Net Hours'}</th>
                                             <th>Status</th>
                                             <th>Notes</th>
                                             <th>Actions</th>
@@ -22283,7 +22504,7 @@ LONU12436/2026YP/17NOV26
             renderEmployeeEarnedSalaryCard(empId, monthStr) {
                 const c = this.calculateSalary(empId, monthStr);
                 const pct = c.baseSalary > 0 ? Math.min(100, Math.round((c.earnedSalaryToDate / c.baseSalary) * 100)) : 0;
-                const monthTitle = TravelRecordUtil.monthDisplayTitle(c.targetMonth);
+                const monthTitle = c.periodLabel || TravelRecordUtil.monthDisplayTitle(c.targetMonth);
                 const m = v => Utils.maskSalary(Utils.formatCurrency(v), empId);
                 return `
                 <div class="pro-rata-card">
@@ -22415,7 +22636,8 @@ LONU12436/2026YP/17NOV26
                             <div class="card-title">Staff Daily Attendance Monitor (Boss / Admin)</div>
                             <div class="card-description">Live roster of team check-ins, punctuality, and working hours for today (${Utils.formatDate(todayStr)})</div>
                         </div>
-                        <div style="display:flex;gap:8px">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="btn btn-outline btn-sm" style="background:#FFFBEB;color:#B45309;border-color:#FCD34D;font-weight:700;" onclick="Attendance.showAttendancePolicyModal()"><i class="uil uil-sliders-v-alt"></i> Break &amp; Punctuality Policy</button>
                             <button class="btn btn-outline btn-sm" onclick="Attendance.showStaffTimingsModal()"><i class="uil uil-schedule"></i> Set Staff Shift Timings</button>
                             <button class="btn btn-primary btn-sm" onclick="Attendance.showAdminMarkModal()"><i class="uil uil-plus"></i> Record Staff Attendance</button>
                         </div>
@@ -22532,9 +22754,24 @@ LONU12436/2026YP/17NOV26
                 const comp = Storage.getCompanySettings();
                 const allRaw = Storage.getAllAttendanceRaw();
                 const allLeaves = Storage.getAllLeavesRaw();
-                const targetMonth = (!monthStr || monthStr === 'all') ? Utils.currentMonthKey() : monthStr;
+                const rawPeriod = String(monthStr || '').trim();
+                const targetMonth = (!rawPeriod || rawPeriod === 'all') ? Utils.currentMonthKey() : rawPeriod;
+                let periodLabel = TravelRecordUtil.monthDisplayTitle(targetMonth);
+                let matchLog = a => (a.date || '').startsWith(targetMonth);
 
-                const logs = allRaw.filter(a => (a.employeeId === empId || a.empId === empId) && (a.date || '').startsWith(targetMonth));
+                if (/^\*-\d{2}$/.test(targetMonth)) {
+                    const mm = targetMonth.slice(2, 4);
+                    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                    const mLabel = monthNames[parseInt(mm, 10) - 1] || mm;
+                    periodLabel = `${mLabel} (All Years)`;
+                    matchLog = a => String(a.date || '').length >= 7 && String(a.date || '').slice(5, 7) === mm;
+                } else if (/^\d{4}-\*$/.test(targetMonth)) {
+                    const yr = targetMonth.slice(0, 4);
+                    periodLabel = `Year ${yr} (All Months)`;
+                    matchLog = a => String(a.date || '').startsWith(`${yr}-`);
+                }
+
+                const logs = allRaw.filter(a => (a.employeeId === empId || a.empId === empId) && matchLog(a));
                 const halfDays = logs.filter(a => {
                     const st = (a.status || '').toLowerCase();
                     return st === 'half-day' || st === 'half day';
@@ -22601,6 +22838,7 @@ LONU12436/2026YP/17NOV26
                 return {
                     empId,
                     targetMonth,
+                    periodLabel,
                     set,
                     baseSalary,
                     workingDaysBasis,
@@ -23487,12 +23725,16 @@ LONU12436/2026YP/17NOV26
                                     <input type="time" id="edAttOut" class="form-input" value="${a.clockOut !== '—' ? a.clockOut : '17:30'}">
                                 </div>
                             </div>
-                            <div class="grid grid-cols-2 gap-4">
+                            <div class="grid grid-cols-3 gap-4">
                                 <div class="form-group">
                                     <label class="form-label">Status</label>
                                     <select id="edAttStatus" class="form-select">
                                         ${['Present', 'Late', 'Half-day', 'Week Off', 'On Leave', 'Absent'].map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                                     </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Break Taken (Mins)</label>
+                                    <input type="number" id="edAttBreakMins" class="form-input" min="0" max="360" value="${Number(a.breakMinutes) || 0}" ${isAdmin ? '' : 'readonly style="background:var(--muted)"'}>
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">Notes / Reason</label>
@@ -23518,6 +23760,7 @@ LONU12436/2026YP/17NOV26
                 const inTime = noClock ? '—' : (document.getElementById('edAttIn')?.value || '');
                 const outTime = noClock ? '—' : (document.getElementById('edAttOut')?.value || '');
                 const notes = document.getElementById('edAttNotes')?.value || '';
+                const breakMinsVal = document.getElementById('edAttBreakMins')?.value;
 
                 let durationMins = 0;
                 if (inTime && outTime && inTime !== '—' && outTime !== '—') {
@@ -23530,6 +23773,11 @@ LONU12436/2026YP/17NOV26
                 a.clockIn = inTime || '—';
                 a.clockOut = outTime || '—';
                 a.durationMinutes = durationMins;
+                if (breakMinsVal !== undefined && breakMinsVal !== '') {
+                    a.breakMinutes = Math.max(0, Number(breakMinsVal) || 0);
+                    a.breakSessions = a.breakMinutes > 0 ? [{ startTime: 'Admin', endTime: 'Edit', minutes: a.breakMinutes }] : [];
+                    a.activeBreakStart = null;
+                }
                 a.status = status;
                 a.notes = notes;
 
@@ -23600,12 +23848,83 @@ LONU12436/2026YP/17NOV26
                     if (dateEl) dateEl.textContent = Utils.formatDateLong(now);
                     const hdrDate = document.getElementById('headerDateChipText');
                     if (hdrDate) hdrDate.textContent = Utils.formatHeaderDate(now);
+                    const liveBrkEl = document.getElementById('attLiveBreakClock');
+                    if (liveBrkEl) {
+                        const au = Auth.getUser();
+                        const ta = au ? Storage.getTodayAttendance(au.id) : null;
+                        if (ta?.activeBreakStart) {
+                            const sec = Math.max(0, Math.floor((now - new Date(ta.activeBreakStart).getTime()) / 1000));
+                            liveBrkEl.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+                        }
+                    }
                     this.checkShiftEndPrompt();
                 }, 1000);
                 this.checkShiftEndPrompt();
                 MonthGroups.apply('attendance-my');
                 MonthGroups.apply('attendance-admin');
                 if (typeof BulkSelect !== 'undefined') BulkSelect.syncDom('attendance');
+            },
+
+            async startBreak() {
+                const authU = Auth.getUser();
+                if (!authU) return;
+                const emp = Storage.getEmployees().find(e => e.id === authU.id) || authU;
+                const policy = this.getEffectivePolicy(emp);
+                const todayAttendance = Storage.getTodayAttendance(authU.id);
+                if (!todayAttendance || !todayAttendance.clockIn || todayAttendance.clockIn === '—') {
+                    return Utils.showToast('Not Clocked In', 'Please clock in before starting a break.', 'warning');
+                }
+                if (todayAttendance.clockOut && todayAttendance.clockOut !== '—') {
+                    return Utils.showToast('Shift Ended', 'You have already clocked out for today.', 'warning');
+                }
+                if (todayAttendance.activeBreakStart) {
+                    return Utils.showToast('Already on Break', 'Your break timer is already running.', 'info');
+                }
+                const now = new Date();
+                const timeStr = Utils.getNowTimeString(Utils.getTimezone());
+                todayAttendance.activeBreakStart = now.toISOString();
+                todayAttendance.allowedBreakMinutes = policy.allowedBreakMinutes;
+                if (!Array.isArray(todayAttendance.breakSessions)) todayAttendance.breakSessions = [];
+                todayAttendance.breakSessions.push({ startTimestamp: now.toISOString(), startTime: timeStr, endTimestamp: '', endTime: '', minutes: 0 });
+                Storage.saveAttendanceRecord(todayAttendance);
+                await Audit.log('start_break', authU.id, { time: timeStr, allowedBreakMinutes: policy.allowedBreakMinutes });
+                Utils.showToast('Break Started', `Daily allowed break limit: ${policy.allowedBreakMinutes} minutes.`);
+                Router.navigate('attendance');
+            },
+
+            async endBreak() {
+                const authU = Auth.getUser();
+                if (!authU) return;
+                const emp = Storage.getEmployees().find(e => e.id === authU.id) || authU;
+                const policy = this.getEffectivePolicy(emp);
+                const todayAttendance = Storage.getTodayAttendance(authU.id);
+                if (!todayAttendance || !todayAttendance.activeBreakStart) {
+                    return Utils.showToast('No Active Break', 'Break timer is not running.', 'warning');
+                }
+                const now = new Date();
+                const timeStr = Utils.getNowTimeString(Utils.getTimezone());
+                const prevStartIso = todayAttendance.activeBreakStart;
+                const startMs = new Date(prevStartIso).getTime();
+                const sessionMins = Number.isNaN(startMs) ? 0 : Math.max(0, Math.round((now.getTime() - startMs) / 60000));
+                if (!Array.isArray(todayAttendance.breakSessions)) todayAttendance.breakSessions = [];
+                const openSess = [...todayAttendance.breakSessions].reverse().find(s => !s.endTimestamp);
+                if (openSess) {
+                    openSess.endTimestamp = now.toISOString();
+                    openSess.endTime = timeStr;
+                    openSess.minutes = sessionMins;
+                } else if (!todayAttendance.breakSessions.some(s => s.startTimestamp === prevStartIso)) {
+                    todayAttendance.breakSessions.push({ startTimestamp: prevStartIso, startTime: '', endTimestamp: now.toISOString(), endTime: timeStr, minutes: sessionMins });
+                }
+                todayAttendance.breakMinutes = todayAttendance.breakSessions.reduce((sum, s) => sum + (Number(s.minutes) || 0), 0);
+                todayAttendance.allowedBreakMinutes = policy.allowedBreakMinutes;
+                // Set explicitly to null (not delete) so Firestore setDoc({ merge: true }) clears activeBreakStart
+                todayAttendance.activeBreakStart = null;
+                const savePromise = Storage.saveAttendanceRecord(todayAttendance);
+                const brk = this.computeBreakAndHours(todayAttendance, emp);
+                Utils.showToast('Break Ended', `Break: ${brk.breakPlain}`, brk.overBreakMinutes > 0 ? 'warning' : 'success');
+                Router.navigate('attendance');
+                await savePromise;
+                await Audit.log('end_break', authU.id, { time: timeStr, sessionMinutes: sessionMins, totalBreakMinutes: todayAttendance.breakMinutes });
             },
 
             async clockIn() {
@@ -23621,14 +23940,14 @@ LONU12436/2026YP/17NOV26
                 const timeStr = Utils.getNowTimeString(tz);
                 const todayTzStr = Utils.getNowDateString(tz);
 
-                // Compare with this employee's scheduled shiftIn in selected timezone
-                const shiftIn = u.shiftIn || '09:00';
+                const policy = this.getEffectivePolicy(u);
+                const shiftIn = policy.shiftIn;
                 const [sH, sM] = shiftIn.split(':').map(Number);
                 const shiftInMinutes = (sH * 60) + (sM || 0);
                 const [nowH, nowM] = timeStr.split(':').map(Number);
                 const nowMinutes = (nowH * 60) + (nowM || 0);
-                // 15 min grace period after scheduled shift start
-                const isLate = nowMinutes > (shiftInMinutes + 15);
+                const diffMins = nowMinutes - shiftInMinutes;
+                const isLate = diffMins > policy.graceMinutes;
                 const notes = document.getElementById('attNotes')?.value?.trim() || '';
 
                 const record = {
@@ -23641,15 +23960,21 @@ LONU12436/2026YP/17NOV26
                     clockInTimestamp: now.toISOString(),
                     clockOut: '',
                     durationMinutes: 0,
+                    breakMinutes: 0,
+                    allowedBreakMinutes: policy.allowedBreakMinutes,
+                    breakSessions: [],
+                    punctualityStatus: diffMins < 0 ? 'early' : (isLate ? 'late' : 'ontime'),
+                    punctualityDiffMinutes: diffMins,
                     status: isLate ? 'Late' : 'Present',
                     notes: notes
                 };
                 Storage.saveAttendanceRecord(record);
-                await Audit.log('clock_in', u.id, { time: timeStr, shiftIn, status: record.status });
+                const punct = this.computePunctuality(record, u);
+                await Audit.log('clock_in', u.id, { time: timeStr, shiftIn, status: record.status, punctuality: punct.plain });
                 if (typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
-                    Settings.notifyEvent('sound', 'Clocked In', `Shift started at ${Utils.formatShiftTime(timeStr)}`);
+                    Settings.notifyEvent('sound', 'Clocked In', `Shift started at ${Utils.formatShiftTime(timeStr)} (${punct.plain})`);
                 }
-                Utils.showToast('Clocked In!', `Shift started at ${Utils.formatShiftTime(timeStr)} (${record.status}). Assigned Shift: ${Utils.formatShiftTime(shiftIn)}`);
+                Utils.showToast('Clocked In!', `Started at ${Utils.formatShiftTime(timeStr)} (${punct.plain}) · Assigned Shift: ${Utils.formatShiftTime(shiftIn)}`);
                 Router.navigate('attendance');
             },
 
@@ -23663,6 +23988,23 @@ LONU12436/2026YP/17NOV26
                 const now = new Date();
                 const tz = Utils.getTimezone();
                 const timeStr = Utils.getNowTimeString(tz);
+                // Auto-close active break if employee clocks out during a break
+                if (todayAttendance.activeBreakStart) {
+                    const prevStartIso = todayAttendance.activeBreakStart;
+                    const startMs = new Date(prevStartIso).getTime();
+                    const brkMins = Number.isNaN(startMs) ? 0 : Math.max(0, Math.round((now.getTime() - startMs) / 60000));
+                    if (!Array.isArray(todayAttendance.breakSessions)) todayAttendance.breakSessions = [];
+                    const openSess = [...todayAttendance.breakSessions].reverse().find(s => !s.endTimestamp);
+                    if (openSess) {
+                        openSess.endTimestamp = now.toISOString();
+                        openSess.endTime = timeStr;
+                        openSess.minutes = brkMins;
+                    } else if (!todayAttendance.breakSessions.some(s => s.startTimestamp === prevStartIso)) {
+                        todayAttendance.breakSessions.push({ startTimestamp: prevStartIso, startTime: '', endTimestamp: now.toISOString(), endTime: timeStr, minutes: brkMins });
+                    }
+                    todayAttendance.breakMinutes = todayAttendance.breakSessions.reduce((sum, s) => sum + (Number(s.minutes) || 0), 0);
+                    todayAttendance.activeBreakStart = null;
+                }
                 const inTime = new Date(todayAttendance.clockInTimestamp || (todayAttendance.date + 'T' + todayAttendance.clockIn));
                 const diffMs = Math.max(0, now - inTime);
                 const diffMins = Math.round(diffMs / 60000);
@@ -23670,18 +24012,21 @@ LONU12436/2026YP/17NOV26
                 todayAttendance.clockOut = timeStr;
                 todayAttendance.clockOutTimestamp = now.toISOString();
                 todayAttendance.durationMinutes = diffMins;
-                if (diffMins < 240 && todayAttendance.status !== 'On Leave') {
+                const emp = Storage.getEmployees().find(e => e.id === u.id) || u;
+                const brk = this.computeBreakAndHours(todayAttendance, emp);
+                todayAttendance.netDurationMinutes = brk.netMinutes;
+                if (brk.netMinutes < 240 && todayAttendance.status !== 'On Leave') {
                     todayAttendance.status = 'Half-day';
                 }
                 const notes = document.getElementById('attNotes')?.value?.trim();
                 if (notes) todayAttendance.notes = notes;
 
                 Storage.saveAttendanceRecord(todayAttendance);
-                await Audit.log('clock_out', u.id, { time: timeStr, durationMinutes: diffMins });
+                await Audit.log('clock_out', u.id, { time: timeStr, durationMinutes: diffMins, netMinutes: brk.netMinutes, breakMinutes: brk.breakMinutes });
                 if (typeof Settings !== 'undefined' && typeof Settings.notifyEvent === 'function') {
                     Settings.notifyEvent('sound', 'Clocked Out', `Shift ended at ${Utils.formatShiftTime(timeStr)}`);
                 }
-                Utils.showToast('Clocked Out!', `Shift ended at ${Utils.formatShiftTime(timeStr)} (${Math.floor(diffMins / 60)}h ${diffMins % 60}m)`);
+                Utils.showToast('Clocked Out!', `Shift ended at ${Utils.formatShiftTime(timeStr)} · Net: ${Math.floor(brk.netMinutes / 60)}h ${brk.netMinutes % 60}m`);
                 Router.navigate('attendance');
             },
 
@@ -24198,12 +24543,98 @@ LONU12436/2026YP/17NOV26
                 });
             },
 
+            showAttendancePolicyModal() {
+                if (Auth.getUser()?.role !== 'admin') {
+                    return Utils.showToast('Access Denied', 'Only Admin can customize global punctuality & break rules.', 'error');
+                }
+                const comp = Storage.getCompanySettings();
+                const overPolicy = comp.overBreakPolicy || 'deduct';
+                Modal.open({
+                    title: 'Admin Attendance, Punctuality & Break Policy Rules',
+                    html: `
+                        <form id="adminAttPolicyForm" class="space-y-4">
+                            <div style="background:#EFF6FF;border:1.5px solid #BFDBFE;border-radius:14px;padding:12px 14px;font-size:12.5px;color:#1E3A8A;">
+                                <strong>Admin-Only Policy Controls:</strong> Employees cannot modify these limits or calculation modes. You can also set per-employee overrides via <em>Set Timings</em>.
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="form-group">
+                                    <label class="form-label">Global Shift Start Time *</label>
+                                    <input type="time" id="polShiftStart" class="form-input" value="${comp.shiftStart || '09:00'}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Global Shift End Time *</label>
+                                    <input type="time" id="polShiftEnd" class="form-input" value="${comp.shiftEnd || '17:30'}" required>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="form-group">
+                                    <label class="form-label">Punctuality Grace (Mins)</label>
+                                    <input type="number" id="polGraceMins" class="form-input" min="0" max="60" value="${comp.gracePeriodMinutes ?? comp.graceMinutes ?? 15}">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Allowed Break (Mins)</label>
+                                    <input type="number" id="polBreakMins" class="form-input" min="0" max="180" value="${comp.allowedBreakMinutes ?? 45}">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Break Grace Buffer (Mins)</label>
+                                    <input type="number" id="polBreakBuffer" class="form-input" min="0" max="15" value="${comp.breakGraceMinutes ?? 0}">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Over-Break Policy Mode (When break exceeds daily limit)</label>
+                                <select id="polOverBreakMode" class="form-select">
+                                    <option value="deduct" ${overPolicy === 'deduct' ? 'selected' : ''}>Auto-Deduct Excess Break (&gt; limit) from Net Working Hours</option>
+                                    <option value="deduct_all" ${overPolicy === 'deduct_all' ? 'selected' : ''}>Deduct Full Break Duration from Net Working Hours</option>
+                                    <option value="flag" ${overPolicy === 'flag' ? 'selected' : ''}>Flag &amp; Log Only (Highlight Red in Table &amp; Summary)</option>
+                                    <option value="offset" ${overPolicy === 'offset' ? 'selected' : ''}>Carry Forward / Offset (Require staying late to cover excess)</option>
+                                </select>
+                            </div>
+                        </form>
+                    `,
+                    footer: `
+                        <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="Attendance.saveAttendancePolicyModal()"><i class="uil uil-check"></i> Save Global Policy</button>
+                    `
+                });
+            },
+
+            saveAttendancePolicyModal() {
+                if (Auth.getUser()?.role !== 'admin') {
+                    return Utils.showToast('Access Denied', 'Admin permission required.', 'error');
+                }
+                const shiftStart = document.getElementById('polShiftStart')?.value || '09:00';
+                const shiftEnd = document.getElementById('polShiftEnd')?.value || '17:30';
+                const gracePeriodMinutes = Math.max(0, Number(document.getElementById('polGraceMins')?.value) || 0);
+                const allowedBreakMinutes = Math.max(0, Number(document.getElementById('polBreakMins')?.value) || 45);
+                const breakGraceMinutes = Math.max(0, Number(document.getElementById('polBreakBuffer')?.value) || 0);
+                const overBreakPolicy = document.getElementById('polOverBreakMode')?.value || 'deduct';
+                Storage.saveCompanySettings({
+                    shiftStart,
+                    shiftEnd,
+                    gracePeriodMinutes,
+                    graceMinutes: gracePeriodMinutes,
+                    allowedBreakMinutes,
+                    breakGraceMinutes,
+                    overBreakPolicy
+                });
+                Modal.close();
+                Utils.showToast('Policy Updated', `Break limit: ${allowedBreakMinutes}m · Grace: ${gracePeriodMinutes}m · Mode: ${overBreakPolicy}`);
+                Router.navigate('attendance');
+            },
+
             showSetEmployeeTimeModal(empId) {
+                if (Auth.getUser()?.role !== 'admin') {
+                    return Utils.showToast('Access Denied', 'Only Admin can customize staff shift & break limits.', 'error');
+                }
                 const emp = Storage.getEmployees().find(e => e.id === empId);
                 if (!emp) return Utils.showToast('Error', 'Employee not found', 'error');
 
-                const currentShiftIn = emp.shiftIn || '09:00';
-                const currentShiftOut = emp.shiftOut || '17:30';
+                const comp = Storage.getCompanySettings();
+                const currentShiftIn = emp.shiftIn || comp.shiftStart || '09:00';
+                const currentShiftOut = emp.shiftOut || comp.shiftEnd || '17:30';
+                const empGrace = emp.gracePeriodMinutes ?? '';
+                const empBreak = emp.allowedBreakMinutes ?? '';
+                const empOverMode = emp.overBreakPolicy || 'inherit';
                 const weekOffDays = Storage.getEmployeeWeekOff(emp.id);
                 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -24252,6 +24683,27 @@ LONU12436/2026YP/17NOV26
                                 <small class="text-muted" style="font-size:11px">Sunday is default. Selected days are recognized as authorized Week Offs and will NOT count as Absent or incur deductions.</small>
                             </div>
 
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="form-group">
+                                    <label class="form-label" style="font-weight:600">Grace Period Override (Mins)</label>
+                                    <input type="number" id="setEmpGraceMins" class="form-input" min="0" max="60" value="${empGrace}" placeholder="Global (${comp.gracePeriodMinutes ?? 15}m)">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-weight:600">Allowed Break Limit (Mins)</label>
+                                    <input type="number" id="setEmpBreakMins" class="form-input" min="0" max="180" value="${empBreak}" placeholder="Global (${comp.allowedBreakMinutes ?? 45}m)">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-weight:600">Over-Break Policy</label>
+                                    <select id="setEmpOverBreakPolicy" class="form-select">
+                                        <option value="inherit" ${empOverMode === 'inherit' ? 'selected' : ''}>Inherit Company Policy</option>
+                                        <option value="deduct" ${empOverMode === 'deduct' ? 'selected' : ''}>Auto-Deduct Excess</option>
+                                        <option value="deduct_all" ${empOverMode === 'deduct_all' ? 'selected' : ''}>Deduct Full Break</option>
+                                        <option value="flag" ${empOverMode === 'flag' ? 'selected' : ''}>Flag &amp; Log Only</option>
+                                        <option value="offset" ${empOverMode === 'offset' ? 'selected' : ''}>Carry Forward / Offset</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             <div class="form-group">
                                 <label class="form-label">Shift Notes / Policy</label>
                                 <input type="text" id="setEmpShiftNotes" class="form-input" value="${Utils.escapeHtml(emp.shiftNotes || '')}" placeholder="e.g. Standard Desk Shift, 15 min grace period">
@@ -24268,12 +24720,18 @@ LONU12436/2026YP/17NOV26
             },
 
             async saveEmployeeShiftTimings(empId) {
+                if (Auth.getUser()?.role !== 'admin') {
+                    return Utils.showToast('Access Denied', 'Admin permission required.', 'error');
+                }
                 const emp = Storage.getEmployees().find(e => e.id === empId);
                 if (!emp) return Utils.showToast('Error', 'Employee not found', 'error');
 
                 const shiftIn = document.getElementById('setEmpShiftIn')?.value;
                 const shiftOut = document.getElementById('setEmpShiftOut')?.value;
                 const shiftNotes = document.getElementById('setEmpShiftNotes')?.value || '';
+                const gRaw = document.getElementById('setEmpGraceMins')?.value;
+                const bRaw = document.getElementById('setEmpBreakMins')?.value;
+                const obMode = document.getElementById('setEmpOverBreakPolicy')?.value || 'inherit';
 
                 if (!shiftIn || !shiftOut) return Utils.showToast('Error', 'Shift In and Shift Out times are required', 'error');
 
@@ -24281,11 +24739,14 @@ LONU12436/2026YP/17NOV26
                 const selectedWeekOffs = Array.from(document.querySelectorAll('input[name="empWeekOffDay"]:checked')).map(cb => Number(cb.value));
                 if (selectedWeekOffs.length === 0) selectedWeekOffs.push(0); // Ensure at least Sunday is off
 
-                // Update employee scheduled shift timings & weekoff (do NOT clock in automatically)
+                // Update employee scheduled shift timings & break/grace policy (do NOT clock in automatically)
                 emp.shiftIn = shiftIn;
                 emp.shiftOut = shiftOut;
                 emp.shiftNotes = shiftNotes;
                 emp.weekOff = selectedWeekOffs;
+                emp.gracePeriodMinutes = (gRaw !== undefined && gRaw !== '') ? Math.max(0, Number(gRaw) || 0) : '';
+                emp.allowedBreakMinutes = (bRaw !== undefined && bRaw !== '') ? Math.max(0, Number(bRaw) || 0) : '';
+                emp.overBreakPolicy = obMode;
                 Storage.saveEmployee(emp);
 
                 await Audit.log('set_employee_shift_timings', emp.id, {
@@ -24602,9 +25063,9 @@ LONU12436/2026YP/17NOV26
                     case 'privacy': return this.renderPrivacyTab(u);
                     case 'filters': return this.renderFiltersTab();
                     case 'employee': return this.renderEmployeeTab(u, userSet);
-                    case 'company': return this.renderCompanyTab(comp);
-                    case 'policy': return this.renderPolicyTab(comp);
-                    case 'backup': return this.renderBackupTab(comp);
+                    case 'company': return isAdmin ? this.renderCompanyTab(comp) : this.renderProfileTab(u);
+                    case 'policy': return isAdmin ? this.renderPolicyTab(comp) : this.renderProfileTab(u);
+                    case 'backup': return isAdmin ? this.renderBackupTab(comp) : this.renderProfileTab(u);
                     default: return this.renderProfileTab(u);
                 }
             },
@@ -25716,11 +26177,28 @@ LONU12436/2026YP/17NOV26
                                 </div>
                                 <div>
                                     <label class="form-label">Punctuality Grace Period (Minutes)</label>
-                                    <input type="number" id="cmpGrace" class="form-input" value="${comp.gracePeriodMinutes || 15}" min="0" max="60">
+                                    <input type="number" id="cmpGrace" class="form-input" value="${comp.gracePeriodMinutes ?? comp.graceMinutes ?? 15}" min="0" max="60">
                                 </div>
                                 <div>
                                     <label class="form-label">Minimum Half-Day Duration (Hours)</label>
                                     <input type="number" id="cmpHalfDay" class="form-input" value="${comp.halfDayHours || 4}" min="1" max="8">
+                                </div>
+                                <div>
+                                    <label class="form-label">Allowed Daily Break Limit (Minutes)</label>
+                                    <input type="number" id="cmpBreakLimit" class="form-input" value="${comp.allowedBreakMinutes ?? 45}" min="0" max="180">
+                                </div>
+                                <div>
+                                    <label class="form-label">Break Grace Buffer (Minutes)</label>
+                                    <input type="number" id="cmpBreakBuffer" class="form-input" value="${comp.breakGraceMinutes ?? 0}" min="0" max="15">
+                                </div>
+                                <div style="grid-column:span 2;">
+                                    <label class="form-label">Over-Break Policy Mode (Exceeding Allowed Break)</label>
+                                    <select id="cmpOverBreakPolicy" class="form-select">
+                                        <option value="deduct" ${(comp.overBreakPolicy || 'deduct') === 'deduct' ? 'selected' : ''}>Auto-Deduct Excess Break (&gt; limit) from Net Working Hours</option>
+                                        <option value="deduct_all" ${comp.overBreakPolicy === 'deduct_all' ? 'selected' : ''}>Deduct Full Break Duration from Net Working Hours</option>
+                                        <option value="flag" ${comp.overBreakPolicy === 'flag' ? 'selected' : ''}>Flag &amp; Log Only (Highlight in Red for Review)</option>
+                                        <option value="offset" ${comp.overBreakPolicy === 'offset' ? 'selected' : ''}>Carry Forward / Offset (Require staying late to cover excess)</option>
+                                    </select>
                                 </div>
                             </div>
 
@@ -25777,6 +26255,10 @@ LONU12436/2026YP/17NOV26
 
             saveCompany(e) {
                 e.preventDefault();
+                if (Auth.getUser()?.role !== 'admin') {
+                    return Utils.showToast('Access Denied', 'Admin permission required.', 'error');
+                }
+                const grace = Math.max(0, Number(document.getElementById('cmpGrace')?.value) || 0);
                 const settings = {
                     name: document.getElementById('cmpName').value.trim(),
                     tagline: document.getElementById('cmpTagline').value.trim(),
@@ -25787,8 +26269,12 @@ LONU12436/2026YP/17NOV26
                     address: document.getElementById('cmpAddress').value.trim(),
                     shiftStart: document.getElementById('cmpShiftStart').value,
                     shiftEnd: document.getElementById('cmpShiftEnd').value,
-                    gracePeriodMinutes: Number(document.getElementById('cmpGrace').value) || 15,
-                    halfDayHours: Number(document.getElementById('cmpHalfDay').value) || 4
+                    gracePeriodMinutes: grace,
+                    graceMinutes: grace,
+                    halfDayHours: Number(document.getElementById('cmpHalfDay').value) || 4,
+                    allowedBreakMinutes: Math.max(0, Number(document.getElementById('cmpBreakLimit')?.value) || 45),
+                    breakGraceMinutes: Math.max(0, Number(document.getElementById('cmpBreakBuffer')?.value) || 0),
+                    overBreakPolicy: document.getElementById('cmpOverBreakPolicy')?.value || 'deduct'
                 };
 
                 Storage.saveCompanySettings(settings);
