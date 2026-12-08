@@ -2247,7 +2247,8 @@
         }
 
         .row-actions {
-            display: flex;
+            grid-template-columns: 1fr 1fr;
+            display: grid;
             gap: 4px;
             align-items: center
         }
@@ -5936,6 +5937,7 @@
             border-top: 1px dashed #64748B;
             margin: 8px 0;
         }
+
         .etkt-rich-toolbar {
             position: sticky;
             top: 0;
@@ -5951,6 +5953,7 @@
             box-shadow: 3px 3px 10px rgba(148, 163, 184, 0.2), -2px -2px 6px rgba(255, 255, 255, 0.9);
             margin-bottom: 10px;
         }
+
         .etkt-rich-btn {
             min-width: 30px;
             height: 28px;
@@ -5968,11 +5971,14 @@
             box-shadow: 1px 1px 4px rgba(148, 163, 184, 0.18);
             transition: all 0.14s ease;
         }
-        .etkt-rich-btn:hover, .etkt-rich-btn.active {
+
+        .etkt-rich-btn:hover,
+        .etkt-rich-btn.active {
             background: #2563EB;
             color: #FFFFFF;
             border-color: #1D4ED8;
         }
+
         .etkt-swatch {
             width: 18px;
             height: 18px;
@@ -5982,6 +5988,7 @@
             cursor: pointer;
             padding: 0;
         }
+
         .etkt-rich-input {
             width: 100%;
             min-height: 32px;
@@ -5997,17 +6004,21 @@
             overflow-wrap: break-word;
             box-shadow: inset 1px 1px 3px rgba(148, 163, 184, 0.14);
         }
+
         .etkt-rich-input.multi {
             min-height: 52px;
         }
+
         .etkt-rich-input:focus {
             border-color: #2563EB;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
         }
+
         .etkt-rich-input[data-placeholder]:empty:before {
             content: attr(data-placeholder);
             color: #94A3B8;
         }
+
         .etkt-logo-card {
             display: flex;
             flex-wrap: wrap;
@@ -6021,10 +6032,12 @@
             box-shadow: 3px 3px 9px rgba(148, 163, 184, 0.14);
             transition: border-color 0.15s ease, background 0.15s ease;
         }
+
         .etkt-logo-card.is-dragover {
             border-color: #2563EB;
             background: #EFF6FF;
         }
+
         .etkt-logo-preview-box {
             width: 150px;
             height: 48px;
@@ -6037,11 +6050,13 @@
             padding: 4px 8px;
             overflow: hidden;
         }
+
         .etkt-logo-preview-box img {
             max-width: 100%;
             max-height: 100%;
             object-fit: contain;
         }
+
         .etkt-booking-box {
             padding: 14px 16px;
             border-radius: 16px;
@@ -6049,6 +6064,7 @@
             border: 1.5px solid #C7D2FE;
             box-shadow: 4px 4px 12px rgba(148, 163, 184, 0.16), -2px -2px 8px rgba(255, 255, 255, 0.9);
         }
+
         .etkt-import-drop {
             padding: 10px 12px;
             border-radius: 12px;
@@ -6056,6 +6072,7 @@
             background: #FFFFFF;
             transition: all 0.15s ease;
         }
+
         .etkt-import-drop.is-dragover {
             border-color: #2563EB;
             background: #EFF6FF;
@@ -16241,8 +16258,8 @@
                     <div id="${cardId}" class="etkt-logo-card" ondragover="event.preventDefault();this.style.borderColor='#4F46E5'" ondragleave="this.style.borderColor='#CBD5E1'" ondrop="${onDropCall}">
                         <div class="etkt-logo-preview-box">
                             ${hasLogo
-                                ? `<img src="${Utils.escapeHtml(logoSrc)}" alt="${Utils.escapeHtml(carrier.name)}" onerror="this.outerHTML='<span style=&quot;font-size:11px;font-weight:700;color:#94A3B8;&quot;>No Logo</span>'">`
-                                : `<span style="font-size:11px;font-weight:700;color:#94A3B8;">${isRemoved ? 'Logo Removed' : 'No Logo'}</span>`}
+                        ? `<img src="${Utils.escapeHtml(logoSrc)}" alt="${Utils.escapeHtml(carrier.name)}" onerror="this.outerHTML='<span style=&quot;font-size:11px;font-weight:700;color:#94A3B8;&quot;>No Logo</span>'">`
+                        : `<span style="font-size:11px;font-weight:700;color:#94A3B8;">${isRemoved ? 'Logo Removed' : 'No Logo'}</span>`}
                         </div>
                         <div style="flex:1;min-width:160px;">
                             <div style="font-size:12px;font-weight:800;color:#0F172A;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -22553,7 +22570,7 @@ LONU12436/2026YP/17NOV26
                             <div style="font-size:10.5px;color:#475569;">${Utils.escapeHtml(b.createdByName || b.consultantName || b.employeeName || 'Staff')}</div>
                         </td>`,
                     actionsFn: b => `
-                        <div class="row-actions" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                        <div class="row-actions" style="gap:5px;flex-wrap:wrap;align-items:center;">
                             <button class="btn-action btn-action-view" title="Preview Booking" onclick="MyBookings.openPreview('${b.id}')"><i class="uil uil-eye"></i> View</button>
                             <button class="btn-action btn-action-etkt" title="Preview Electronic Ticket" onclick="ETicketEngine.openPreviewModal('${b.id}')"><i class="uil uil-ticket"></i> E-Ticket</button>
                             <button class="btn-action btn-action-edit" title="Edit Booking" onclick="MyBookings.edit('${b.id}')"><i class="uil uil-pen"></i> Edit</button>
@@ -23448,8 +23465,8 @@ LONU12436/2026YP/17NOV26
                         const safeId = Utils.escapeHtml(i.id);
                         const isRowOpen = this.previewId === i.id;
                         return `
-                        <div class="row-actions" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">
-                            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                        <div class="row-actions" style="display:grid;flex-direction:column;align-items:flex-start;gap:4px;">
+                            <div style="display:grid;gap:5px;flex-wrap:wrap;align-items:center;">
                                 <button class="btn-action btn-action-edit" onclick="Inquiries.edit('${safeId}')" title="Edit Inquiry"><i class="uil uil-pen"></i> Edit</button>
                                 ${!isWon
                                 ? `<button class="btn-action btn-action-book" style="background:#e0f2fe;color:#0369a1;border-color:#bae6fd;" onclick="Inquiries.convertToBooking('${safeId}')" title="Convert to Confirmed Booking"><i class="uil uil-plane-fly"></i> Convert to Booking</button>`
@@ -24367,7 +24384,7 @@ LONU12436/2026YP/17NOV26
                             <div style="font-size:10.5px;color:#475569;">${Utils.escapeHtml(b.createdByName || b.consultantName || b.employeeName || 'Staff')}</div>
                         </td>`,
                     actionsFn: b => `
-                        <div class="row-actions" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                        <div class="row-actions" style="display:grid;gap:5px;flex-wrap:wrap;align-items:center;">
                             <button class="btn-action btn-action-view" onclick="Details.openPreview('${b.id}')"><i class="uil uil-eye"></i> View</button>
                             <button class="btn-action btn-action-edit" onclick="MyBookings.edit('${b.id}')"><i class="uil uil-pen"></i> Edit</button>
                             <button class="btn-action btn-action-etkt" onclick="ETicketEngine.openPreviewModal('${b.id}')"><i class="uil uil-ticket"></i> E-Ticket</button>
