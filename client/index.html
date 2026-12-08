@@ -5629,6 +5629,189 @@
             white-space: pre;
             max-height: 280px;
         }
+
+        /* ---------- Enhanced Neumorphic Document Attachment Manager & Lightbox ---------- */
+        .doc-dropzone {
+            position: relative;
+            border: 2px dashed #93C5FD;
+            border-radius: 16px;
+            padding: 16px 18px;
+            background: linear-gradient(145deg, #F8FAFC 0%, #EFF6FF 100%);
+            box-shadow: inset 2px 2px 6px rgba(148, 163, 184, 0.16), inset -2px -2px 6px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(37, 99, 235, 0.06);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .doc-dropzone:hover, .doc-dropzone.is-dragover {
+            border-color: #2563EB;
+            background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 100%);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.14), inset 0 0 0 1px rgba(37, 99, 235, 0.25);
+            transform: translateY(-1px);
+        }
+        .doc-dropzone-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 210px;
+        }
+        .doc-dropzone-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+            flex-shrink: 0;
+        }
+        .doc-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .doc-file-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%);
+            border: 1.5px solid #E2E8F0;
+            box-shadow: 3px 3px 9px rgba(148, 163, 184, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.9);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .doc-file-card:hover {
+            border-color: #BFDBFE;
+            box-shadow: 4px 4px 12px rgba(37, 99, 235, 0.12), -2px -2px 6px rgba(255, 255, 255, 0.95);
+        }
+        .doc-file-meta {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+        }
+        .doc-type-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .doc-file-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0F172A;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .doc-file-sub {
+            font-size: 10.5px;
+            color: #64748B;
+            font-weight: 600;
+            margin-top: 1px;
+        }
+        .doc-card-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        .doc-icon-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .doc-icon-btn.preview { color: #2563EB; background: #EFF6FF; border-color: #BFDBFE; }
+        .doc-icon-btn.preview:hover { background: #2563EB; color: #FFFFFF; }
+        .doc-icon-btn.download { color: #059669; background: #ECFDF5; border-color: #A7F3D0; }
+        .doc-icon-btn.download:hover { background: #059669; color: #FFFFFF; }
+        .doc-icon-btn.delete { color: #E11D48; background: #FFF1F2; border-color: #FECDD3; }
+        .doc-icon-btn.delete:hover { background: #E11D48; color: #FFFFFF; }
+
+        .doc-lightbox-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10060;
+            padding: 18px;
+        }
+        .doc-lightbox-card {
+            width: min(920px, 96vw);
+            max-height: 90vh;
+            background: #FFFFFF;
+            border-radius: 20px;
+            border: 1.5px solid #CBD5E1;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .doc-lightbox-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            background: linear-gradient(145deg, #F8FAFC 0%, #EEF2FF 100%);
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .doc-lightbox-body {
+            padding: 16px;
+            background: #F1F5F9;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 360px;
+            max-height: 75vh;
+        }
+        .doc-confirm-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10075;
+            padding: 16px;
+        }
+        .doc-confirm-card {
+            width: min(440px, 94vw);
+            background: #FFFFFF;
+            border-radius: 18px;
+            border: 1.5px solid #FECDD3;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+            padding: 20px;
+        }
     </style>
 </head>
 
@@ -9782,7 +9965,7 @@
             safeDataUrl(url) {
                 if (typeof url !== 'string') return '#';
                 const trimmed = url.trim();
-                const allowed = /^data:(application\/pdf|image\/(png|jpeg|jpg|webp|gif)|text\/plain|application\/msword|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|application\/vnd\.ms-excel);base64,[A-Za-z0-9+/=]+$/i;
+                const allowed = /^data:(application\/pdf|image\/(png|jpeg|jpg|webp|gif)|text\/plain|application\/msword|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|application\/vnd\.ms-excel)(?:;charset=[a-z0-9_-]+)?;base64,[A-Za-z0-9+/=]+$/i;
                 return allowed.test(trimmed) ? trimmed : '#';
             },
             validateUploadFile(file) {
@@ -11301,13 +11484,13 @@
                 'SR. NO.', 'ENQUIRY DATE', 'DEPARTURE DATE', 'RETURN DATES', 'CABIN CLASS(ES)',
                 'NAME', 'TOTAL NO. OF PAX TRAVELING', 'BAGGAGE ALLOWANCE & TOTAL',
                 'CONTACT NO.', 'E-MAIL ID', 'NET FARE', 'TOTAL NET', 'QUOTED FARE',
-                'TOTAL FARE QUOTED', 'PROFIT', 'DATE CHANGE CHARGES', 'CANCELLATION CHARGES', 'REMARKS'
+                'TOTAL FARE QUOTED', 'PROFIT', 'DATE CHANGE CHARGES', 'CANCELLATION CHARGES', 'REMARKS', 'ATTACHED DOCUMENTS'
             ],
             BOOKING_SHEET_HEADERS: [
                 'SR. NO.', 'BOOKING DATE', 'DEPARTURE DATE', 'RETURN DATES', 'SYSTEM PNR', 'AIRLINE PNR',
                 'CABIN CLASS', 'NAME', 'TOTAL NO. OF PAX TRAVELING', 'BAGGAGE ALLOWANCE & TOTAL',
                 'CONTACT NO.', 'E-MAIL ID', 'NET FARE', 'TOTAL NET', 'QUOTED FARE', 'TOTAL FARE QUOTED',
-                'PROFIT', 'RECEIVED PAYMENT', 'PAYMENT DATE', 'ISSUED FROM', 'DATE CHANGE CHARGES', 'CANCELLATION CHARGES', 'REMARKS'
+                'PROFIT', 'RECEIVED PAYMENT', 'PAYMENT DATE', 'ISSUED FROM', 'DATE CHANGE CHARGES', 'CANCELLATION CHARGES', 'REMARKS', 'ATTACHED DOCUMENTS'
             ],
             get SHEET_HEADERS() {
                 return this.BOOKING_SHEET_HEADERS;
@@ -12061,6 +12244,7 @@
                                 <td style="min-width:165px;">${dcCell}</td>
                                 <td style="min-width:165px;">${ccCell}</td>
                                 <td class="wrap-cell ${remCls}">${remHtml}</td>
+                                <td style="text-align:center;">${DocAttach.renderCellBadgeHtml(raw.documents, 'enquiry', raw.id)}</td>
                                 ${extraTds}
                                 ${actTd}
                             </tr>`;
@@ -12106,6 +12290,7 @@
                                 <td class="wrap-cell">${Utils.truncCellHtml(n.dateChangeCharges, 3, { minWidth: '165px', maxWidth: '235px', fontSize: '11.5px', threshold: 62 })}</td>
                                 <td class="wrap-cell">${Utils.truncCellHtml(n.cancellationCharges, 3, { minWidth: '165px', maxWidth: '235px', fontSize: '11.5px', color: /non-ref|nonref/i.test(n.cancellationCharges || '') ? '#E11D48' : '#334155', threshold: 62 })}</td>
                                 <td class="wrap-cell ${remCls}">${remHtml}</td>
+                                <td style="text-align:center;">${DocAttach.renderCellBadgeHtml(raw.documents, 'booking', raw.id)}</td>
                                 ${extraTds}
                                 ${actTd}
                             </tr>`;
@@ -12122,7 +12307,7 @@
                             <td></td>
                             <td style="text-align:right;color:#2563EB !important;">${Utils.escapeHtml(monthTot.totalQuotedText)}</td>
                             <td style="text-align:right;color:${isLoss ? '#E11D48' : '#059669'} !important;">Net: ${Utils.escapeHtml(monthTot.totalProfitText)}</td>
-                            <td></td><td></td><td></td>
+                            <td></td><td></td><td></td><td></td>
                             ${extraFootTds}
                             <td></td>
                         </tr>
@@ -12137,7 +12322,7 @@
                             <td style="text-align:right;color:#2563EB !important;">${Utils.escapeHtml(monthTot.totalQuotedText)}</td>
                             <td style="text-align:right;color:${isLoss ? '#E11D48' : '#059669'} !important;">Net: ${Utils.escapeHtml(monthTot.totalProfitText)}</td>
                             <td style="text-align:right;color:#059669 !important;">${Utils.escapeHtml(monthTot.totalReceivedText)}</td>
-                            <td></td><td></td><td></td><td></td><td></td>
+                            <td></td><td></td><td></td><td></td><td></td><td></td>
                             ${extraFootTds}
                             <td></td>
                         </tr>
@@ -12510,16 +12695,20 @@
                 if (hasGroups) {
                     monthGroups.forEach(g => {
                         aoa.push([g.profitLabel ? `${g.label}  |  ${g.profitLabel}` : g.label]);
+                        if (g.summaryLabel) aoa.push([g.summaryLabel]);
                         if (g.profitLabel) aoa.push(['Total Profit', g.profitValue ?? '']);
                         aoa.push(headers);
                         (g.rows || []).forEach(r => aoa.push(r));
-                        if (!noTotals) { const tot = this.buildTotalRow(headers, g.rows); if (tot) aoa.push(tot); }
+                        if (Array.isArray(g.footerRow) && g.footerRow.length) aoa.push(g.footerRow);
+                        else if (!noTotals) { const tot = this.buildTotalRow(headers, g.rows); if (tot) aoa.push(tot); }
                         aoa.push([]);
                     });
                 } else if (hasRows) {
+                    if (options && options.summaryLabel) aoa.push([options.summaryLabel]);
                     aoa.push(headers);
                     rows.forEach(r => aoa.push(r));
-                    if (!noTotals) { const tot = this.buildTotalRow(headers, rows); if (tot) aoa.push(tot); }
+                    if (options && Array.isArray(options.footerRow) && options.footerRow.length) aoa.push(options.footerRow);
+                    else if (!noTotals) { const tot = this.buildTotalRow(headers, rows); if (tot) aoa.push(tot); }
                 } else {
                     aoa.push(headers);
                     aoa.push(['No records found for the selected period.']);
@@ -12528,7 +12717,9 @@
                 const ws = XLSX.utils.aoa_to_sheet(aoa);
                 const colWidths = headers.map((h, i) => {
                     let max = (h || '').length;
-                    aoa.forEach(row => {
+                    aoa.forEach((row, rIdx) => {
+                        // Skip merged/banner rows when sizing narrow columns unless it's a single-cell multi-row banner
+                        if (row.length <= 2 && rIdx < 6) return;
                         const cell = row[i];
                         if (cell != null) max = Math.max(max, String(cell).length);
                     });
@@ -12536,7 +12727,7 @@
                 });
                 ws['!cols'] = colWidths;
                 XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
-                const allExportItems = groups.flatMap(g => g.items || []);
+                const allExportItems = (Array.isArray(monthGroups) ? monthGroups : []).flatMap(g => g.items || []);
                 const gdsRows = typeof FlightUtil !== 'undefined' && FlightUtil.collectExportItineraryRows
                     ? FlightUtil.collectExportItineraryRows(allExportItems)
                     : [];
@@ -12664,12 +12855,12 @@
                     'SYSTEM PNR', 'AIRLINE PNR', 'CABIN CLASS', 'TOTAL NO. OF PAX TRAVELING',
                     'BAGGAGE ALLOWANCE & TOTAL', 'CONTACT NO.', 'E-MAIL ID',
                     'TOTAL NET', 'TOTAL FARE QUOTED', 'PROFIT', 'RECEIVED PAYMENT',
-                    'PAYMENT DATE', 'ISSUED FROM', 'DATE CHANGE CHARGES', 'CANCELLATION CHARGES', 'REMARKS'
+                    'PAYMENT DATE', 'ISSUED FROM', 'DATE CHANGE CHARGES', 'CANCELLATION CHARGES', 'REMARKS', 'ATTACHED DOCUMENTS'
                 ].map(colIdx).filter(i => i >= 0);
 
                 const enquiryRecordMergeCols = [
                     'SR. NO.', 'ENQUIRY DATE', 'DEPARTURE DATE', 'RETURN DATES',
-                    'CONTACT NO.', 'E-MAIL ID', 'REMARKS'
+                    'CONTACT NO.', 'E-MAIL ID', 'REMARKS', 'ATTACHED DOCUMENTS'
                 ].map(colIdx).filter(i => i >= 0);
 
                 const enquiryQuoteMergeCols = [
@@ -12828,7 +13019,8 @@
                                             { t: 'n', v: isQFirst ? q.profit : null, z: qNumFmt, _right: true, _bold: true, _color: qProfitColor, _bg: qProfitFill },
                                             { t: 's', v: isQFirst ? (q.dateChangeCharges || n.dateChangeCharges || '—') : '', _left: true, _color: '92400E', _bg: rowBg },
                                             { t: 's', v: isQFirst ? (q.cancellationCharges || n.cancellationCharges || '—') : '', _left: true, _color: /non-ref|nonref/i.test(q.cancellationCharges || n.cancellationCharges || '') ? 'E11D48' : '334155', _bg: rowBg },
-                                            { t: 's', v: isRecFirst ? (n.remarks || '') : '', _left: true, _color: remarkColor, _bg: remarkFill, _bold: n.isCritical }
+                                            { t: 's', v: isRecFirst ? (n.remarks || '') : '', _left: true, _color: remarkColor, _bg: remarkFill, _bold: n.isCritical },
+                                            { t: 's', v: isRecFirst ? DocAttach.formatExportSummary(raw.documents) : '', _left: true, _bold: Array.isArray(raw.documents) && raw.documents.length > 0, _color: (Array.isArray(raw.documents) && raw.documents.length > 0) ? '0369A1' : '64748B', _bg: rowBg }
                                         ];
                                         const lineEst = Math.max(1, isMultiCity ? mcLegs.length : 1, Math.ceil(Math.max((n.remarks || '').length, qBagText.length) / 34));
                                         writeCellsRow(curR, cells, isRecFirst || isQFirst, Math.max(22, Math.min(54, lineEst * 14)));
@@ -12892,7 +13084,8 @@
                                         { t: 's', v: isFirst ? (n.issuedFrom || '') : '', _bold: true, _color: '4338CA', _bg: rowBg },
                                         { t: 's', v: isFirst ? (n.dateChangeCharges || '—') : '', _left: true, _color: '92400E', _bg: rowBg },
                                         { t: 's', v: isFirst ? (n.cancellationCharges || '—') : '', _left: true, _color: /non-ref|nonref/i.test(n.cancellationCharges || '') ? 'E11D48' : '334155', _bg: rowBg },
-                                        { t: 's', v: isFirst ? (n.remarks || '') : '', _left: true, _color: remarkColor, _bg: remarkFill, _bold: n.isCritical }
+                                        { t: 's', v: isFirst ? (n.remarks || '') : '', _left: true, _color: remarkColor, _bg: remarkFill, _bold: n.isCritical },
+                                        { t: 's', v: isFirst ? DocAttach.formatExportSummary(raw.documents) : '', _left: true, _bold: Array.isArray(raw.documents) && raw.documents.length > 0, _color: (Array.isArray(raw.documents) && raw.documents.length > 0) ? '0369A1' : '64748B', _bg: rowBg }
                                     ];
                                     if (includeExtras) {
                                         cells.push(
@@ -12977,11 +13170,12 @@
 
                 const remIdx = colIdx('REMARKS');
                 const bagIdx = colIdx('BAGGAGE ALLOWANCE & TOTAL');
+                const docsIdx = colIdx('ATTACHED DOCUMENTS');
                 ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, r - 1), c: colCount - 1 } });
                 ws['!merges'] = merges;
                 ws['!rows'] = rowsMeta;
                 ws['!cols'] = maxColLens.map((len, idx) => ({
-                    wch: (idx === remIdx || idx === bagIdx) ? Math.min(Math.max(len, 28), 46) : Math.min(Math.max(len, 12), 36)
+                    wch: (idx === remIdx || idx === bagIdx || idx === docsIdx) ? Math.min(Math.max(len, 28), 48) : Math.min(Math.max(len, 12), 36)
                 }));
 
                 XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
@@ -13093,6 +13287,18 @@
                     doc.setFontSize(8.5);
                     doc.text(bannerRight, pageWidth - marginX - pillW + 2, startY + 5.7);
                     startY += 10.5;
+                    if (groups.length === 1 && items.length === 1) {
+                        const docSummaryStr = this.sanitizePdfText(`Attached Documents: ${DocAttach.formatExportSummary(items[0].documents)}`);
+                        const hasSingleDocs = Array.isArray(items[0].documents) && items[0].documents.length > 0;
+                        doc.setFillColor(hasSingleDocs ? 239 : 248, hasSingleDocs ? 246 : 250, hasSingleDocs ? 255 : 252);
+                        doc.setDrawColor(hasSingleDocs ? 191 : 226, hasSingleDocs ? 219 : 232, hasSingleDocs ? 254 : 240);
+                        doc.roundedRect(marginX, startY, pageWidth - (marginX * 2), 6.5, 1.5, 1.5, 'FD');
+                        doc.setTextColor(hasSingleDocs ? 29 : 100, hasSingleDocs ? 78 : 116, hasSingleDocs ? 216 : 139);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(7.6);
+                        doc.text(docSummaryStr, marginX + 4, startY + 4.4, { maxWidth: pageWidth - (marginX * 2) - 8 });
+                        startY += 7.8;
+                    }
 
                     const rowMeta = [];
                     const paxRegisterRows = [];
@@ -13100,7 +13306,8 @@
                     const body = items.map(raw => {
                         globalSr++;
                         const n = TravelRecordUtil.normalize(raw);
-                        rowMeta.push({ profitNeg: n.profit < 0, critical: n.isCritical });
+                        const docSummary = DocAttach.formatExportSummary(raw.documents);
+                        rowMeta.push({ profitNeg: n.profit < 0, critical: n.isCritical, hasDocs: Array.isArray(raw.documents) && raw.documents.length > 0 });
 
                         if (isEnquiry) {
                             const quotes = n.classQuotes && n.classQuotes.length ? n.classQuotes : [{
@@ -13152,7 +13359,8 @@
                                 profitCol,
                                 dateChangeCol,
                                 cancellationCol,
-                                n.remarks || ''
+                                n.remarks || '',
+                                docSummary
                             ];
                             return rowArr.map(v => this.sanitizePdfText(v));
                         }
@@ -13185,7 +13393,8 @@
                             n.issuedFrom || '',
                             n.dateChangeCharges || '-',
                             n.cancellationCharges || '-',
-                            n.remarks || ''
+                            n.remarks || '',
+                            docSummary
                         ];
                         if (includeExtras) {
                             const refTag = [n.airlinePNR || n.systemPNR, raw.invoiceNumber].filter(Boolean).join(' / ') || '-';
@@ -13239,6 +13448,7 @@
                     const cProfit = hIdx('PROFIT');
                     const cReceived = hIdx('RECEIVED PAYMENT');
                     const cRemarks = hIdx('REMARKS');
+                    const cDocs = hIdx('ATTACHED DOCUMENTS');
                     const cDateChg = hIdx('DATE CHANGE CHARGES');
                     const cCancel = hIdx('CANCELLATION CHARGES');
                     const cName = hIdx('NAME');
@@ -13248,18 +13458,19 @@
 
                     const colStyles = { 0: { cellWidth: 11, halign: 'center' } };
                     if (cClass >= 0) colStyles[cClass] = { cellWidth: 22, fontStyle: 'bold', textColor: [29, 78, 216] };
-                    if (cName >= 0) colStyles[cName] = { cellWidth: isEnquiry ? 34 : 30 };
+                    if (cName >= 0) colStyles[cName] = { cellWidth: isEnquiry ? 32 : 28 };
                     if (cPax >= 0) colStyles[cPax] = { cellWidth: 19 };
-                    if (cBag >= 0) colStyles[cBag] = { cellWidth: isEnquiry ? 36 : 32, textColor: [3, 105, 161] };
+                    if (cBag >= 0) colStyles[cBag] = { cellWidth: isEnquiry ? 34 : 30, textColor: [3, 105, 161] };
                     if (cNet >= 0) colStyles[cNet] = { halign: 'right' };
                     if (cTotNet >= 0) colStyles[cTotNet] = { halign: 'right', fontStyle: 'bold', textColor: [225, 29, 72] };
                     if (cQuoted >= 0) colStyles[cQuoted] = { halign: 'right' };
                     if (cTotQuoted >= 0) colStyles[cTotQuoted] = { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] };
                     if (cProfit >= 0) colStyles[cProfit] = { halign: 'right', fontStyle: 'bold' };
                     if (cReceived >= 0) colStyles[cReceived] = { halign: 'right', textColor: [5, 150, 105] };
-                    if (cDateChg >= 0) colStyles[cDateChg] = { cellWidth: isEnquiry ? 28 : 24, textColor: [146, 64, 14] };
-                    if (cCancel >= 0) colStyles[cCancel] = { cellWidth: isEnquiry ? 28 : 24, textColor: [153, 27, 27] };
-                    if (cRemarks >= 0) colStyles[cRemarks] = { cellWidth: isEnquiry ? 30 : 25 };
+                    if (cDateChg >= 0) colStyles[cDateChg] = { cellWidth: isEnquiry ? 26 : 22, textColor: [146, 64, 14] };
+                    if (cCancel >= 0) colStyles[cCancel] = { cellWidth: isEnquiry ? 26 : 22, textColor: [153, 27, 27] };
+                    if (cRemarks >= 0) colStyles[cRemarks] = { cellWidth: isEnquiry ? 26 : 22 };
+                    if (cDocs >= 0) colStyles[cDocs] = { cellWidth: isEnquiry ? 28 : 24 };
 
                     doc.autoTable({
                         head: [headers],
@@ -13310,6 +13521,10 @@
                                     hook.cell.styles.textColor = [225, 29, 72];
                                     hook.cell.styles.fontStyle = 'bold';
                                     hook.cell.styles.fillColor = [255, 241, 242];
+                                }
+                                if (meta && hook.column.index === cDocs) {
+                                    hook.cell.styles.textColor = meta.hasDocs ? [3, 105, 161] : [100, 116, 139];
+                                    if (meta.hasDocs) hook.cell.styles.fontStyle = 'bold';
                                 }
                             } else if (hook.section === 'foot') {
                                 if (hook.column.index === cTotNet) hook.cell.styles.textColor = [225, 29, 72];
@@ -13486,9 +13701,9 @@
                 const colStyles = (headers[0] === 'Sr. No.' || headers[0] === 'Sr No')
                     ? { 0: { cellWidth: 13, halign: 'center' } }
                     : {};
-                const addTable = (head, body) => {
+                const addTable = (head, body, customFoot = null) => {
                     const cleanHead = head.map(h => this.sanitizePdfText(h));
-                    const totalRow = noTotals ? null : this.buildTotalRow(head, body);
+                    const totalRow = (Array.isArray(customFoot) && customFoot.length) ? customFoot : (noTotals ? null : this.buildTotalRow(head, body));
                     const rawBody = body && body.length ? body : [['No records available for the selected period.']];
                     const cleanBody = rawBody.map(r => r.map(c => this.sanitizePdfText(c)));
                     const cleanFoot = totalRow ? [totalRow.map(c => this.sanitizePdfText(c))] : undefined;
@@ -13567,14 +13782,388 @@
                             doc.text(cleanProfit, pageWidth - marginX - pw + 4, startY);
                         }
                         startY += 8;
-                        addTable(headers, g.rows);
+                        if (g.summaryLabel) {
+                            const cleanSum = this.sanitizePdfText(g.summaryLabel);
+                            doc.setFillColor(248, 250, 252);
+                            doc.setDrawColor(203, 213, 225);
+                            doc.roundedRect(marginX, startY - 5, pageWidth - (marginX * 2), 6.5, 1.5, 1.5, 'FD');
+                            doc.setTextColor(30, 41, 59);
+                            doc.setFontSize(8);
+                            doc.setFont('helvetica', 'bold');
+                            doc.text(cleanSum, marginX + 4, startY - 0.8);
+                            startY += 7.5;
+                        }
+                        addTable(headers, g.rows, g.footerRow);
                     });
                 } else if (hasRows) {
-                    addTable(headers, rows);
+                    if (options && options.summaryLabel) {
+                        const cleanSum = this.sanitizePdfText(options.summaryLabel);
+                        doc.setFillColor(248, 250, 252);
+                        doc.setDrawColor(203, 213, 225);
+                        doc.roundedRect(marginX, startY - 5, pageWidth - (marginX * 2), 6.5, 1.5, 1.5, 'FD');
+                        doc.setTextColor(30, 41, 59);
+                        doc.setFontSize(8);
+                        doc.setFont('helvetica', 'bold');
+                        doc.text(cleanSum, marginX + 4, startY - 0.8);
+                        startY += 7.5;
+                    }
+                    addTable(headers, rows, options ? options.footerRow : null);
                 } else {
                     addTable(headers, [['No records found']]);
                 }
                 doc.save(`${title.replace(/\s+/g, '_')}.pdf`);
+            }
+        };
+
+        /* ---------- Enhanced Document Attachment Manager (Drag-Drop, Lightbox Preview & Delete) ---------- */
+        const DocAttach = {
+            formatSize(bytes) {
+                const b = Number(bytes) || 0;
+                if (b < 1024) return `${b} B`;
+                if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+                return `${(b / 1048576).toFixed(2)} MB`;
+            },
+            getFileMeta(doc = {}) {
+                const name = String(doc.name || '');
+                const mime = String(doc.type || '').toLowerCase();
+                const ext = (name.split('.').pop() || '').toUpperCase();
+                if (mime === 'application/pdf' || /\.pdf$/i.test(name) || /^data:application\/pdf/i.test(doc.data || '')) {
+                    return { kind: 'pdf', label: 'PDF', icon: 'uil-file-alt', bg: '#FEE2E2', color: '#DC2626' };
+                }
+                if (mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(name) || /^data:image\//i.test(doc.data || '')) {
+                    return { kind: 'image', label: ext || 'IMG', icon: 'uil-image', bg: '#DBEAFE', color: '#2563EB' };
+                }
+                if (/\.(xls|xlsx|csv)$/i.test(name) || mime.includes('sheet') || mime.includes('excel')) {
+                    return { kind: 'excel', label: ext || 'XLS', icon: 'uil-file-graph', bg: '#DCFCE7', color: '#16A34A' };
+                }
+                if (/\.(doc|docx)$/i.test(name) || mime.includes('word')) {
+                    return { kind: 'word', label: ext || 'DOC', icon: 'uil-file-bookmark-alt', bg: '#E0E7FF', color: '#4338CA' };
+                }
+                if (/\.txt$/i.test(name) || mime.startsWith('text/') || /^data:text\/plain/i.test(doc.data || '')) {
+                    return { kind: 'text', label: 'TXT', icon: 'uil-notes', bg: '#F1F5F9', color: '#475569' };
+                }
+                return { kind: 'other', label: ext || 'FILE', icon: 'uil-paperclip', bg: '#F1F5F9', color: '#475569' };
+            },
+            formatExportSummary(documents) {
+                const docs = Array.isArray(documents) ? documents.filter(Boolean) : [];
+                if (!docs.length) return 'No (0 Docs)';
+                const count = docs.length;
+                const names = docs.map((d, i) => `${i + 1}. ${d.name || 'Document'}`).join(', ');
+                return `Yes (${count} Doc${count > 1 ? 's' : ''}): ${names}`;
+            },
+            renderCellBadgeHtml(documents, recordType, recordId) {
+                const docs = Array.isArray(documents) ? documents.filter(Boolean) : [];
+                if (!docs.length) {
+                    return '<span class="badge" style="background:#F1F5F9;color:#64748B;font-size:10.5px;font-weight:600;">No (0 Docs)</span>';
+                }
+                const summary = this.formatExportSummary(docs);
+                const safeId = Utils.escapeHtml(String(recordId || ''));
+                const safeType = Utils.escapeHtml(String(recordType || 'booking'));
+                const openCall = safeType === 'enquiry' ? `Inquiries.openPreview('${safeId}')` : `MyBookings.openPreview('${safeId}')`;
+                return `<button type="button" class="badge" onclick="event.stopPropagation(); ${openCall}" title="${Utils.escapeHtml(summary)}" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap;">
+                    <i class="uil uil-paperclip"></i> Yes (${docs.length} Doc${docs.length > 1 ? 's' : ''})
+                </button>`;
+            },
+            _safeDocHref(doc) {
+                if (!doc) return '#';
+                const raw = String(doc.url || doc.downloadURL || doc.data || '');
+                if (/^https:\/\//i.test(raw)) return raw;
+                return Utils.safeDataUrl(raw);
+            },
+            renderCardHtml(doc, idx, opts = {}) {
+                const meta = this.getFileMeta(doc);
+                const safeHref = this._safeDocHref(doc);
+                const hasValidHref = safeHref !== '#';
+                const mode = opts.mode || 'modal'; // 'modal' | 'record'
+                const scope = Utils.escapeHtml(opts.scope || 'booking');
+                const recId = Utils.escapeHtml(opts.recordId || '');
+                const previewAction = mode === 'record'
+                    ? `DocAttach.previewRecordDoc('${scope}', '${recId}', ${idx})`
+                    : `DocAttach.previewModalDoc('${scope}', ${idx})`;
+                const deleteAction = mode === 'record'
+                    ? `DocAttach.confirmDeleteRecordDoc('${scope}', '${recId}', ${idx})`
+                    : `DocAttach.confirmDeleteModalDoc('${scope}', ${idx})`;
+                return `
+                    <div class="doc-file-card" data-doc-idx="${idx}">
+                        <div class="doc-file-meta">
+                            <div class="doc-type-icon" style="background:${meta.bg};color:${meta.color};">
+                                <i class="uil ${meta.icon}"></i>
+                            </div>
+                            <div style="min-width:0;flex:1;">
+                                <div class="doc-file-name" title="${Utils.escapeHtml(doc.name || 'Document')}">${Utils.escapeHtml(doc.name || 'Document')}</div>
+                                <div class="doc-file-sub">${Utils.escapeHtml(meta.label)} · ${this.formatSize(doc.size)}</div>
+                            </div>
+                        </div>
+                        <div class="doc-card-actions">
+                            ${hasValidHref ? `<button type="button" class="doc-icon-btn preview" onclick="${previewAction}" title="Preview Document"><i class="uil uil-eye"></i></button>` : ''}
+                            ${hasValidHref ? `<a href="${safeHref}" download="${Utils.escapeHtml(doc.name || 'document')}" class="doc-icon-btn download" title="Download Document"><i class="uil uil-download-alt"></i></a>` : ''}
+                            <button type="button" class="doc-icon-btn delete" onclick="${deleteAction}" title="Delete Document"><i class="uil uil-trash-alt"></i></button>
+                        </div>
+                    </div>`;
+            },
+            renderCardsListHtml(docs = [], opts = {}) {
+                if (!Array.isArray(docs) || !docs.length) {
+                    return opts.emptyText
+                        ? `<div style="font-size:11.5px;color:#64748B;padding:6px 2px;">${Utils.escapeHtml(opts.emptyText)}</div>`
+                        : '';
+                }
+                return `<div class="doc-cards-grid">${docs.map((d, idx) => this.renderCardHtml(d, idx, opts)).join('')}</div>`;
+            },
+            renderZoneHtml({ scope = 'booking', inputId = 'dbDocs', listId = 'bDocList', docs = [], subtitle = 'PDFs, Passports, Tickets, Payment Receipts & Images (Max 500 KB each)' } = {}) {
+                const safeScope = Utils.escapeHtml(scope);
+                const safeInput = Utils.escapeHtml(inputId);
+                const safeList = Utils.escapeHtml(listId);
+                return `
+                    <div class="doc-dropzone"
+                         onclick="if (!event.target.closest('button')) document.getElementById('${safeInput}')?.click()"
+                         ondragover="event.preventDefault(); this.classList.add('is-dragover');"
+                         ondragleave="this.classList.remove('is-dragover');"
+                         ondrop="DocAttach.handleDrop(event, '${safeScope}', '${safeList}', this)">
+                        <input type="file" id="${safeInput}" class="hidden" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt" onchange="DocAttach.handleInputChange(event, '${safeScope}', '${safeList}')">
+                        <div class="doc-dropzone-info">
+                            <div class="doc-dropzone-icon"><i class="uil uil-cloud-upload"></i></div>
+                            <div>
+                                <div style="font-size:13px;font-weight:800;color:#0F172A;">Drag &amp; Drop Documents Here</div>
+                                <div style="font-size:11px;color:#475569;margin-top:2px;">${Utils.escapeHtml(subtitle)}</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" style="border-radius:11px;font-weight:700;flex-shrink:0;" onclick="event.stopPropagation(); document.getElementById('${safeInput}')?.click()">
+                            <i class="uil uil-plus-circle"></i> + Add / Attach More Documents
+                        </button>
+                    </div>
+                    <div id="${safeList}" data-doc-scope="${safeScope}">${this.renderCardsListHtml(docs, { mode: 'modal', scope })}</div>`;
+            },
+            _getModalArray(scope) {
+                if (scope === 'enquiry' || scope === 'inquiry') {
+                    if (!Array.isArray(Inquiries._uploadedDocs)) Inquiries._uploadedDocs = [];
+                    return Inquiries._uploadedDocs;
+                }
+                if (!Array.isArray(MyBookings._uploadedDocs)) MyBookings._uploadedDocs = [];
+                return MyBookings._uploadedDocs;
+            },
+            _refreshModalList(scope, listId) {
+                const targetIds = listId
+                    ? [listId]
+                    : ((scope === 'enquiry' || scope === 'inquiry') ? ['cDocList'] : ['bDocList', 'ebDocList']);
+                const docs = this._getModalArray(scope);
+                targetIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerHTML = this.renderCardsListHtml(docs, { mode: 'modal', scope });
+                });
+            },
+            handleInputChange(e, scope, listId) {
+                const files = Array.from(e?.target?.files || []);
+                this.ingestFiles(files, scope, listId);
+                if (e && e.target) e.target.value = '';
+            },
+            handleDrop(e, scope, listId, zoneEl) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (zoneEl) zoneEl.classList.remove('is-dragover');
+                const files = Array.from(e?.dataTransfer?.files || []);
+                if (!files.length) return;
+                this.ingestFiles(files, scope, listId);
+            },
+            ingestFiles(files, scope, listId) {
+                const targetArr = this._getModalArray(scope);
+                const jobs = files.map(file => new Promise(resolve => {
+                    const err = Utils.validateUploadFile(file);
+                    if (err) {
+                        Utils.showToast('File Blocked', err, 'error');
+                        resolve(false);
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        const result = evt.target.result;
+                        if (Utils.safeDataUrl(result) === '#') {
+                            Utils.showToast('File Blocked', `${file.name} failed security validation.`, 'error');
+                            resolve(false);
+                            return;
+                        }
+                        targetArr.push({
+                            id: 'DOC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                            name: file.name,
+                            size: file.size,
+                            type: file.type,
+                            data: result,
+                            uploadedAt: new Date().toISOString()
+                        });
+                        this._refreshModalList(scope, listId);
+                        resolve(true);
+                    };
+                    reader.onerror = () => resolve(false);
+                    reader.readAsDataURL(file);
+                }));
+                return Promise.all(jobs);
+            },
+            previewModalDoc(scope, idx) {
+                const docs = this._getModalArray(scope);
+                const doc = docs[idx];
+                if (!doc) return;
+                this.openLightbox(doc);
+            },
+            previewRecordDoc(scope, recordId, idx) {
+                const rec = (scope === 'enquiry' || scope === 'inquiry')
+                    ? Storage.getInquiries().find(x => x.id === recordId || x._fsDocId === recordId)
+                    : Storage.getBookings().find(x => x.id === recordId || x._fsDocId === recordId);
+                const doc = Array.isArray(rec?.documents) ? rec.documents[idx] : null;
+                if (!doc) return Utils.showToast('Not Found', 'Document could not be loaded.', 'warning');
+                this.openLightbox(doc);
+            },
+            openLightbox(doc) {
+                const existing = document.getElementById('docPreviewLightbox');
+                if (existing) existing.remove();
+                const safeHref = this._safeDocHref(doc);
+                if (safeHref === '#') {
+                    return Utils.showToast('Blocked File', 'Cannot preview unsafe or corrupted file data.', 'error');
+                }
+                const meta = this.getFileMeta(doc);
+                let bodyHtml = '';
+                if (meta.kind === 'image') {
+                    bodyHtml = `<img src="${safeHref}" alt="${Utils.escapeHtml(doc.name)}" style="max-width:100%;max-height:70vh;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,0.18);object-fit:contain;background:#FFFFFF;">`;
+                } else if (meta.kind === 'pdf') {
+                    bodyHtml = `<iframe src="${safeHref}" title="${Utils.escapeHtml(doc.name)}" style="width:100%;height:68vh;border:none;border-radius:12px;background:#FFFFFF;"></iframe>`;
+                } else if (meta.kind === 'text' && /^data:text\/plain;base64,/i.test(safeHref)) {
+                    let textContent = '';
+                    try { textContent = atob(safeHref.split(',')[1] || ''); } catch (_) { textContent = 'Preview unavailable. Please download the file.'; }
+                    bodyHtml = `<pre style="width:100%;max-height:66vh;overflow:auto;background:#FFFFFF;padding:16px;border-radius:12px;border:1px solid #CBD5E1;font-size:12px;color:#0F172A;white-space:pre-wrap;">${Utils.escapeHtml(textContent)}</pre>`;
+                } else {
+                    bodyHtml = `
+                        <div style="text-align:center;padding:32px;background:#FFFFFF;border-radius:16px;border:1px solid #CBD5E1;max-width:460px;">
+                            <div class="doc-type-icon" style="width:56px;height:56px;font-size:28px;margin:0 auto 12px;background:${meta.bg};color:${meta.color};"><i class="uil ${meta.icon}"></i></div>
+                            <div style="font-size:14px;font-weight:800;color:#0F172A;">${Utils.escapeHtml(doc.name)}</div>
+                            <div style="font-size:12px;color:#64748B;margin:6px 0 16px;">${Utils.escapeHtml(meta.label)} · ${this.formatSize(doc.size)} — Inline browser preview is not supported for this file format.</div>
+                            <a href="${safeHref}" download="${Utils.escapeHtml(doc.name)}" class="btn btn-primary btn-sm"><i class="uil uil-download-alt"></i> Download File</a>
+                        </div>`;
+                }
+                const overlay = document.createElement('div');
+                overlay.id = 'docPreviewLightbox';
+                overlay.className = 'doc-lightbox-overlay';
+                overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+                overlay.innerHTML = `
+                    <div class="doc-lightbox-card">
+                        <div class="doc-lightbox-header">
+                            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                                <span class="badge" style="background:${meta.bg};color:${meta.color};font-weight:800;">${Utils.escapeHtml(meta.label)}</span>
+                                <strong style="font-size:14px;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${Utils.escapeHtml(doc.name || 'Document Preview')}</strong>
+                                <span style="font-size:11.5px;color:#64748B;">(${this.formatSize(doc.size)})</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                                <a href="${safeHref}" download="${Utils.escapeHtml(doc.name || 'document')}" class="btn btn-outline btn-sm"><i class="uil uil-download-alt"></i> Download</a>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('docPreviewLightbox')?.remove()"><i class="uil uil-times"></i> Close</button>
+                            </div>
+                        </div>
+                        <div class="doc-lightbox-body">${bodyHtml}</div>
+                    </div>`;
+                document.body.appendChild(overlay);
+            },
+            async _cleanupFirebaseStorageIfPresent(doc) {
+                if (!doc) return;
+                const refTarget = doc.storagePath || doc.fullPath || (/^https:\/\/firebasestorage/i.test(String(doc.url || doc.data || '')) ? (doc.url || doc.data) : '');
+                if (refTarget && window.Firebase?.storage && window.Firebase?.ref && window.Firebase?.deleteObject) {
+                    try {
+                        await window.Firebase.deleteObject(window.Firebase.ref(window.Firebase.storage, refTarget));
+                    } catch (e) {
+                        console.warn('Firebase Storage delete skipped/already removed:', e);
+                    }
+                }
+            },
+            _openStackedConfirm(docName, onConfirm) {
+                const old = document.getElementById('docDeleteConfirmOverlay');
+                if (old) old.remove();
+                const overlay = document.createElement('div');
+                overlay.id = 'docDeleteConfirmOverlay';
+                overlay.className = 'doc-confirm-overlay';
+                overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+                overlay.innerHTML = `
+                    <div class="doc-confirm-card">
+                        <div style="display:flex;align-items:flex-start;gap:12px;">
+                            <div style="width:40px;height:40px;border-radius:12px;background:#FFE4E6;color:#E11D48;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
+                                <i class="uil uil-trash-alt"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:15px;font-weight:800;color:#0F172A;">Remove Attached Document?</div>
+                                <div style="font-size:12.5px;color:#475569;margin-top:4px;line-height:1.45;">
+                                    Are you sure you want to delete <strong>${Utils.escapeHtml(docName || 'this file')}</strong>? The file reference will be permanently removed from this record and cloud storage.
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('docDeleteConfirmOverlay')?.remove()">Cancel</button>
+                            <button type="button" class="btn btn-sm" id="docConfirmDelProceedBtn" style="background:#E11D48;color:#FFFFFF;font-weight:700;"><i class="uil uil-trash-alt"></i> Delete Document</button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(overlay);
+                const btn = document.getElementById('docConfirmDelProceedBtn');
+                if (btn) {
+                    btn.onclick = async () => {
+                        btn.disabled = true;
+                        try { await onConfirm(); } finally { overlay.remove(); }
+                    };
+                }
+            },
+            confirmDeleteModalDoc(scope, idx) {
+                const docs = this._getModalArray(scope);
+                const doc = docs[idx];
+                if (!doc) return;
+                this._openStackedConfirm(doc.name, async () => {
+                    await this.removeModalDocImmediate(scope, idx);
+                });
+            },
+            async removeModalDocImmediate(scope, idx) {
+                const docs = this._getModalArray(scope);
+                const [removed] = docs.splice(idx, 1);
+                if (!removed) return;
+                await this._cleanupFirebaseStorageIfPresent(removed);
+                if (scope === 'enquiry' || scope === 'inquiry') {
+                    const editId = Inquiries.editingId || document.getElementById('editInquiryId')?.value;
+                    if (editId) {
+                        const existing = Storage.getInquiries().find(x => x.id === editId || x._fsDocId === editId);
+                        if (existing) {
+                            Storage.saveInquiry({ ...existing, documents: docs.map(d => ({ ...d })) }, { isNew: false });
+                        }
+                    }
+                } else {
+                    const editId = MyBookings._editingId;
+                    if (editId) {
+                        const existing = Storage.getBookings().find(x => x.id === editId || x._fsDocId === editId);
+                        if (existing) {
+                            Storage.saveBooking({ ...existing, documents: docs.map(d => ({ ...d })) });
+                        }
+                    }
+                }
+                this._refreshModalList(scope);
+                Utils.showToast('Document Removed', `${removed.name || 'File'} has been deleted.`, 'success');
+            },
+            confirmDeleteRecordDoc(scope, recordId, idx) {
+                const isEnq = (scope === 'enquiry' || scope === 'inquiry');
+                const rec = isEnq
+                    ? Storage.getInquiries().find(x => x.id === recordId || x._fsDocId === recordId)
+                    : Storage.getBookings().find(x => x.id === recordId || x._fsDocId === recordId);
+                const doc = Array.isArray(rec?.documents) ? rec.documents[idx] : null;
+                if (!doc) return;
+                this._openStackedConfirm(doc.name, async () => {
+                    await this._cleanupFirebaseStorageIfPresent(doc);
+                    const nextDocs = (rec.documents || []).filter((_, i) => i !== idx);
+                    if (isEnq) {
+                        Storage.saveInquiry({ ...rec, documents: nextDocs }, { isNew: false });
+                    } else {
+                        Storage.saveBooking({ ...rec, documents: nextDocs });
+                    }
+                    const container = document.getElementById('docPreviewContainer_' + Utils.escapeHtml(recordId));
+                    if (container) {
+                        const outer = container.closest('.doc-preview-section');
+                        if (outer) {
+                            outer.outerHTML = Preview._renderDocsHtml(nextDocs, scope, recordId);
+                        }
+                    }
+                    Utils.showToast('Document Deleted', `${doc.name || 'File'} removed from record.`, 'success');
+                    if (typeof Modal !== 'undefined' && document.querySelector('.modal-overlay')) {
+                        if (isEnq) Preview.openInquiryModal(recordId);
+                        else Preview.openBookingModal(recordId);
+                    }
+                });
             }
         };
 
@@ -13602,17 +14191,18 @@
                 if (old) old.remove();
                 wrap.insertAdjacentHTML('beforeend', html);
             },
-            _renderDocsHtml(documents) {
-                if (!Array.isArray(documents) || !documents.length) return '';
-                return `<div style="margin-top:14px;padding:12px 14px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;">
-                    <strong style="display:block;font-size:12px;color:#334155;margin-bottom:8px;"><i class="uil uil-paperclip"></i> Attached Documents</strong>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                        ${documents.map(d => {
-                    const safeHref = Utils.safeDataUrl(d.data);
-                    return safeHref === '#'
-                        ? `<span class="badge" style="font-size:11px;padding:3px 8px;opacity:0.7">📎 ${Utils.escapeHtml(d.name)} (Blocked unsafe file)</span>`
-                        : `<a href="${safeHref}" download="${Utils.escapeHtml(d.name)}" class="btn btn-outline btn-sm" style="font-size:11px;padding:3px 10px" title="Download">📎 ${Utils.escapeHtml(d.name)}</a>`;
-                }).join('')}
+            _renderDocsHtml(documents, recordType = 'booking', recordId = '') {
+                const docs = Array.isArray(documents) ? documents.filter(Boolean) : [];
+                const safeRecId = Utils.escapeHtml(String(recordId || ''));
+                return `<div class="doc-preview-section" style="margin-top:14px;padding:12px 14px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                        <strong style="font-size:12px;color:#334155;"><i class="uil uil-paperclip"></i> Attached Documents (${docs.length})</strong>
+                        <span class="badge" style="font-size:10.5px;background:${docs.length ? '#EFF6FF' : '#F1F5F9'};color:${docs.length ? '#1D4ED8' : '#64748B'};font-weight:700;">${docs.length ? `Yes (${docs.length} Doc${docs.length > 1 ? 's' : ''})` : 'No (0 Docs)'}</span>
+                    </div>
+                    <div id="docPreviewContainer_${safeRecId}">
+                        ${docs.length
+                        ? DocAttach.renderCardsListHtml(docs, { mode: 'record', scope: recordType, recordId })
+                        : '<div style="font-size:11.5px;color:#64748B;">No documents attached to this record.</div>'}
                     </div>
                 </div>`;
             },
@@ -13741,7 +14331,7 @@
                         ${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}
                     </div>
                     ${this._renderPaxProfilesHtml(n)}
-                    ${this._renderDocsHtml(b.documents)}`;
+                    ${this._renderDocsHtml(b.documents, 'booking', b.id)}`;
             },
             inquiryInnerHtml(i) {
                 const bk = Storage.getBookings().find(b => b.inquiryId === i.id || b.convertedFromInquiryId === i.id);
@@ -13830,7 +14420,7 @@
                         ${n.isCritical ? '⚠️ ' : ''}${Utils.escapeHtml(n.remarks || '—')}
                     </div>
                     ${quotesComparisonHtml}
-                    ${this._renderDocsHtml(i.documents)}
+                    ${this._renderDocsHtml(i.documents, 'enquiry', i.id)}
                     ${extra}`;
             },
             booking(b) {
@@ -13955,13 +14545,15 @@
                 return o;
             },
             close() {
-                document.querySelectorAll('.modal-overlay').forEach(el => el.remove());
+                const overlays = document.querySelectorAll('.modal-overlay');
+                const hadOverlay = overlays.length > 0;
+                overlays.forEach(el => el.remove());
                 const cb = this._onClose;
                 this._onClose = null;
                 if (typeof cb === 'function') {
                     try { cb(); } catch (_) { }
                 }
-                if (typeof Inquiries !== 'undefined' && typeof Inquiries.resetModalState === 'function') {
+                if (hadOverlay && typeof Inquiries !== 'undefined' && typeof Inquiries.resetModalState === 'function') {
                     Inquiries.resetModalState();
                 }
             }
@@ -17328,10 +17920,35 @@
                     return;
                 }
                 if (section === 'attendance') {
-                    const headers = ['Sr. No.', 'Date', 'Employee', 'Clock In', 'Clock Out', 'Duration', 'Status', 'Notes'];
-                    const rows = items.map((a, idx) => [idx + 1, a.date || '', a.employeeName || '', a.clockIn || '—', a.clockOut || '—', `${Math.floor((a.durationMinutes || 0) / 60)}h ${(a.durationMinutes || 0) % 60}m`, a.status || '', a.notes || '']);
-                    if (format === 'pdf') ExportUtil.downloadPdf(`Selected_Attendance_${items.length}`, headers, rows, []);
-                    else ExportUtil.downloadExcel(`Selected_Attendance_${items.length}`, headers, rows, []);
+                    const headers = Attendance.EXPORT_HEADERS;
+                    const employeesList = Storage.getAllEmployeesRaw();
+                    let totalBreakMins = 0, totalOverBreakMins = 0, totalNetMins = 0;
+                    const rows = items.map((a, idx) => {
+                        const empObj = employeesList.find(e => e.id === a.employeeId) || { id: a.employeeId };
+                        const punct = Attendance.computePunctuality(a, empObj);
+                        const bf = Attendance.formatExportBreakFields(a, empObj);
+                        totalBreakMins += bf.brk.breakMinutes;
+                        totalOverBreakMins += bf.brk.overBreakMinutes;
+                        totalNetMins += bf.brk.netMinutes;
+                        return [
+                            idx + 1,
+                            a.employeeName || '',
+                            Utils.formatDate(a.date),
+                            Utils.formatWeekday(a.date),
+                            Utils.formatShiftTime(a.clockIn || '—'),
+                            Utils.formatShiftTime(a.clockOut || '—'),
+                            punct.plain || '—',
+                            bf.breakTimeStr,
+                            bf.breakStatusStr,
+                            bf.netHoursStr,
+                            a.status || 'Present',
+                            a.notes || ''
+                        ];
+                    });
+                    const summaryLabel = `Total Break Taken: ${totalBreakMins}m (${Math.floor(totalBreakMins / 60)}h ${totalBreakMins % 60}m)   |   Total Over-Break: ${totalOverBreakMins > 0 ? `+${totalOverBreakMins}m` : '0m'}   |   Total Net Working Hours: ${Math.floor(totalNetMins / 60)}h ${totalNetMins % 60}m`;
+                    const footerRow = ['Totals', `${items.length} Records`, '', '', '', '', '', `Total Break: ${totalBreakMins}m`, `Total Over-Break: ${totalOverBreakMins > 0 ? `+${totalOverBreakMins}m` : '0m'}`, `${Math.floor(totalNetMins / 60)}h ${totalNetMins % 60}m`, '', ''];
+                    if (format === 'pdf') ExportUtil.downloadPdf(`Selected_Attendance_${items.length}`, headers, rows, [], { noTotals: true, summaryLabel, footerRow });
+                    else ExportUtil.downloadExcel(`Selected_Attendance_${items.length}`, headers, rows, [], { noTotals: true, summaryLabel, footerRow });
                     return;
                 }
                 if (section === 'employees') {
@@ -19031,51 +19648,11 @@ LONU12436/2026YP/17NOV26
                 return rows;
             },
             handleFiles(e) {
-                const files = Array.from(e.target.files || []);
-                const list = document.getElementById('bDocList') || document.getElementById('ebDocList');
-                files.forEach(file => {
-                    const err = Utils.validateUploadFile(file);
-                    if (err) {
-                        Utils.showToast('File Blocked', err, 'error');
-                        return;
-                    }
-                    const reader = new FileReader();
-                    reader.onload = (evt) => {
-                        const result = evt.target.result;
-                        if (Utils.safeDataUrl(result) === '#') {
-                            Utils.showToast('File Blocked', `${file.name} failed security validation.`, 'error');
-                            return;
-                        }
-                        MyBookings._uploadedDocs.push({
-                            name: file.name,
-                            size: file.size,
-                            type: file.type,
-                            data: result,
-                            uploadedAt: new Date().toISOString()
-                        });
-                        if (list) {
-                            list.innerHTML = MyBookings._uploadedDocs.map((d, idx) => `
-                                <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                                    📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
-                                    <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="MyBookings.removeDoc(${idx})">✕</button>
-                                </span>
-                            `).join('');
-                        }
-                    };
-                    reader.readAsDataURL(file);
-                });
+                const listId = document.getElementById('ebDocList') ? 'ebDocList' : 'bDocList';
+                DocAttach.handleInputChange(e, 'booking', listId);
             },
             removeDoc(idx) {
-                MyBookings._uploadedDocs.splice(idx, 1);
-                const list = document.getElementById('bDocList') || document.getElementById('ebDocList');
-                if (list) {
-                    list.innerHTML = MyBookings._uploadedDocs.map((d, i) => `
-                        <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                            📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
-                            <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="MyBookings.removeDoc(${i})">✕</button>
-                        </span>
-                    `).join('');
-                }
+                DocAttach.confirmDeleteModalDoc('booking', idx);
             },
             render() {
                 const u = Auth.getUser();
@@ -19221,7 +19798,8 @@ LONU12436/2026YP/17NOV26
             edit(id) {
                 const b = Storage.getBookings().find(x => x.id === id);
                 if (!b) return;
-                MyBookings._uploadedDocs = Array.isArray(b.documents) ? [...b.documents] : [];
+                MyBookings._editingId = b.id;
+                MyBookings._uploadedDocs = Array.isArray(b.documents) ? b.documents.map(d => ({ ...d })) : [];
                 const n = TravelRecordUtil.normalize(b);
                 const modeOpts = MyBookings.PAY_MODES.map(m => `<option ${b.paymentMode === m ? 'selected' : ''}>${m}</option>`).join('');
                 const html = `<form id="editBkForm" class="space-y-4">
@@ -19288,16 +19866,8 @@ LONU12436/2026YP/17NOV26
                 <textarea id="ebDet" class="form-textarea" rows="3" placeholder="e.g. GBP 123 CREDIT FOR LOWER CLS / Issued Amount / Net Cancellation / Refund Amount">${Utils.escapeHtml(n.remarks)}</textarea>
             </div>
             <div class="form-group">
-                <label class="form-label">Attached Documents (Tickets, Vouchers, Invoices)</label>
-                <input type="file" id="ebDocs" class="form-input" multiple onchange="MyBookings.handleFiles(event)">
-                <div id="ebDocList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-                    ${MyBookings._uploadedDocs.map((d, idx) => `
-                        <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                            📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
-                            <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="MyBookings.removeDoc(${idx})">✕</button>
-                        </span>
-                    `).join('')}
-                </div>
+                <label class="form-label">Attached Documents (Tickets, Vouchers, Passports, Payment Receipts)</label>
+                ${DocAttach.renderZoneHtml({ scope: 'booking', inputId: 'ebDocs', listId: 'ebDocList', docs: MyBookings._uploadedDocs })}
             </div>
             <div class="form-actions">
                 <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
@@ -19511,7 +20081,8 @@ LONU12436/2026YP/17NOV26
                 });
             },
             add(prefillData = {}) {
-                MyBookings._uploadedDocs = Array.isArray(prefillData.documents) ? [...prefillData.documents] : [];
+                MyBookings._editingId = null;
+                MyBookings._uploadedDocs = Array.isArray(prefillData.documents) ? prefillData.documents.map(d => ({ ...d })) : [];
                 const today = new Date().toISOString().split('T')[0];
                 const nPre = TravelRecordUtil.normalize(prefillData);
                 const modeOpts = MyBookings.PAY_MODES.map(m => `<option>${m}</option>`).join('');
@@ -19588,16 +20159,8 @@ LONU12436/2026YP/17NOV26
                     </div>
                     <div class="form-group"><label class="form-label">Remarks (Multi-line — credits, cancellations, refunds &amp; alerts auto-highlight in red)</label><textarea id="dbNotes" class="form-textarea" rows="3" placeholder="e.g. GBP 123 CREDIT FOR LOWER CLS / Issued Amount / Net Cancellation / Refund Amount">${notesVal}</textarea></div>
                     <div class="form-group">
-                        <label class="form-label">Attach Documents (Tickets, Vouchers, Invoices)</label>
-                        <input type="file" id="dbDocs" class="form-input" multiple onchange="MyBookings.handleFiles(event)">
-                        <div id="bDocList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-                            ${MyBookings._uploadedDocs.map((d, idx) => `
-                                <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                                    📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
-                                    <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="MyBookings.removeDoc(${idx})">✕</button>
-                                </span>
-                            `).join('')}
-                        </div>
+                        <label class="form-label">Attach Documents (Tickets, Vouchers, Passports, Payment Receipts)</label>
+                        ${DocAttach.renderZoneHtml({ scope: 'booking', inputId: 'dbDocs', listId: 'bDocList', docs: MyBookings._uploadedDocs })}
                     </div>
                     <div class="form-actions">
                         <button type="button" class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
@@ -19784,51 +20347,10 @@ LONU12436/2026YP/17NOV26
                 return candidate;
             },
             handleFiles(e) {
-                const files = Array.from(e.target.files || []);
-                const list = document.getElementById('cDocList');
-                files.forEach(file => {
-                    const err = Utils.validateUploadFile(file);
-                    if (err) {
-                        Utils.showToast('File Blocked', err, 'error');
-                        return;
-                    }
-                    const reader = new FileReader();
-                    reader.onload = (evt) => {
-                        const result = evt.target.result;
-                        if (Utils.safeDataUrl(result) === '#') {
-                            Utils.showToast('File Blocked', `${file.name} failed security validation.`, 'error');
-                            return;
-                        }
-                        Inquiries._uploadedDocs.push({
-                            name: file.name,
-                            size: file.size,
-                            type: file.type,
-                            data: result,
-                            uploadedAt: new Date().toISOString()
-                        });
-                        if (list) {
-                            list.innerHTML = Inquiries._uploadedDocs.map((d, idx) => `
-                                <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                                    📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
-                                    <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="Inquiries.removeDoc(${idx})">✕</button>
-                                </span>
-                            `).join('');
-                        }
-                    };
-                    reader.readAsDataURL(file);
-                });
+                DocAttach.handleInputChange(e, 'enquiry', 'cDocList');
             },
             removeDoc(idx) {
-                Inquiries._uploadedDocs.splice(idx, 1);
-                const list = document.getElementById('cDocList');
-                if (list) {
-                    list.innerHTML = Inquiries._uploadedDocs.map((d, i) => `
-                        <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                            📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
-                            <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="Inquiries.removeDoc(${i})">✕</button>
-                        </span>
-                    `).join('');
-                }
+                DocAttach.confirmDeleteModalDoc('enquiry', idx);
             },
 
             checkDuplicate(contact) {
@@ -20346,8 +20868,12 @@ LONU12436/2026YP/17NOV26
             },
             PAY_MODES: ['Cash', 'Card', 'Online-Bank Transfer', 'Others'],
             add(prefill = {}) {
+                if (typeof Modal !== 'undefined') Modal.close();
                 this.resetModalState();
                 const safePrefill = (prefill && typeof prefill === 'object') ? prefill : {};
+                if (Array.isArray(safePrefill.documents)) {
+                    Inquiries._uploadedDocs = safePrefill.documents.map(d => ({ ...d }));
+                }
                 const prefillDeparture = String(safePrefill.travelDate || safePrefill.departureDate || '').slice(0, 10);
                 const today = Utils.getNowDateString();
                 const html = `<form id="addForm" class="space-y-4">
@@ -20394,8 +20920,7 @@ LONU12436/2026YP/17NOV26
             ${Utils.fareBreakdownHtml({}, { mode: 'enquiry' })}
             <div class="form-group">
                 <label class="form-label">Attach Documents (Quotes, Passports, Supporting Files)</label>
-                <input type="file" id="cDocs" class="form-input" multiple onchange="Inquiries.handleFiles(event)">
-                <div id="cDocList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+                ${DocAttach.renderZoneHtml({ scope: 'enquiry', inputId: 'cDocs', listId: 'cDocList', docs: Inquiries._uploadedDocs, subtitle: 'PDFs, Quotes, Passports, Tickets, Receipts & Images (Max 500 KB each)' })}
             </div>
             <div class="form-group"><label class="form-label">Remarks / Description (Multi-line — credits, cancellations, refunds &amp; alerts auto-highlight in red)</label><textarea id="cDesc" class="form-textarea" rows="3"></textarea></div>
             <div class="form-actions">
@@ -20468,7 +20993,9 @@ LONU12436/2026YP/17NOV26
             edit(id) {
                 const inq = Storage.getInquiries().find(i => i.id === id || i._fsDocId === id);
                 if (!inq) return;
+                if (typeof Modal !== 'undefined') Modal.close();
                 this.resetModalState();
+                this.editingId = inq.id;
                 Inquiries._uploadedDocs = Array.isArray(inq.documents) ? inq.documents.map(d => ({ ...d })) : [];
                 const n = TravelRecordUtil.normalize(inq);
 
@@ -20515,16 +21042,8 @@ LONU12436/2026YP/17NOV26
                 </div>
                 ${Utils.fareBreakdownHtml(inq, { mode: 'enquiry' })}
                 <div class="form-group">
-                    <label class="form-label">Attached Documents</label>
-                    <input type="file" id="cDocs" class="form-input" multiple onchange="Inquiries.handleFiles(event)">
-                    <div id="cDocList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-                        ${Inquiries._uploadedDocs.map((d, idx) => `
-                            <span class="badge" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
-                                📎 ${Utils.escapeHtml(d.name)} (${(d.size / 1024).toFixed(0)}KB)
-                                <button type="button" style="border:none;background:none;cursor:pointer;color:var(--destructive)" onclick="Inquiries.removeDoc(${idx})">✕</button>
-                            </span>
-                        `).join('')}
-                    </div>
+                    <label class="form-label">Attached Documents (Quotes, Passports, Supporting Files)</label>
+                    ${DocAttach.renderZoneHtml({ scope: 'enquiry', inputId: 'cDocs', listId: 'cDocList', docs: Inquiries._uploadedDocs, subtitle: 'PDFs, Quotes, Passports, Tickets, Receipts & Images (Max 500 KB each)' })}
                 </div>
                 <div class="form-group"><label class="form-label">Remarks / Description (Multi-line — credits, cancellations, refunds &amp; alerts auto-highlight in red)</label><textarea id="eDesc" class="form-textarea" rows="3">${Utils.escapeHtml(n.remarks)}</textarea></div>
                 <div class="form-actions">
@@ -24948,6 +25467,26 @@ LONU12436/2026YP/17NOV26
                 Router.navigate('attendance');
             },
 
+            EXPORT_HEADERS: ['Sr. No.', 'Employee', 'Date', 'Day', 'Login Time', 'Logout Time', 'Punctuality Status', 'Break Time', 'Break Variance / Status', 'Net Working Hours', 'Status', 'Notes'],
+
+            formatExportBreakFields(a, empObj) {
+                const brk = this.computeBreakAndHours(a, empObj);
+                const noShift = ['Week Off', 'On Leave', 'Absent'].includes(a?.status || '');
+                const breakTimeStr = (noShift && brk.breakMinutes === 0) ? '—' : `${brk.breakMinutes}m / ${brk.allowedBreakMinutes}m`;
+                let breakStatusStr = '—';
+                if (!noShift || brk.breakMinutes > 0) {
+                    if (brk.isOnBreak) breakStatusStr = 'On Break';
+                    else if (brk.overBreakMinutes > 0) breakStatusStr = `+${brk.overBreakMinutes}m Over`;
+                    else if (brk.breakMinutes > brk.allowedBreakMinutes) breakStatusStr = `Buffer (+${brk.breakMinutes - brk.allowedBreakMinutes}m)`;
+                    else if (brk.breakMinutes === brk.allowedBreakMinutes) breakStatusStr = 'On Limit';
+                    else breakStatusStr = `${brk.underBreakMinutes}m Under`;
+                }
+                const netHoursStr = (noShift && !brk.netMinutes)
+                    ? '—'
+                    : (brk.isOnBreak ? `On Break (${Math.floor(brk.netMinutes / 60)}h ${brk.netMinutes % 60}m)` : `${Math.floor(brk.netMinutes / 60)}h ${brk.netMinutes % 60}m`);
+                return { brk, breakTimeStr, breakStatusStr, netHoursStr };
+            },
+
             _buildAttendanceExportGroups() {
                 const raw = Storage.getAttendance().filter(a => {
                     if (this.selectedMonth && this.selectedMonth !== 'all' && !(a.date || '').startsWith(this.selectedMonth)) return false;
@@ -24959,34 +25498,59 @@ LONU12436/2026YP/17NOV26
                     if (!map.has(mk)) map.set(mk, []);
                     map.get(mk).push(a);
                 });
+                const employeesList = Storage.getAllEmployeesRaw();
                 let sr = 0;
                 return Array.from(map.entries())
                     .sort((a, b) => b[0].localeCompare(a[0]))
-                    .map(([mk, items]) => ({
-                        label: mk === 'unknown' ? 'Undated' : Utils.monthLabel(mk),
-                        rows: items.map(a => [
-                            ++sr,
-                            a.employeeName || '',
-                            Utils.formatDate(a.date),
-                            Utils.formatWeekday(a.date),
-                            Utils.formatShiftTime(a.clockIn || '—'),
-                            Utils.formatShiftTime(a.clockOut || '—'),
-                            a.status || 'Present',
-                            a.notes || ''
-                        ])
-                    }));
+                    .map(([mk, items]) => {
+                        let totalBreakMins = 0;
+                        let totalOverBreakMins = 0;
+                        let totalNetMins = 0;
+                        const rows = items.map(a => {
+                            const empObj = employeesList.find(e => e.id === a.employeeId) || { id: a.employeeId };
+                            const punct = this.computePunctuality(a, empObj);
+                            const bf = this.formatExportBreakFields(a, empObj);
+                            totalBreakMins += bf.brk.breakMinutes;
+                            totalOverBreakMins += bf.brk.overBreakMinutes;
+                            totalNetMins += bf.brk.netMinutes;
+                            return [
+                                ++sr,
+                                a.employeeName || '',
+                                Utils.formatDate(a.date),
+                                Utils.formatWeekday(a.date),
+                                Utils.formatShiftTime(a.clockIn || '—'),
+                                Utils.formatShiftTime(a.clockOut || '—'),
+                                punct.plain || '—',
+                                bf.breakTimeStr,
+                                bf.breakStatusStr,
+                                bf.netHoursStr,
+                                a.status || 'Present',
+                                a.notes || ''
+                            ];
+                        });
+                        const overText = totalOverBreakMins > 0 ? `+${totalOverBreakMins}m` : '0m';
+                        const netHrsText = `${Math.floor(totalNetMins / 60)}h ${totalNetMins % 60}m`;
+                        const brkHrsText = `${Math.floor(totalBreakMins / 60)}h ${totalBreakMins % 60}m`;
+                        return {
+                            label: mk === 'unknown' ? 'Undated' : Utils.monthLabel(mk),
+                            totalBreakMins,
+                            totalOverBreakMins,
+                            totalNetMins,
+                            summaryLabel: `Total Break Taken: ${totalBreakMins}m (${brkHrsText})   |   Total Over-Break: ${overText}   |   Total Net Working Hours: ${netHrsText}`,
+                            rows,
+                            footerRow: ['Totals', `${items.length} Records`, '', '', '', '', '', `Total Break: ${totalBreakMins}m`, `Total Over-Break: ${overText}`, netHrsText, '', '']
+                        };
+                    });
             },
 
             exportPdf() {
-                const headers = ['Sr. No.', 'Employee', 'Date', 'Day', 'Clock In', 'Clock Out', 'Status', 'Notes'];
                 const groups = this._buildAttendanceExportGroups();
-                ExportUtil.downloadPdf('Attendance_Report', headers, [], groups, { noTotals: true });
+                ExportUtil.downloadPdf('Attendance_Report', this.EXPORT_HEADERS, [], groups, { noTotals: true });
             },
 
             exportExcel() {
-                const headers = ['Sr. No.', 'Employee', 'Date', 'Day', 'Clock In', 'Clock Out', 'Status', 'Notes'];
                 const groups = this._buildAttendanceExportGroups();
-                ExportUtil.downloadExcel('Attendance_Report', headers, [], groups, { noTotals: true });
+                ExportUtil.downloadExcel('Attendance_Report', this.EXPORT_HEADERS, [], groups, { noTotals: true });
             }
         };
 
