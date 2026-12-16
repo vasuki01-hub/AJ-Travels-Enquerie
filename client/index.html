@@ -5914,11 +5914,69 @@
             border-radius: 14px;
             padding: 22px 26px;
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+            font-family: "Courier New", Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
             font-size: 12px;
             line-height: 1.45;
             color: #0F172A;
             overflow-x: auto;
+        }
+
+        .etkt-sheet-wrap strong,
+        .etkt-sheet-wrap b,
+        .etkt-seg-bold {
+            font-weight: 700;
+            color: #020617;
+        }
+
+        .etkt-logo-customizer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 10px;
+            width: 100%;
+            margin-top: 8px;
+            padding-top: 10px;
+            border-top: 1px dashed #CBD5E1;
+        }
+
+        .etkt-cust-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .etkt-cust-label {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .etkt-pill-row {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .etkt-pill-btn {
+            padding: 3px 8px;
+            border-radius: 7px;
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+
+        .etkt-pill-btn.is-active {
+            background: #4F46E5;
+            border-color: #4338CA;
+            color: #FFFFFF;
         }
 
         .etkt-dbl-rule {
@@ -14538,44 +14596,83 @@
             },
             CARRIERS: {
                 '4U': { name: 'Germanwings', tel: '+44 330 365 1918' },
+                '4Y': { name: 'Discover Airlines', tel: '+49 69 86799200' },
+                '5J': { name: 'Cebu Pacific', tel: '+63 2 8702 0888' },
                 '6E': { name: 'IndiGo', tel: '+91 124 6173838' },
+                '9I': { name: 'Alliance Air', tel: '+91 44 4255 4255' },
                 '9W': { name: 'Jet Airways', tel: '+44 808 101 1199' },
                 'A3': { name: 'Aegean Airlines', tel: '+44 871 200 0040' },
                 'AA': { name: 'American Airlines', tel: '0207 660 2300' },
                 'AB': { name: 'Air Berlin', tel: '+49 30 3434 3434' },
                 'AC': { name: 'Air Canada', tel: '0800 756 3865' },
+                'AD': { name: 'Azul Brazilian Airlines', tel: '+55 11 4003 1118' },
                 'AF': { name: 'Air France', tel: '0207 660 0337' },
+                'AH': { name: 'Air Algérie', tel: '+213 21 98 63 63' },
                 'AI': { name: 'Air India', tel: '0800 048 9254' },
+                'AK': { name: 'AirAsia', tel: '+60 3 2171 9333' },
                 'AM': { name: 'Aeromexico', tel: '0800 977 5533' },
+                'AS': { name: 'Alaska Airlines', tel: '+1 800 252 7522' },
                 'AT': { name: 'Royal Air Maroc', tel: '0207 307 5800' },
                 'AV': { name: 'Avianca', tel: '+44 800 031 4206' },
                 'AY': { name: 'Finnair', tel: '0208 001 0101' },
-                'AZ': { name: 'ITA Airways / Alitalia', tel: '0800 066 5651' },
+                'AZ': { name: 'ITA Airways', tel: '0800 066 5651' },
+                'B6': { name: 'JetBlue Airways', tel: '0808 234 9058' },
                 'BA': { name: 'British Airways', tel: '0344 493 0787' },
                 'BE': { name: 'Flybe', tel: '0371 700 2000' },
+                'BG': { name: 'Biman Bangladesh Airlines', tel: '0207 629 0252' },
                 'BI': { name: 'Royal Brunei Airlines', tel: '0207 584 6660' },
                 'BR': { name: 'EVA Air', tel: '0207 380 8300' },
+                'BS': { name: 'US-Bangla Airlines', tel: '+880 1777 777800' },
+                'BT': { name: 'airBaltic', tel: '+371 6700 6006' },
+                'BY': { name: 'TUI Airways', tel: '0203 451 2688' },
                 'CA': { name: 'Air China', tel: '00800 86 100 999' },
+                'CI': { name: 'China Airlines', tel: '0207 644 6111' },
+                'CM': { name: 'Copa Airlines', tel: '+507 217 2672' },
                 'CO': { name: 'Continental / United', tel: '0845 607 6760' },
                 'CX': { name: 'Cathay Pacific', tel: '0207 745 0006' },
                 'CY': { name: 'Cyprus Airways', tel: '+357 2400 0053' },
                 'CZ': { name: 'China Southern Airlines', tel: '+86 20 95539' },
+                'D7': { name: 'AirAsia X', tel: '+60 3 2171 9333' },
+                'D8': { name: 'Norwegian Air International', tel: '0330 828 0854' },
+                'DE': { name: 'Condor', tel: '+49 6171 6988920' },
                 'DI': { name: 'Norwegian Air UK', tel: '0330 828 0854' },
                 'DL': { name: 'Delta Air Lines', tel: '0207 660 0767' },
+                'DT': { name: 'TAAG Angola Airlines', tel: '+244 923 190 000' },
                 'DY': { name: 'Norwegian Air Shuttle', tel: '0330 828 0854' },
                 'EI': { name: 'Aer Lingus', tel: '0333 004 5000' },
                 'EK': { name: 'Emirates', tel: '0344 800 2777' },
                 'ES': { name: 'Eurostar International', tel: '03432 186 186' },
                 'ET': { name: 'Ethiopian Airlines', tel: '01753 967 980' },
+                'EW': { name: 'Eurowings', tel: '+44 330 365 1918' },
                 'EY': { name: 'Etihad Airways', tel: '0345 608 1225' },
+                'F3': { name: 'flyadeal', tel: '+966 9200 00212' },
+                'F9': { name: 'Frontier Airlines', tel: '+1 801 401 9000' },
                 'FI': { name: 'Icelandair', tel: '0207 874 1000' },
+                'FJ': { name: 'Fiji Airways', tel: '+679 672 0888' },
                 'FR': { name: 'Ryanair', tel: '+44 1279 358 395' },
                 'FZ': { name: 'flydubai', tel: '+971 600 544445' },
+                'G3': { name: 'GOL Linhas Aéreas', tel: '+55 11 5504 4410' },
+                'G9': { name: 'Air Arabia', tel: '+971 6 558 0000' },
+                'GA': { name: 'Garuda Indonesia', tel: '+44 20 3868 9670' },
                 'GF': { name: 'Gulf Air', tel: '0844 493 1717' },
+                'GQ': { name: 'SKY express', tel: '+30 215 215 6510' },
+                'HA': { name: 'Hawaiian Airlines', tel: '+1 800 367 5320' },
+                'HU': { name: 'Hainan Airlines', tel: '+86 898 95339' },
+                'HV': { name: 'Transavia', tel: '+31 20 214 6032' },
+                'HX': { name: 'Hong Kong Airlines', tel: '+852 3916 3666' },
+                'HY': { name: 'Uzbekistan Airways', tel: '+998 78 140 0200' },
+                'I2': { name: 'Iberia Express', tel: '0203 684 3774' },
+                'IA': { name: 'Iraqi Airways', tel: '+964 771 111 4000' },
                 'IB': { name: 'Iberia', tel: '0203 684 3774' },
-                'IT': { name: 'Tigerair Taiwan / Kingfisher', tel: '+44 20 8863 6775' },
+                'IR': { name: 'Iran Air', tel: '0207 493 4030' },
+                'IT': { name: 'Tigerair Taiwan', tel: '+886 2 7753 1088' },
+                'IX': { name: 'Air India Express', tel: '+91 44 4001 3001' },
+                'J9': { name: 'Jazeera Airways', tel: '+965 177' },
                 'JL': { name: 'Japan Airlines', tel: '0844 856 9700' },
                 'JQ': { name: 'Jetstar Airways', tel: '+61 3 9645 5999' },
+                'JU': { name: 'Air Serbia', tel: '+381 11 311 2123' },
+                'JX': { name: 'STARLUX Airlines', tel: '+886 2 2791 1199' },
+                'KC': { name: 'Air Astana', tel: '+44 20 3440 5360' },
                 'KE': { name: 'Korean Air', tel: '0800 026 5688' },
                 'KL': { name: 'KLM Royal Dutch Airlines', tel: '0207 660 0293' },
                 'KM': { name: 'KM Malta Airlines', tel: '+356 2135 6000' },
@@ -14584,51 +14681,101 @@
                 'LA': { name: 'LATAM Airlines', tel: '0800 977 6100' },
                 'LG': { name: 'Luxair', tel: '+352 2456 1' },
                 'LH': { name: 'Lufthansa', tel: '0371 945 9747' },
+                'LM': { name: 'Loganair', tel: '0344 800 2855' },
                 'LO': { name: 'LOT Polish Airlines', tel: '0208 106 8787' },
                 'LS': { name: 'Jet2.com', tel: '0333 300 0042' },
                 'LX': { name: 'Swiss International Air Lines', tel: '0345 601 0956' },
-                'LY': { name: 'El Al Israel Airlines', tel: '0207 121 1400' },
+                'LY': { name: 'EL AL Israel Airlines', tel: '0207 121 1400' },
                 'ME': { name: 'Middle East Airlines', tel: '0207 437 5865' },
                 'MH': { name: 'Malaysia Airlines', tel: '0871 423 9090' },
                 'MK': { name: 'Air Mauritius', tel: '0207 434 4375' },
-                'MS': { name: 'Egyptair', tel: '0844 822 1110' },
+                'MS': { name: 'EgyptAir', tel: '0844 822 1110' },
                 'MU': { name: 'China Eastern Airlines', tel: '+86 21 95530' },
+                'N0': { name: 'Norse Atlantic Airways', tel: '0330 818 0555' },
                 'NH': { name: 'All Nippon Airways (ANA)', tel: '0808 234 6842' },
+                'NK': { name: 'Spirit Airlines', tel: '+1 855 728 3555' },
                 'NW': { name: 'Northwest / Delta', tel: '0207 660 0767' },
                 'NZ': { name: 'Air New Zealand', tel: '0800 028 4149' },
                 'OA': { name: 'Olympic Air', tel: '+30 210 355 0500' },
+                'OD': { name: 'Batik Air Malaysia', tel: '+60 3 7841 5388' },
+                'OK': { name: 'Czech Airlines', tel: '+420 284 000 601' },
                 'OS': { name: 'Austrian Airlines', tel: '0207 660 2869' },
+                'OU': { name: 'Croatia Airlines', tel: '+385 1 6676 555' },
+                'OV': { name: 'SalamAir', tel: '+968 2427 2222' },
                 'OZ': { name: 'Asiana Airlines', tel: '0207 304 9900' },
+                'PA': { name: 'airblue', tel: '+92 51 111 247 258' },
                 'PC': { name: 'Pegasus Airlines', tel: '+90 850 250 6777' },
+                'PD': { name: 'Porter Airlines', tel: '+1 888 619 8622' },
                 'PG': { name: 'Bangkok Airways', tel: '+66 2 270 6699' },
+                'PK': { name: 'Pakistan International Airlines', tel: '0203 488 0099' },
                 'PR': { name: 'Philippine Airlines', tel: '0207 952 5770' },
                 'PS': { name: 'Ukraine International Airlines', tel: '+380 44 581 5050' },
                 'PW': { name: 'Precision Air', tel: '+255 22 219 1000' },
+                'Q2': { name: 'Maldivian', tel: '+960 333 5544' },
                 'QF': { name: 'Qantas Airways', tel: '0800 977 6111' },
                 'QP': { name: 'Akasa Air', tel: '+91 9606 112131' },
                 'QR': { name: 'Qatar Airways', tel: '0330 912 7415' },
                 'RA': { name: 'Nepal Airlines', tel: '+977 1 5718555' },
                 'RJ': { name: 'Royal Jordanian', tel: '0207 878 6300' },
+                'RO': { name: 'TAROM', tel: '+40 21 9978' },
                 'SA': { name: 'South African Airways', tel: '0844 375 9680' },
-                'SK': { name: 'Scandinavian Airlines', tel: '0330 808 7766' },
+                'SG': { name: 'SpiceJet', tel: '+91 124 498 3410' },
+                'SK': { name: 'Scandinavian Airlines (SAS)', tel: '0330 808 7766' },
                 'SN': { name: 'Brussels Airlines', tel: '0207 660 2886' },
                 'SQ': { name: 'Singapore Airlines', tel: '0207 660 8988' },
                 'SU': { name: 'Aeroflot', tel: '0203 769 5736' },
-                'SV': { name: 'Saudi Arabian Airlines', tel: '0207 993 1222' },
+                'SV': { name: 'Saudia (Saudi Arabian Airlines)', tel: '0207 993 1222' },
+                'TC': { name: 'Air Tanzania', tel: '+255 800 110 045' },
                 'TG': { name: 'Thai Airways International', tel: '0844 561 0911' },
                 'TK': { name: 'Turkish Airlines', tel: '0207 471 6666' },
-                'TP': { name: 'TAP Portugal', tel: '0345 601 0932' },
+                'TO': { name: 'Transavia France', tel: '+33 892 05 88 88' },
+                'TP': { name: 'TAP Air Portugal', tel: '0345 601 0932' },
+                'TR': { name: 'Scoot', tel: '+65 6603 5266' },
+                'TS': { name: 'Air Transat', tel: '0207 660 2889' },
+                'TU': { name: 'Tunisair', tel: '+216 70 101 300' },
                 'U2': { name: 'easyJet', tel: '0330 551 5151' },
                 'UA': { name: 'United Airlines', tel: '0845 607 6760' },
                 'UK': { name: 'Vistara (Air India)', tel: '0800 048 9254' },
+                'UL': { name: 'SriLankan Airlines', tel: '0203 137 6450' },
+                'UX': { name: 'Air Europa', tel: '0871 423 0717' },
+                'VA': { name: 'Virgin Australia', tel: '+61 7 3295 2296' },
+                'VF': { name: 'AJet', tel: '+90 850 333 2538' },
+                'VJ': { name: 'Vietjet Air', tel: '+84 1900 1886' },
                 'VN': { name: 'Vietnam Airlines', tel: '0203 263 2062' },
                 'VS': { name: 'Virgin Atlantic', tel: '0344 874 7747' },
                 'VY': { name: 'Vueling Airlines', tel: '0203 514 3971' },
                 'W6': { name: 'Wizz Air', tel: '+44 330 977 0444' },
+                'W9': { name: 'Wizz Air UK', tel: '+44 330 977 0444' },
+                'WB': { name: 'RwandAir', tel: '0203 691 3999' },
+                'WK': { name: 'Edelweiss Air', tel: '+41 848 333 593' },
+                'WN': { name: 'Southwest Airlines', tel: '+1 800 435 9792' },
                 'WS': { name: 'WestJet', tel: '00 800 5381 5696' },
                 'WY': { name: 'Oman Air', tel: '0844 482 2309' },
+                'XQ': { name: 'SunExpress', tel: '+90 850 399 2000' },
+                'XY': { name: 'flynas', tel: '+966 9200 01234' },
                 'Y7': { name: 'NordStar Airlines', tel: '+7 495 739 9933' },
                 'ZB': { name: 'Monarch Airlines', tel: '+44 20 8863 6775' }
+            },
+            TICKET_PREFIX_MAP: {
+                '001': 'AA', '006': 'DL', '014': 'AC', '016': 'UA', '027': 'AS',
+                '045': 'LA', '047': 'TP', '053': 'EI', '055': 'AZ', '057': 'AF',
+                '065': 'SV', '071': 'ET', '072': 'GF', '074': 'KL', '075': 'IB',
+                '076': 'ME', '077': 'MS', '079': 'PR', '080': 'LO', '081': 'QF',
+                '082': 'SN', '083': 'SA', '086': 'NZ', '098': 'AI', '105': 'AY',
+                '108': 'FI', '114': 'LY', '117': 'SK', '125': 'BA', '126': 'GA',
+                '131': 'JL', '134': 'AV', '139': 'AM', '141': 'FZ', '147': 'AT',
+                '157': 'QR', '160': 'CX', '172': 'KM', '173': 'HA', '176': 'EK',
+                '180': 'KE', '205': 'NH', '214': 'PK', '217': 'TG', '220': 'LH',
+                '228': 'UK', '229': 'KU', '230': 'CM', '232': 'MH', '235': 'TK',
+                '239': 'MK', '257': 'OS', '260': 'FJ', '279': 'B6', '285': 'RA',
+                '297': 'CI', '310': 'IX', '312': '6E', '370': 'TR', '390': 'A3',
+                '459': 'WB', '465': 'KC', '512': 'RJ', '514': 'G9', '526': 'WN',
+                '555': 'SU', '566': 'PS', '589': '9W', '603': 'UL', '607': 'EY',
+                '618': 'SQ', '624': 'PC', '643': 'KM', '672': 'BI', '695': 'BR',
+                '706': 'KQ', '724': 'LX', '738': 'VN', '775': 'SG', '781': 'MU',
+                '784': 'CZ', '829': 'PG', '838': 'WS', '851': 'HX', '876': 'DE',
+                '880': 'HU', '910': 'WY', '932': 'VS', '958': 'AV', '988': 'OZ',
+                '996': 'UX', '997': 'BG', '999': 'CA'
             },
             AIRPORT_NAMES: {
                 LGW: 'LONDON, GB (GATWICK)', LHR: 'LONDON, GB (HEATHROW)', STN: 'LONDON, GB (STANSTED)',
@@ -14670,38 +14817,68 @@
                     if (cn && (n === cn || n.includes(cn) || (cn.length >= 4 && cn.includes(n)))) return code;
                 }
                 const hints = [
-                    [/AIR\s*INDIA|AIRINDIA/i, 'AI'], [/EMIRATES/i, 'EK'], [/ETIHAD/i, 'EY'],
-                    [/BRITISH\s*AIRWAYS/i, 'BA'], [/QATAR/i, 'QR'], [/VIRGIN\s*ATLANTIC/i, 'VS'],
+                    [/AIR\s*INDIA\s*EXPRESS/i, 'IX'], [/AIR\s*INDIA|AIRINDIA/i, 'AI'], [/EMIRATES/i, 'EK'], [/ETIHAD/i, 'EY'],
+                    [/BRITISH\s*AIRWAYS/i, 'BA'], [/QATAR/i, 'QR'], [/VIRGIN\s*ATLANTIC/i, 'VS'], [/VIRGIN\s*AUSTRALIA/i, 'VA'],
                     [/SAUDI|SAUDIA/i, 'SV'], [/SINGAPORE\s*AIR/i, 'SQ'], [/INDIGO/i, '6E'],
                     [/LUFTHANSA/i, 'LH'], [/KLM/i, 'KL'], [/AIR\s*FRANCE/i, 'AF'],
                     [/TURKISH/i, 'TK'], [/KENYA\s*AIRWAYS/i, 'KQ'], [/OMAN\s*AIR/i, 'WY'],
                     [/KUWAIT\s*AIRWAYS/i, 'KU'], [/GULF\s*AIR/i, 'GF'], [/SRI\s*LANKAN|SRILANKAN/i, 'UL'],
-                    [/MALAYSIA\s*AIR/i, 'MH'], [/THAI\s*AIR/i, 'TG'], [/CATHAY/i, 'CX'],
-                    [/SWISS/i, 'LX'], [/DELTA/i, 'DL'], [/UNITED\s*AIR/i, 'UA'],
-                    [/AMERICAN\s*AIR/i, 'AA'], [/AIR\s*CANADA/i, 'AC'], [/SPICEJET/i, 'SG'],
-                    [/VISTARA/i, 'UK'], [/AKASA/i, 'QP'], [/NORSE/i, 'N0']
+                    [/BIMAN\s*BANGLADESH/i, 'BG'], [/NEPAL\s*AIRLINES|ROYAL\s*NEPAL/i, 'RA'],
+                    [/FLYDUBAI/i, 'FZ'], [/AIR\s*ARABIA/i, 'G9'], [/EASYJET/i, 'U2'], [/RYANAIR/i, 'FR'],
+                    [/FINNAIR/i, 'AY'], [/IBERIA/i, 'IB'], [/TAP\s*(?:AIR\s*)?PORTUGAL/i, 'TP'], [/AER\s*LINGUS/i, 'EI'],
+                    [/AUSTRIAN/i, 'OS'], [/MALAYSIA\s*AIR/i, 'MH'], [/THAI\s*AIR/i, 'TG'], [/CATHAY/i, 'CX'],
+                    [/ALL\s*NIPPON|\bANA\b/i, 'NH'], [/JAPAN\s*AIRLINES|\bJAL\b/i, 'JL'], [/KOREAN\s*AIR/i, 'KE'],
+                    [/SWISS/i, 'LX'], [/DELTA/i, 'DL'], [/UNITED\s*AIR/i, 'UA'], [/AMERICAN\s*AIR/i, 'AA'],
+                    [/AIR\s*CANADA/i, 'AC'], [/SPICEJET/i, 'SG'], [/VISTARA/i, 'UK'], [/AKASA/i, 'QP'],
+                    [/ETHIOPIAN/i, 'ET'], [/EGYPTAIR/i, 'MS'], [/ROYAL\s*JORDANIAN/i, 'RJ'], [/QANTAS/i, 'QF'],
+                    [/AIR\s*NEW\s*ZEALAND/i, 'NZ'], [/NORSE/i, 'N0'], [/JET2/i, 'LS'], [/WIZZ\s*AIR/i, 'W6'],
+                    [/ITA\s*AIRWAYS|ALITALIA/i, 'AZ'], [/SCANDINAVIAN|\bSAS\b/i, 'SK'], [/BRUSSELS\s*AIR/i, 'SN'],
+                    [/PAKISTAN\s*INT|\bPIA\b/i, 'PK'], [/JETBLUE/i, 'B6'], [/WESTJET/i, 'WS']
                 ];
                 for (const [rx, code] of hints) {
                     if (rx.test(n)) return code;
                 }
                 return '';
             },
+            inferCodeFromTicketPrefix(ticketInputs) {
+                const list = Array.isArray(ticketInputs) ? ticketInputs : [ticketInputs];
+                for (const item of list) {
+                    const s = String(item || '').trim().toUpperCase();
+                    if (!s) continue;
+                    const explicitPrefix = /\b([A-Z0-9]{2})\/ETKT\b/i.exec(s);
+                    if (explicitPrefix && explicitPrefix[1] !== 'XX') return explicitPrefix[1].toUpperCase();
+                    const numM = /(?:ETKT|PAX|TICKET:|\/|\b)(\d{3})[-\s]\d{6,11}/i.exec(s) || /^(\d{3})[-\s]?\d{6,11}$/.exec(s);
+                    if (numM && this.TICKET_PREFIX_MAP[numM[1]]) {
+                        return this.TICKET_PREFIX_MAP[numM[1]];
+                    }
+                }
+                return '';
+            },
             normalizeCarrierCode(raw, fallbackName = '') {
                 const s = String(raw || '').trim().toUpperCase();
+                if (!s || s === 'XX') return this.inferCarrierCodeByName(fallbackName) || '';
                 if (/^[A-Z0-9]{2}$/.test(s) && (this.CARRIERS[s] || this.LOGO_FILES[s] || !/^\d{2}$/.test(s))) return s;
+                const fv = /\bFV\s+(?:PAX\s+)?(?:\*[A-Z0-9]+\*)?([A-Z0-9]{2})\b/i.exec(s);
+                if (fv) return fv[1].toUpperCase();
                 const slash = /^([A-Z0-9]{2})\s*\//.exec(s);
-                if (slash) return slash[1];
+                if (slash && slash[1] !== 'XX') return slash[1];
                 const flt = /^([A-Z0-9]{2})\s*\d{1,4}\b/.exec(s);
                 if (flt) return flt[1];
                 if (/^[A-Z]{3}$/.test(s) && (this.CARRIERS[s] || this.LOGO_FILES[s])) return s;
                 return this.inferCarrierCodeByName(fallbackName) || '';
             },
-            inferAirlineCode({ eTicket = null, legs = [], airlinePNR = '', airlineName = '', issuedFrom = '' } = {}) {
+            inferAirlineCode({ eTicket = null, legs = [], airlinePNR = '', airlineName = '', issuedFrom = '', validatingCarrier = '', tickets = null, passengersList = null, gdsRawText = '' } = {}) {
                 const l0 = Array.isArray(legs) && legs[0] ? legs[0] : {};
+                let fvFromRaw = validatingCarrier ? String(validatingCarrier).trim().toUpperCase() : '';
+                if (!fvFromRaw && gdsRawText) {
+                    const fvM = /\bFV\s+(?:PAX\s+)?(?:\*[A-Z0-9]+\*)?([A-Z0-9]{2})\b/i.exec(gdsRawText);
+                    if (fvM) fvFromRaw = fvM[1].toUpperCase();
+                }
                 const candidates = [
                     [eTicket?.airlineCode, eTicket?.airlineName],
                     [l0.airlineCode, l0.airline || l0.airlineName],
                     [l0.flightNo || l0.flightNumber || l0.flight, l0.airline || l0.airlineName],
+                    [fvFromRaw, ''],
                     [airlinePNR, airlineName || issuedFrom],
                     ['', eTicket?.airlineName || l0.airline || l0.airlineName || airlineName || issuedFrom]
                 ];
@@ -14709,26 +14886,74 @@
                     const resolved = this.normalizeCarrierCode(codeCand, nameCand);
                     if (resolved) return resolved;
                 }
+                const paxTktNums = Array.isArray(passengersList) ? passengersList.map(p => p?.eTicketNumber).filter(Boolean) : [];
+                const tktPrefixHit = this.inferCodeFromTicketPrefix([
+                    ...(Array.isArray(tickets) ? tickets : []),
+                    ...(Array.isArray(eTicket?.tickets) ? eTicket.tickets : []),
+                    ...paxTktNums,
+                    gdsRawText || ''
+                ]);
+                if (tktPrefixHit) return tktPrefixHit;
                 return '';
+            },
+            getCdnLogoUrl(code) {
+                const c = String(code || '').trim().toUpperCase();
+                if (!c || (!this.CARRIERS[c] && !this.LOGO_FILES[c])) return '';
+                return `https://pics.avs.io/320/100/${encodeURIComponent(c)}.png`;
             },
             getCarrierInfo(code, fallbackName = '') {
                 const c = this.normalizeCarrierCode(code, fallbackName) || '';
                 const entry = this.CARRIERS[c] || {};
                 const logoFile = this.LOGO_FILES[c] || '';
+                const localPath = logoFile ? `${this.getLogoBasePath()}${logoFile}` : '';
+                const cdnUrl = this.getCdnLogoUrl(c);
                 const name = entry.name || fallbackName || (c ? `${c} Airlines` : 'Airline');
                 const tel = entry.tel || '';
                 return {
                     code: c,
                     name,
                     tel,
-                    logoPath: logoFile ? `${this.getLogoBasePath()}${logoFile}` : ''
+                    cdnLogoUrl: cdnUrl,
+                    logoPath: localPath
                 };
             },
             getEffectiveLogoSrc(tkt) {
                 if (!tkt || tkt.logoRemoved) return '';
                 if (tkt.customLogoDataUrl) return tkt.customLogoDataUrl;
                 const info = this.getCarrierInfo(tkt.airlineCode, tkt.airlineName || '');
-                return info.logoPath || '';
+                const online = (typeof navigator === 'undefined' || navigator.onLine !== false);
+                return (online && info.cdnLogoUrl) ? info.cdnLogoUrl : (info.logoPath || '');
+            },
+            getFallbackLogoSrc(tkt) {
+                if (!tkt || tkt.logoRemoved || tkt.customLogoDataUrl) return '';
+                const info = this.getCarrierInfo(tkt.airlineCode, tkt.airlineName || '');
+                const online = (typeof navigator === 'undefined' || navigator.onLine !== false);
+                return (online && info.cdnLogoUrl && info.logoPath) ? info.logoPath : '';
+            },
+            renderCarrierBadgeHtml(code, name, opts = {}) {
+                const c = String(code || 'AIR').trim().toUpperCase() || 'AIR';
+                const full = String(name || (c ? `${c} Airlines` : 'Airline')).trim().toUpperCase();
+                const mono = opts.tone === 'mono';
+                const pillBg = mono ? '#1E293B' : '#1D4ED8';
+                const borderCol = mono ? '#64748B' : '#BFDBFE';
+                const boxBg = mono ? '#F8FAFC' : 'linear-gradient(135deg,#EFF6FF 0%,#FFFFFF 100%)';
+                const txtCol = mono ? '#0F172A' : '#1E3A8A';
+                const compact = !!opts.compact;
+                return `<div class="etkt-carrier-badge" style="display:inline-flex;align-items:center;gap:${compact ? '6px' : '10px'};padding:${compact ? '4px 8px' : '7px 13px'};border-radius:10px;border:1.5px solid ${borderCol};background:${boxBg};font-family:sans-serif;max-width:100%;">
+                    <span style="display:inline-flex;align-items:center;justify-content:center;min-width:${compact ? '28px' : '34px'};padding:${compact ? '2px 5px' : '3px 7px'};border-radius:6px;background:${pillBg};color:#FFFFFF;font-weight:800;font-size:${compact ? '11px' : '12.5px'};letter-spacing:0.06em;">${Utils.escapeHtml(c)}</span>
+                    <span style="font-weight:800;font-size:${compact ? '11px' : '13px'};color:${txtCol};letter-spacing:0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${Utils.escapeHtml(full)}</span>
+                </div>`;
+            },
+            _handlePreviewLogoError(imgEl, code, name, tone = 'color', compact = false) {
+                if (!imgEl) return;
+                const fb = imgEl.getAttribute('data-fallback-src') || '';
+                if (fb && imgEl.dataset.fallbackTried !== '1') {
+                    imgEl.dataset.fallbackTried = '1';
+                    imgEl.removeAttribute('crossorigin');
+                    imgEl.src = fb;
+                    return;
+                }
+                imgEl.outerHTML = this.renderCarrierBadgeHtml(code, name, { tone, compact });
             },
             async _measureAndNormalizeDataUrl(dataUrl, fallbackMime = 'PNG') {
                 if (!dataUrl) return null;
@@ -14760,52 +14985,79 @@
                     img.src = dataUrl;
                 });
             },
+            async _fetchImageAsAsset(url) {
+                if (!url) return null;
+                const isRemote = /^https?:/i.test(url);
+                if (typeof fetch === 'function') {
+                    let timer = null;
+                    try {
+                        const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                        if (ctrl && isRemote) timer = setTimeout(() => ctrl.abort(), 2200);
+                        const res = await fetch(url, { mode: isRemote ? 'cors' : 'same-origin', signal: ctrl ? ctrl.signal : undefined });
+                        if (timer) clearTimeout(timer);
+                        if (res.ok) {
+                            const blob = await res.blob();
+                            if (blob && blob.size > 80) {
+                                const dataUrl = await new Promise((resolve) => {
+                                    const r = new FileReader();
+                                    r.onload = () => resolve(r.result || null);
+                                    r.onerror = () => resolve(null);
+                                    r.readAsDataURL(blob);
+                                });
+                                if (dataUrl) {
+                                    const out = await this._measureAndNormalizeDataUrl(dataUrl, /\.jpe?g$/i.test(url) ? 'JPEG' : 'PNG');
+                                    if (out && out.w > 1 && out.h > 1) return out;
+                                }
+                            }
+                        }
+                    } catch (_) {
+                        if (timer) clearTimeout(timer);
+                    }
+                }
+                if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
+                    return await new Promise((resolve) => {
+                        let done = false;
+                        const finish = (v) => { if (!done) { done = true; resolve(v); } };
+                        const t = isRemote ? setTimeout(() => finish(null), 2200) : null;
+                        const img = new Image();
+                        if (isRemote) img.crossOrigin = 'anonymous';
+                        img.onload = () => {
+                            if (t) clearTimeout(t);
+                            try {
+                                const w = img.naturalWidth || 200;
+                                const h = img.naturalHeight || 60;
+                                const c = document.createElement('canvas');
+                                c.width = w;
+                                c.height = h;
+                                c.getContext('2d').drawImage(img, 0, 0);
+                                finish({ dataUrl: c.toDataURL('image/png'), w, h, format: 'PNG' });
+                            } catch (_) { finish(null); }
+                        };
+                        img.onerror = () => { if (t) clearTimeout(t); finish(null); };
+                        img.src = url;
+                    });
+                }
+                return null;
+            },
             async loadLogoAsset(code, tkt = null) {
                 if (tkt?.logoRemoved) return null;
                 if (tkt?.customLogoDataUrl) {
                     return await this._measureAndNormalizeDataUrl(tkt.customLogoDataUrl);
                 }
                 const info = this.getCarrierInfo(code, tkt?.airlineName || '');
-                if (!info.logoPath) return null;
-                if (this._logoCache[info.code]) return this._logoCache[info.code];
-                try {
-                    const res = await fetch(info.logoPath);
-                    if (res.ok) {
-                        const blob = await res.blob();
-                        const dataUrl = await new Promise((resolve) => {
-                            const r = new FileReader();
-                            r.onload = () => resolve(r.result || null);
-                            r.onerror = () => resolve(null);
-                            r.readAsDataURL(blob);
-                        });
-                        if (dataUrl) {
-                            const out = await this._measureAndNormalizeDataUrl(dataUrl, /\.jpe?g$/i.test(info.logoPath) ? 'JPEG' : 'PNG');
-                            if (out) {
-                                this._logoCache[info.code] = out;
-                                return out;
-                            }
-                        }
-                    }
-                } catch (_) { }
-                if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
-                    const canvasOut = await new Promise((resolve) => {
-                        const img = new Image();
-                        img.crossOrigin = 'anonymous';
-                        img.onload = () => {
-                            try {
-                                const c = document.createElement('canvas');
-                                c.width = img.naturalWidth || 200;
-                                c.height = img.naturalHeight || 60;
-                                c.getContext('2d').drawImage(img, 0, 0);
-                                resolve({ dataUrl: c.toDataURL('image/png'), w: c.width, h: c.height, format: 'PNG' });
-                            } catch (_) { resolve(null); }
-                        };
-                        img.onerror = () => resolve(null);
-                        img.src = info.logoPath;
-                    });
-                    if (canvasOut) {
-                        this._logoCache[info.code] = canvasOut;
-                        return canvasOut;
+                if (!info.code && !info.logoPath) return null;
+                const cacheKey = info.code || info.logoPath;
+                if (this._logoCache[cacheKey]) return this._logoCache[cacheKey];
+                const online = (typeof navigator === 'undefined' || navigator.onLine !== false);
+                const candidates = [
+                    (online && info.cdnLogoUrl) ? info.cdnLogoUrl : '',
+                    info.logoPath
+                ].filter(Boolean);
+                for (const url of candidates) {
+                    const out = await this._fetchImageAsAsset(url);
+                    if (out) {
+                        this._logoCache[cacheKey] = out;
+                        return out;
                     }
                 }
                 return null;
@@ -15280,6 +15532,7 @@
                 const bookingRefs = [];
                 let issueDate = '';
                 const passengers = [];
+                const frequentFlyers = [];
 
                 headSlice.forEach(ln => {
                     const refM = /BOOKING\s+REF:\s*([A-Z0-9]{5,8})/i.exec(ln);
@@ -15446,6 +15699,18 @@
                         lastField = 'ssr';
                         continue;
                     }
+                    if (/^FREQUENT\s+TRAVELLER\s*:/i.test(t)) {
+                        const ffVal = t.replace(/^FREQUENT\s+TRAVELLER\s*:\s*/i, '').trim();
+                        const ffM = /^([A-Z0-9]{2})[-\s]+([A-Z0-9-]{4,24})\b/i.exec(ffVal);
+                        const air = ffM ? ffM[1].toUpperCase() : '';
+                        let num = ffM ? ffM[2].toUpperCase() : ffVal.split(/\s+/)[0].toUpperCase();
+                        if (air) num = num.replace(new RegExp(`^${air}-`, 'i'), '');
+                        if (num && !frequentFlyers.some(f => f.number === num)) {
+                            frequentFlyers.push({ airline: air, number: num });
+                        }
+                        lastField = '';
+                        continue;
+                    }
                     if (/^RESERVED TO PASSENGERS WITH DISABILITIES/i.test(t) && curSeg.ssrNotes.length) {
                         curSeg.ssrNotes[curSeg.ssrNotes.length - 1] += ' ' + t;
                         continue;
@@ -15510,7 +15775,11 @@
                 const primaryCode = this.inferAirlineCode({
                     eTicket: { airlineCode: segments[0]?.airlineCode, airlineName: footerCarrier || segments[0]?.airlineName },
                     legs: segments.length ? segments : (pnrData?.itinerary?.legs || []),
-                    airlineName: footerCarrier
+                    airlineName: footerCarrier,
+                    validatingCarrier: pnrData?.validatingCarrier,
+                    tickets,
+                    passengersList: pnrData?.passengersList,
+                    gdsRawText: rawText
                 });
                 const carrierInfo = this.getCarrierInfo(primaryCode, footerCarrier || segments[0]?.airlineName || '');
 
@@ -15526,6 +15795,7 @@
                     segments,
                     emissions,
                     tickets,
+                    frequentFlyers,
                     generalInfo: this.DEFAULT_GENERAL_INFO,
                     customLogoDataUrl: '',
                     logoRemoved: false,
@@ -15641,7 +15911,17 @@
             buildFromBooking(b = {}, opts = {}) {
                 if (!opts.ignoreExistingETicket && b.eTicketData && Array.isArray(b.eTicketData.segments) && b.eTicketData.segments.length) {
                     const copy = JSON.parse(JSON.stringify(b.eTicketData));
-                    const repairedCode = this.inferAirlineCode({ eTicket: copy, legs: copy.segments, airlinePNR: b.airlinePNR, airlineName: copy.airlineName, issuedFrom: b.issuedFrom });
+                    const repairedCode = this.inferAirlineCode({
+                        eTicket: copy,
+                        legs: copy.segments,
+                        airlinePNR: b.airlinePNR,
+                        airlineName: copy.airlineName,
+                        issuedFrom: b.issuedFrom,
+                        validatingCarrier: b.validatingCarrier,
+                        tickets: copy.tickets,
+                        passengersList: b.passengersList,
+                        gdsRawText: b.gdsRawText || ''
+                    });
                     if (repairedCode) copy.airlineCode = repairedCode;
                     const ci = this.getCarrierInfo(copy.airlineCode, copy.airlineName);
                     if (!copy.airlineName || /^[A-Z0-9]{5,}\s+AIRLINES$/i.test(copy.airlineName)) copy.airlineName = ci.name;
@@ -15686,20 +15966,22 @@
                         duration: ''
                     }));
 
+                const paxSrcList = (n.passengersList && n.passengersList.length) ? n.passengersList : (pnrParsed?.passengersList || []);
                 const mainCode = this.inferAirlineCode({
                     eTicket: b.eTicketData,
                     legs,
                     airlinePNR: n.airlinePNR || b.airlinePNR || pnrParsed?.airlinePNR,
                     airlineName: legs[0]?.airline || legs[0]?.airlineName || '',
-                    issuedFrom: n.issuedFrom || b.issuedFrom
+                    issuedFrom: n.issuedFrom || b.issuedFrom,
+                    validatingCarrier: b.validatingCarrier || pnrParsed?.validatingCarrier,
+                    passengersList: paxSrcList,
+                    gdsRawText: rawSrc
                 });
                 const carrierInfo = this.getCarrierInfo(mainCode, legs[0]?.airline || legs[0]?.airlineName || '');
                 const sysRef = (n.systemPNR || b.gdsPNR || pnrParsed?.systemPNR || '').trim().toUpperCase();
                 let airRef = (n.airlinePNR || pnrParsed?.airlinePNR || '').trim().toUpperCase();
                 if (!airRef && sysRef) airRef = mainCode ? `${mainCode}/${sysRef}` : sysRef;
                 else if (airRef && mainCode && !airRef.includes('/')) airRef = `${mainCode}/${airRef}`;
-
-                const paxSrcList = (n.passengersList && n.passengersList.length) ? n.passengersList : (pnrParsed?.passengersList || []);
                 const passengers = paxSrcList.map(p => (p.name || '').toUpperCase()).filter(Boolean);
                 const cabinShort = String(n.cabinClass || 'ECONOMY').replace(/\s*Class$/i, '').toUpperCase();
                 const defaultBag = (n.baggageSummary?.checkIn || b.baggage?.checkIn || pnrParsed?.baggageCheckIn || '').trim().toUpperCase();
@@ -15842,8 +16124,7 @@
                 if (this.hasIbdBlock(raw)) {
                     const ibdTkt = this.parseIbdOrCombined(raw, pnrParsed);
                     if (ibdTkt && ibdTkt.segments?.length) {
-                        if (baseBooking?.eTicketData?.customLogoDataUrl) ibdTkt.customLogoDataUrl = baseBooking.eTicketData.customLogoDataUrl;
-                        if (baseBooking?.eTicketData?.logoRemoved) ibdTkt.logoRemoved = !!baseBooking.eTicketData.logoRemoved;
+                        this._copyLogoSettings(baseBooking?.eTicketData, ibdTkt);
                         return ibdTkt;
                     }
                 }
@@ -15859,7 +16140,9 @@
                         baggage: { checkIn: pnrParsed.baggageCheckIn || baseBooking.baggage?.checkIn || '' },
                         bookingDate: pnrParsed.bookingDate || baseBooking.bookingDate || ''
                     };
-                    return this.buildFromBooking(merged, { ignoreExistingETicket: true });
+                    const out = this.buildFromBooking(merged, { ignoreExistingETicket: true });
+                    this._copyLogoSettings(baseBooking?.eTicketData, out);
+                    return out;
                 }
                 return null;
             },
@@ -15875,7 +16158,7 @@
                     const sf = {
                         terminal: !/TERMINAL/i.test(`${s.departureText || ''} ${s.arrivalText || ''}`),
                         baggage: !String(s.baggage || '').trim(),
-                        seat: !Array.isArray(s.seats) || !s.seats.length,
+                        seat: false,
                         duration: !String(s.duration || '').trim(),
                         equipment: !String(s.equipment || '').trim()
                     };
@@ -15883,9 +16166,106 @@
                     const segTag = `Flight ${idx + 1} (${s.flightCode || 'Seg'})`;
                     if (sf.terminal) missing.push(`${segTag}: Terminal`);
                     if (sf.baggage) missing.push(`${segTag}: Baggage Allowance`);
-                    if (sf.seat) missing.push(`${segTag}: Seat`);
                 });
                 return { missing, flags };
+            },
+            _getLogoPrefs(tkt) {
+                const wNum = Number(tkt?.logoWidthPx);
+                const widthPx = Number.isFinite(wNum) ? Math.max(60, Math.min(280, wNum)) : 165;
+                const posRaw = String(tkt?.logoPosition || 'right').toLowerCase();
+                const position = (posRaw === 'left' || posRaw === 'center' || posRaw === 'right') ? posRaw : 'right';
+                const toneRaw = String(tkt?.logoTone || 'color').toLowerCase();
+                const tone = (toneRaw === 'mono' || toneRaw === 'contrast' || toneRaw === 'color') ? toneRaw : 'color';
+                const spTopNum = Number(tkt?.logoSpacingTop);
+                const spBotNum = Number(tkt?.logoSpacingBottom);
+                return {
+                    widthPx,
+                    position,
+                    tone,
+                    spacingTop: Number.isFinite(spTopNum) ? Math.max(0, Math.min(24, spTopNum)) : 0,
+                    spacingBottom: Number.isFinite(spBotNum) ? Math.max(0, Math.min(24, spBotNum)) : 6
+                };
+            },
+            _copyLogoSettings(src, dst) {
+                if (!src || !dst) return dst;
+                if (src.customLogoDataUrl) dst.customLogoDataUrl = src.customLogoDataUrl;
+                if (src.logoRemoved) dst.logoRemoved = true;
+                if (src.logoWidthPx != null) dst.logoWidthPx = src.logoWidthPx;
+                if (src.logoPosition) dst.logoPosition = src.logoPosition;
+                if (src.logoTone) dst.logoTone = src.logoTone;
+                if (src.logoSpacingTop != null) dst.logoSpacingTop = src.logoSpacingTop;
+                if (src.logoSpacingBottom != null) dst.logoSpacingBottom = src.logoSpacingBottom;
+                return dst;
+            },
+            _renderPreviewLogoHeader(tkt, carrier) {
+                const prefs = this._getLogoPrefs(tkt);
+                const logoSrc = this.getEffectiveLogoSrc(tkt);
+                const fallbackSrc = this.getFallbackLogoSrc(tkt);
+                const filterCss = prefs.tone === 'mono'
+                    ? 'grayscale(100%) contrast(1.28)'
+                    : (prefs.tone === 'contrast' ? 'contrast(1.38) saturate(1.18)' : 'none');
+                const cCode = tkt.airlineCode || carrier.code || '';
+                const cName = tkt.airlineName || carrier.name || 'Airline';
+                const logoTag = logoSrc
+                    ? `<img src="${Utils.escapeHtml(logoSrc)}" data-fallback-src="${Utils.escapeHtml(fallbackSrc)}" alt="${Utils.escapeHtml(cName)}" style="width:${prefs.widthPx}px;height:auto;max-height:92px;object-fit:contain;filter:${filterCss};" onerror="ETicketEngine._handlePreviewLogoError(this, '${Utils.escapeHtml(cCode)}', '${Utils.escapeHtml(cName)}', '${prefs.tone}', false)">`
+                    : (tkt.logoRemoved ? '' : this.renderCarrierBadgeHtml(cCode, cName, { tone: prefs.tone, compact: false }));
+                const carrierBadge = `<span class="badge" style="font-family:sans-serif;background:#EFF6FF;color:#1D4ED8;">Carrier: ${Utils.escapeHtml(tkt.airlineCode || carrier.code || '—')}</span>`;
+
+                if (prefs.position === 'center') {
+                    return `
+                        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:${prefs.spacingTop}px;margin-bottom:${prefs.spacingBottom}px;min-height:42px;">
+                            <div style="align-self:flex-start;">${carrierBadge}</div>
+                            <div>${logoTag}</div>
+                        </div>`;
+                }
+                if (prefs.position === 'left') {
+                    return `
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:${prefs.spacingTop}px;margin-bottom:${prefs.spacingBottom}px;min-height:42px;">
+                            <div>${logoTag}</div>
+                            ${carrierBadge}
+                        </div>`;
+                }
+                return `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:${prefs.spacingTop}px;margin-bottom:${prefs.spacingBottom}px;min-height:42px;">
+                        ${carrierBadge}
+                        <div>${logoTag}</div>
+                    </div>`;
+            },
+            async _applyLogoToneToDataUrl(logoAsset, tone) {
+                if (!logoAsset || !logoAsset.dataUrl || !tone || tone === 'color') return logoAsset;
+                if (typeof Image === 'undefined' || typeof document === 'undefined') return logoAsset;
+                return await new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const c = document.createElement('canvas');
+                            c.width = Math.max(1, img.naturalWidth || logoAsset.w || 200);
+                            c.height = Math.max(1, img.naturalHeight || logoAsset.h || 60);
+                            const ctx = c.getContext('2d');
+                            ctx.drawImage(img, 0, 0, c.width, c.height);
+                            const imgData = ctx.getImageData(0, 0, c.width, c.height);
+                            const d = imgData.data;
+                            for (let i = 0; i < d.length; i += 4) {
+                                if (d[i + 3] === 0) continue;
+                                if (tone === 'mono') {
+                                    let v = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                                    v = Math.max(0, Math.min(255, Math.round((v - 128) * 1.25 + 128)));
+                                    d[i] = d[i + 1] = d[i + 2] = v;
+                                } else if (tone === 'contrast') {
+                                    for (let k = 0; k < 3; k++) {
+                                        d[i + k] = Math.max(0, Math.min(255, Math.round((d[i + k] - 128) * 1.38 + 128)));
+                                    }
+                                }
+                            }
+                            ctx.putImageData(imgData, 0, 0);
+                            resolve({ dataUrl: c.toDataURL('image/png'), w: c.width, h: c.height, format: 'PNG' });
+                        } catch (_) {
+                            resolve(logoAsset);
+                        }
+                    };
+                    img.onerror = () => resolve(logoAsset);
+                    img.src = logoAsset.dataUrl;
+                });
             },
             async generatePdf(eTicket, opts = {}) {
                 if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -15894,6 +16274,7 @@
                 }
                 const tkt = eTicket || {};
                 const rf = tkt.richFields || {};
+                const logoPrefs = this._getLogoPrefs(tkt);
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
                 const pageW = 210;
@@ -15904,7 +16285,8 @@
                 const carrier = this.getCarrierInfo(tkt.airlineCode, tkt.airlineName);
                 const airlineNameDisplay = tkt.airlineName || carrier.name || 'Airline';
                 const helplineText = String(tkt.airlineTel || carrier.tel || '').trim();
-                const logoAsset = await this.loadLogoAsset(tkt.airlineCode, tkt);
+                const rawLogoAsset = await this.loadLogoAsset(tkt.airlineCode, tkt);
+                const logoAsset = await this._applyLogoToneToDataUrl(rawLogoAsset, logoPrefs.tone);
 
                 const drawFooter = () => {
                     doc.setFont('helvetica', 'italic');
@@ -15918,7 +16300,7 @@
                     }
                 };
 
-                let y = 10;
+                let y = 8 + (logoPrefs.spacingTop * 0.26);
                 const ensureSpace = (neededMm) => {
                     if (y + neededMm > pageH - 22) {
                         drawFooter();
@@ -15927,35 +16309,56 @@
                     }
                 };
 
+                let headerBottomY = 28.5;
                 if (logoAsset && logoAsset.dataUrl) {
-                    const maxLogoW = 54;
-                    const maxLogoH = 16;
-                    const ratio = Math.min(maxLogoW / logoAsset.w, maxLogoH / logoAsset.h);
-                    const drawW = Math.max(12, logoAsset.w * ratio);
-                    const drawH = Math.max(5, logoAsset.h * ratio);
+                    const drawW = Math.min(maxW, Math.max(18, logoPrefs.widthPx * 0.28));
+                    const drawH = Math.min(28, Math.max(5, drawW * (logoAsset.h / Math.max(1, logoAsset.w))));
+                    const logoX = logoPrefs.position === 'left'
+                        ? mX
+                        : (logoPrefs.position === 'center' ? (pageW - drawW) / 2 : (pageW - mX - drawW));
                     try {
-                        doc.addImage(logoAsset.dataUrl, logoAsset.format, pageW - mX - drawW, y + (maxLogoH - drawH) / 2, drawW, drawH);
+                        doc.addImage(logoAsset.dataUrl, logoAsset.format, logoX, y, drawW, drawH);
                     } catch (_) { }
+                    headerBottomY = Math.max(28.5, y + drawH + Math.max(2, logoPrefs.spacingBottom * 0.26));
                 } else if (!tkt.logoRemoved && (tkt.airlineCode || airlineNameDisplay)) {
+                    const codeLabel = String(tkt.airlineCode || carrier.code || 'AIR').toUpperCase();
+                    const fullNameLabel = String(airlineNameDisplay || `${codeLabel} AIRLINES`).toUpperCase();
+                    const pillW = Math.max(10, codeLabel.length * 3.4 + 4);
+                    const nameW = this._measureRunWidth(doc, fullNameLabel, 'helvetica', 'bold', 10.5);
+                    const badgeW = Math.min(maxW, Math.max(46, pillW + nameW + 10));
+                    const badgeH = 11.5;
+                    const badgeX = logoPrefs.position === 'left'
+                        ? mX
+                        : (logoPrefs.position === 'center' ? (pageW - badgeW) / 2 : (pageW - mX - badgeW));
+                    const isMono = logoPrefs.tone === 'mono';
+                    doc.setFillColor(isMono ? 248 : 239, isMono ? 250 : 246, isMono ? 252 : 255);
+                    doc.setDrawColor(isMono ? 100 : 191, isMono ? 116 : 219, isMono ? 139 : 254);
+                    doc.setLineWidth(0.35);
+                    doc.roundedRect(badgeX, y + 1.5, badgeW, badgeH, 2.2, 2.2, 'FD');
+                    doc.setFillColor(isMono ? 30 : 29, isMono ? 41 : 78, isMono ? 59 : 216);
+                    doc.roundedRect(badgeX + 2, y + 3.2, pillW, 8.0, 1.5, 1.5, 'F');
                     doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(13);
-                    doc.setTextColor(29, 78, 216);
-                    const hdrCarrier = tkt.airlineCode ? `${String(tkt.airlineCode).toUpperCase()} — ${airlineNameDisplay.toUpperCase()}` : airlineNameDisplay.toUpperCase();
-                    doc.text(hdrCarrier, pageW - mX, y + 11, { align: 'right' });
+                    doc.setFontSize(9.5);
+                    doc.setTextColor(255, 255, 255);
+                    doc.text(codeLabel, badgeX + 2 + pillW / 2, y + 8.4, { align: 'center' });
+                    doc.setFontSize(10.5);
+                    doc.setTextColor(isMono ? 15 : 30, isMono ? 23 : 58, isMono ? 42 : 138);
+                    doc.text(fullNameLabel, badgeX + pillW + 5, y + 8.6);
+                    headerBottomY = Math.max(28.5, y + badgeH + 3.5);
                 }
 
                 doc.setDrawColor(15, 23, 42);
                 doc.setLineWidth(0.55);
-                doc.line(mX, 28.5, pageW - mX, 28.5);
+                doc.line(mX, headerBottomY, pageW - mX, headerBottomY);
                 doc.setLineWidth(0.25);
-                doc.line(mX, 29.7, pageW - mX, 29.7);
+                doc.line(mX, headerBottomY + 1.2, pageW - mX, headerBottomY + 1.2);
 
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(13);
                 doc.setTextColor(15, 23, 42);
-                doc.text('ELECTRONIC TICKET RECEIPT', pageW / 2, 35.5, { align: 'center' });
+                doc.text('ELECTRONIC TICKET RECEIPT', pageW / 2, headerBottomY + 7.0, { align: 'center' });
 
-                y = 42.5;
+                y = headerBottomY + 14.0;
                 const leftLines = [
                     this.AGENCY.name,
                     this.AGENCY.address1,
@@ -16047,7 +16450,7 @@
                         doc.setTextColor(15, 23, 42);
                         doc.text(label, mX, y);
                         const placeMaxW = pageW - mX - 42 - 32;
-                        const pRes = this._drawRichLines(doc, richPlace, String(plainPlace || '—').toUpperCase(), mX + 24, y, { fontSize: 8.8, maxW: placeMaxW, lineH: 4.0, baseBold: false, upper: true });
+                        const pRes = this._drawRichLines(doc, richPlace, String(plainPlace || '—').toUpperCase(), mX + 24, y, { fontSize: 8.8, maxW: placeMaxW, lineH: 4.0, baseBold: true, upper: true });
                         if (richDt || plainDt) {
                             this._drawRichLines(doc, richDt, String(plainDt || '').toUpperCase(), pageW - mX, y, { fontSize: 8.8, maxW: 40, lineH: 4.0, baseBold: true, align: 'right', upper: true });
                         }
@@ -16227,6 +16630,7 @@
                 if (ov) ov.remove();
                 this._activeRichEl = null;
                 this._savedRichRange = null;
+                this._previewState = null;
             },
             _mountOverlayDialog({ title, html, footer = '' }) {
                 const ov = this._getOrMountOverlay();
@@ -16247,24 +16651,62 @@
                 const hasLogo = !!logoSrc;
                 const isCustom = !!(tkt && !tkt.logoRemoved && tkt.customLogoDataUrl);
                 const isRemoved = !!(tkt && tkt.logoRemoved);
-                const inputId = scope === 'booking' ? 'etktBookingLogoInput' : 'etktModalLogoInput';
-                const cardId = scope === 'booking' ? 'etktBookingLogoCard' : 'etktModalLogoCard';
-                const onChangeCall = scope === 'booking' ? `ETicketEngine.handleBookingLogoFile(event)` : `ETicketEngine.handleEditorLogoFile(event)`;
-                const onDropCall = scope === 'booking' ? `ETicketEngine.handleBookingLogoDrop(event)` : `ETicketEngine.handleEditorLogoDrop(event)`;
-                const onRemoveCall = scope === 'booking' ? `ETicketEngine.removeBookingLogo()` : `ETicketEngine.removeEditorLogo()`;
-                const onResetCall = scope === 'booking' ? `ETicketEngine.resetBookingAutoLogo()` : `ETicketEngine.resetEditorAutoLogo()`;
+                const prefs = this._getLogoPrefs(tkt);
+
+                const inputId = scope === 'booking' ? 'etktBookingLogoInput' : (scope === 'preview' ? 'etktPreviewLogoInput' : 'etktModalLogoInput');
+                const cardId = scope === 'booking' ? 'etktBookingLogoCard' : (scope === 'preview' ? 'etktPreviewLogoCard' : 'etktModalLogoCard');
+                const onChangeCall = scope === 'booking' ? `ETicketEngine.handleBookingLogoFile(event)` : (scope === 'preview' ? `ETicketEngine.handlePreviewLogoFile(event)` : `ETicketEngine.handleEditorLogoFile(event)`);
+                const onDropCall = scope === 'booking' ? `ETicketEngine.handleBookingLogoDrop(event)` : (scope === 'preview' ? `ETicketEngine.handlePreviewLogoDrop(event)` : `ETicketEngine.handleEditorLogoDrop(event)`);
+                const onRemoveCall = scope === 'booking' ? `ETicketEngine.removeBookingLogo()` : (scope === 'preview' ? `ETicketEngine.removePreviewLogo()` : `ETicketEngine.removeEditorLogo()`);
+                const onResetCall = scope === 'booking' ? `ETicketEngine.resetBookingAutoLogo()` : (scope === 'preview' ? `ETicketEngine.resetPreviewAutoLogo()` : `ETicketEngine.resetEditorAutoLogo()`);
+
+                const filterCss = prefs.tone === 'mono'
+                    ? 'grayscale(100%) contrast(1.28)'
+                    : (prefs.tone === 'contrast' ? 'contrast(1.38) saturate(1.18)' : 'none');
+
+                const customizerHtml = (scope === 'editor' || scope === 'preview') ? `
+                    <div class="etkt-logo-customizer">
+                        <div class="etkt-cust-group">
+                            <div class="etkt-cust-label">
+                                <span>Logo Size</span>
+                                <span style="color:#4F46E5;" id="${cardId}SizeVal">${prefs.widthPx}px</span>
+                            </div>
+                            <div class="etkt-pill-row">
+                                ${[['S', 105], ['M', 165], ['L', 225]].map(([lbl, w]) => `<button type="button" class="etkt-pill-btn ${Math.abs(prefs.widthPx - w) <= 8 ? 'is-active' : ''}" onclick="ETicketEngine.updateLogoCustomizer('${scope}', { logoWidthPx: ${w} })">${lbl} (${w})</button>`).join('')}
+                            </div>
+                            <input type="range" min="60" max="280" step="5" value="${prefs.widthPx}" style="width:100%;accent-color:#4F46E5;cursor:pointer;" oninput="ETicketEngine.updateLogoCustomizer('${scope}', { logoWidthPx: Number(this.value) })">
+                        </div>
+
+                        <div class="etkt-cust-group">
+                            <div class="etkt-cust-label"><span>Position &amp; Spacing</span></div>
+                            <div class="etkt-pill-row">
+                                ${[['left', 'Top-Left'], ['center', 'Top-Center'], ['right', 'Top-Right']].map(([pos, lbl]) => `<button type="button" class="etkt-pill-btn ${prefs.position === pos ? 'is-active' : ''}" onclick="ETicketEngine.updateLogoCustomizer('${scope}', { logoPosition: '${pos}' })">${lbl}</button>`).join('')}
+                            </div>
+                            <div style="display:flex;gap:8px;align-items:center;font-size:10.5px;color:#475569;margin-top:2px;">
+                                <label style="display:inline-flex;align-items:center;gap:4px;">Top <input type="range" min="0" max="24" value="${prefs.spacingTop}" style="width:58px;accent-color:#4F46E5;" oninput="ETicketEngine.updateLogoCustomizer('${scope}', { logoSpacingTop: Number(this.value) })"></label>
+                                <label style="display:inline-flex;align-items:center;gap:4px;">Bottom <input type="range" min="0" max="24" value="${prefs.spacingBottom}" style="width:58px;accent-color:#4F46E5;" oninput="ETicketEngine.updateLogoCustomizer('${scope}', { logoSpacingBottom: Number(this.value) })"></label>
+                            </div>
+                        </div>
+
+                        <div class="etkt-cust-group">
+                            <div class="etkt-cust-label"><span>Color / Filter Mode</span></div>
+                            <div class="etkt-pill-row">
+                                ${[['color', 'Original Color'], ['contrast', 'High-Contrast'], ['mono', 'Monochrome B&W']].map(([t, lbl]) => `<button type="button" class="etkt-pill-btn ${prefs.tone === t ? 'is-active' : ''}" onclick="ETicketEngine.updateLogoCustomizer('${scope}', { logoTone: '${t}' })">${lbl}</button>`).join('')}
+                            </div>
+                        </div>
+                    </div>` : '';
 
                 return `
                     <div id="${cardId}" class="etkt-logo-card" ondragover="event.preventDefault();this.style.borderColor='#4F46E5'" ondragleave="this.style.borderColor='#CBD5E1'" ondrop="${onDropCall}">
                         <div class="etkt-logo-preview-box">
                             ${hasLogo
-                        ? `<img src="${Utils.escapeHtml(logoSrc)}" alt="${Utils.escapeHtml(carrier.name)}" onerror="this.outerHTML='<span style=&quot;font-size:11px;font-weight:700;color:#94A3B8;&quot;>No Logo</span>'">`
-                        : `<span style="font-size:11px;font-weight:700;color:#94A3B8;">${isRemoved ? 'Logo Removed' : 'No Logo'}</span>`}
+                        ? `<img src="${Utils.escapeHtml(logoSrc)}" data-fallback-src="${Utils.escapeHtml(this.getFallbackLogoSrc(tkt))}" alt="${Utils.escapeHtml(carrier.name)}" style="filter:${filterCss};" onerror="ETicketEngine._handlePreviewLogoError(this, '${Utils.escapeHtml(carrier.code || '')}', '${Utils.escapeHtml(tkt?.airlineName || carrier.name)}', '${prefs.tone}', true)">`
+                        : (isRemoved ? `<span style="font-size:11px;font-weight:700;color:#94A3B8;">Logo Removed</span>` : this.renderCarrierBadgeHtml(carrier.code || 'AIR', tkt?.airlineName || carrier.name, { tone: prefs.tone, compact: true }))}
                         </div>
                         <div style="flex:1;min-width:160px;">
                             <div style="font-size:12px;font-weight:800;color:#0F172A;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                                 <span>Airline Logo: ${Utils.escapeHtml(carrier.code || 'N/A')} — ${Utils.escapeHtml(tkt?.airlineName || carrier.name)}</span>
-                                ${isCustom ? '<span class="badge" style="background:#EEF2FF;color:#4338CA;font-size:10px;">Custom</span>' : (hasLogo ? '<span class="badge" style="background:#ECFDF5;color:#047857;font-size:10px;">Auto-Detected</span>' : '<span class="badge" style="background:#F1F5F9;color:#64748B;font-size:10px;">None</span>')}
+                                ${isCustom ? '<span class="badge" style="background:#EEF2FF;color:#4338CA;font-size:10px;">Custom</span>' : (hasLogo ? '<span class="badge" style="background:#ECFDF5;color:#047857;font-size:10px;">Auto-Detected</span>' : (isRemoved ? '<span class="badge" style="background:#F1F5F9;color:#64748B;font-size:10px;">Removed</span>' : '<span class="badge" style="background:#EFF6FF;color:#1D4ED8;font-size:10px;">Header Badge</span>'))}
                             </div>
                             <div style="font-size:11px;color:#64748B;margin-top:2px;">Drop PNG, JPG, SVG or WEBP here to override logo cleanly on Preview &amp; PDF.</div>
                         </div>
@@ -16276,8 +16718,59 @@
                             ${hasLogo ? `<button type="button" class="btn btn-outline btn-sm" style="color:#E11D48;border-color:#FECDD3;background:#FFF1F2;font-weight:700;" onclick="${onRemoveCall}"><i class="uil uil-trash-alt"></i> Remove Logo</button>` : ''}
                             ${(isCustom || isRemoved) && carrier.logoPath ? `<button type="button" class="btn btn-outline btn-sm" onclick="${onResetCall}">Auto-Detect</button>` : ''}
                         </div>
+                        ${customizerHtml}
                     </div>`;
             },
+            updateLogoCustomizer(scope, patch = {}) {
+                let targetTkt = null;
+                const isRangeFocused = (typeof document !== 'undefined' && document.activeElement?.type === 'range');
+                if (scope === 'editor' && this._modalState?.tkt) {
+                    this._collectEditorIntoState();
+                    Object.assign(this._modalState.tkt, patch);
+                    targetTkt = this._modalState.tkt;
+                    if (isRangeFocused && ('logoWidthPx' in patch || 'logoSpacingTop' in patch || 'logoSpacingBottom' in patch)) {
+                        const szEl = document.getElementById('etktModalLogoCardSizeVal');
+                        if (szEl && patch.logoWidthPx != null) szEl.textContent = `${patch.logoWidthPx}px`;
+                    } else {
+                        this._refreshEditorLogoCard();
+                    }
+                } else if (scope === 'preview' && this._previewState?.tkt) {
+                    targetTkt = this._previewState.tkt;
+                    Object.assign(targetTkt, patch);
+                    if (this._previewState.isDraft) {
+                        if (typeof MyBookings !== 'undefined') MyBookings._pendingETicketData = targetTkt;
+                        if (document.getElementById('etktBookingBox')) this.refreshBookingETicketBox();
+                    } else if (this._previewState.bk) {
+                        this._previewState.bk.eTicketData = targetTkt;
+                        Storage.saveBooking(this._previewState.bk);
+                    }
+                    const hdrWrap = document.getElementById('etktPreviewHeaderWrap');
+                    if (hdrWrap) {
+                        const carrier = this.getCarrierInfo(targetTkt.airlineCode, targetTkt.airlineName);
+                        hdrWrap.innerHTML = this._renderPreviewLogoHeader(targetTkt, carrier);
+                    }
+                    const szEl = document.getElementById('etktPreviewLogoCardSizeVal');
+                    if (szEl && patch.logoWidthPx != null) szEl.textContent = `${patch.logoWidthPx}px`;
+                    const needsCardRefresh = ('customLogoDataUrl' in patch) || ('logoRemoved' in patch) || ('logoPosition' in patch) || ('logoTone' in patch);
+                    if (needsCardRefresh || (patch.logoWidthPx != null && !isRangeFocused)) {
+                        const pCard = document.getElementById('etktPreviewLogoCard');
+                        if (pCard) pCard.outerHTML = this.renderLogoControlCard(targetTkt, 'preview');
+                    }
+                }
+            },
+            handlePreviewLogoFile(e) {
+                const f = e.target?.files?.[0];
+                if (f) this.handleLogoFileUpload(f, (dataUrl) => this.updateLogoCustomizer('preview', { customLogoDataUrl: dataUrl, logoRemoved: false }));
+                if (e.target) e.target.value = '';
+            },
+            handlePreviewLogoDrop(e) {
+                e.preventDefault();
+                if (e.currentTarget) e.currentTarget.style.borderColor = '#CBD5E1';
+                const f = e.dataTransfer?.files?.[0];
+                if (f) this.handleLogoFileUpload(f, (dataUrl) => this.updateLogoCustomizer('preview', { customLogoDataUrl: dataUrl, logoRemoved: false }));
+            },
+            removePreviewLogo() { this.updateLogoCustomizer('preview', { customLogoDataUrl: '', logoRemoved: true }); },
+            resetPreviewAutoLogo() { this.updateLogoCustomizer('preview', { customLogoDataUrl: '', logoRemoved: false }); },
             _buildDraftFromBookingForm(prefix = '') {
                 const curPrefix = prefix || (document.getElementById('dbClient') ? 'db' : (document.getElementById('ebClient') ? 'eb' : ''));
                 if (!curPrefix) return (typeof MyBookings !== 'undefined' && MyBookings._pendingETicketData) ? MyBookings._pendingETicketData : this.buildFromBooking({});
@@ -16445,10 +16938,10 @@
                 if (!isDraft && !bk) return Utils.showToast('Not Found', 'Booking record not found.', 'warning');
                 const tkt = isDraft ? this._buildDraftFromBookingForm() : this.buildFromBooking(bk);
                 if (isDraft && typeof MyBookings !== 'undefined') MyBookings._pendingETicketData = tkt;
+                this._previewState = { bookingId, isDraft, bk, tkt };
 
                 const { missing, flags } = this.detectMissingFields(tkt);
                 const carrier = this.getCarrierInfo(tkt.airlineCode, tkt.airlineName);
-                const logoSrc = this.getEffectiveLogoSrc(tkt);
                 const rf = tkt.richFields || {};
                 const missVal = (richHtml, val, isMiss, upper = true) => isMiss
                     ? `<span class="etkt-missing-chip">${Utils.escapeHtml(val || 'MISSING — CLICK EDIT')}</span>`
@@ -16457,37 +16950,38 @@
                 const segsHtml = (tkt.segments || []).map((s, idx) => {
                     const sf = flags.segments[idx] || {};
                     const srf = (rf.segments && rf.segments[idx]) || {};
+                    const hasSeats = Boolean((srf.seats && String(srf.seats).trim()) || (Array.isArray(s.seats) && s.seats.length));
                     return `
                     <div style="margin-top:14px;">
-                        <div style="display:flex;justify-content:space-between;font-weight:800;">
+                        <div class="etkt-seg-bold" style="display:flex;justify-content:space-between;">
                             <span>FLIGHT&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${this._richRenderHtml(srf.flightCode, s.flightCode, { upper: true })} - ${this._richRenderHtml(srf.airlineName, s.airlineName || tkt.airlineName, { upper: true })}</span>
                             <span>${this._richRenderHtml(srf.dateHeader, s.dateHeader || '', { upper: true })}</span>
                         </div>
                         <div class="etkt-solid-rule"></div>
-                        ${(srf.operatedBy || s.operatedBy) ? `<div style="font-weight:800;">OPERATED BY: ${this._richRenderHtml(srf.operatedBy, s.operatedBy, { upper: true })}</div>` : ''}
-                        <div style="display:flex;justify-content:space-between;gap:12px;">
+                        ${(srf.operatedBy || s.operatedBy) ? `<div class="etkt-seg-bold">OPERATED BY: ${this._richRenderHtml(srf.operatedBy, s.operatedBy, { upper: true })}</div>` : ''}
+                        <div class="etkt-seg-bold" style="display:flex;justify-content:space-between;gap:12px;">
                             <div><strong>DEPARTURE:</strong> ${missVal(srf.departureText, s.departureText, sf.terminal)}</div>
                             <strong style="white-space:nowrap;">${this._richRenderHtml(srf.departureTime, s.departureTime || '', { upper: true })}</strong>
                         </div>
-                        <div style="display:flex;justify-content:space-between;gap:12px;">
+                        <div class="etkt-seg-bold" style="display:flex;justify-content:space-between;gap:12px;">
                             <div><strong>ARRIVAL:&nbsp;&nbsp;</strong> ${missVal(srf.arrivalText, s.arrivalText, sf.terminal)}</div>
                             <strong style="white-space:nowrap;">${this._richRenderHtml(srf.arrivalTime, s.arrivalTime || '', { upper: true })}</strong>
                         </div>
                         <div style="padding-left:82px;margin-top:3px;">
-                            <div style="display:flex;justify-content:space-between;gap:10px;font-weight:800;">
+                            <div class="etkt-seg-bold" style="display:flex;justify-content:space-between;gap:10px;">
                                 <span>FLIGHT BOOKING REF: ${this._richRenderHtml(srf.flightBookingRef, s.flightBookingRef || tkt.bookingRef || '—', { upper: true })}</span>
                                 <span>LAST CHECK IN TIME: ${this._richRenderHtml(srf.lastCheckInTime, s.lastCheckInTime || '—', { upper: true })}</span>
                             </div>
-                            <div style="display:flex;justify-content:space-between;gap:10px;font-weight:800;">
+                            <div class="etkt-seg-bold" style="display:flex;justify-content:space-between;gap:10px;">
                                 <span>${this._richRenderHtml(srf.statusLine, s.statusLine || 'RESERVATION CONFIRMED', { upper: true })}</span>
                                 <span>DURATION: ${missVal(srf.duration, s.duration, sf.duration)}</span>
                             </div>
-                            <div style="font-size:11px;color:#475569;">*CHECK-IN TIME RESTRICTIONS MAY APPLY.PLEASE CHECK WITH AIRLINE.</div>
+                            <div style="font-size:11px;color:#475569;font-weight:400;">*CHECK-IN TIME RESTRICTIONS MAY APPLY.PLEASE CHECK WITH AIRLINE.</div>
                         </div>
                         <div class="etkt-dash-rule"></div>
                         <div style="padding-left:82px;">
                             <div><strong>BAGGAGE ALLOWANCE:</strong>&nbsp;&nbsp;&nbsp;&nbsp;${missVal(srf.baggage, s.baggage, sf.baggage)}</div>
-                            <div><strong>SEAT:</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${sf.seat ? missVal('', '', true) : this._richRenderHtml(srf.seats, (s.seats || []).join('\n'), { upper: true })}</div>
+                            ${hasSeats ? `<div><strong>SEAT:</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${this._richRenderHtml(srf.seats, (s.seats || []).join('\n'), { upper: true })}</div>` : ''}
                             ${(srf.meals || (s.meals && s.meals.length)) ? `<div>${this._richRenderHtml(srf.meals, (s.meals || []).join('\n'), { upper: true })}</div>` : ''}
                             ${(srf.ssrNotes || (s.ssrNotes && s.ssrNotes.length)) ? `<div>${this._richRenderHtml(srf.ssrNotes, (s.ssrNotes || []).join('\n'), { upper: true })}</div>` : ''}
                         </div>
@@ -16509,11 +17003,9 @@
                                 <i class="uil uil-pen"></i> Fill Missing Details
                             </button>
                         </div>` : ''}
+                        ${this.renderLogoControlCard(tkt, 'preview')}
                         <div class="etkt-sheet-wrap">
-                            <div style="display:flex;justify-content:space-between;align-items:center;min-height:42px;">
-                                <span class="badge" style="font-family:sans-serif;background:#EFF6FF;color:#1D4ED8;">Carrier: ${Utils.escapeHtml(tkt.airlineCode || '—')}</span>
-                                ${logoSrc ? `<img src="${Utils.escapeHtml(logoSrc)}" alt="${Utils.escapeHtml(tkt.airlineName || carrier.name)}" style="max-height:46px;max-width:200px;object-fit:contain;" onerror="this.style.display='none'">` : (tkt.logoRemoved ? '' : `<strong>${Utils.escapeHtml(tkt.airlineName || carrier.name)}</strong>`)}
-                            </div>
+                            <div id="etktPreviewHeaderWrap">${this._renderPreviewLogoHeader(tkt, carrier)}</div>
                             <div class="etkt-dbl-rule"></div>
                             <div style="text-align:center;font-family:sans-serif;font-size:15px;font-weight:800;letter-spacing:0.04em;margin-bottom:10px;">ELECTRONIC TICKET RECEIPT</div>
                             <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;">
@@ -16618,7 +17110,7 @@
                         </div>
                         <div class="grid grid-cols-2 gap-2" style="gap:8px;margin-top:6px;">
                             <div><label class="form-label" style="font-size:11px;">Cabin / Status Line</label>${this._richFieldBox({ cls: 'etkt-s-status', richHtml: srf.statusLine, plain: s.statusLine || '' })}</div>
-                            <div><label class="form-label" style="font-size:11px;">Seat(s) — one per line ${sf.seat ? '(Missing)' : ''}</label>${this._richFieldBox({ cls: 'etkt-s-seats', richHtml: srf.seats, plain: (s.seats || []).join('\n'), multi: true, warn: sf.seat })}</div>
+                            <div><label class="form-label" style="font-size:11px;">Seat(s) — one per line (optional)</label>${this._richFieldBox({ cls: 'etkt-s-seats', richHtml: srf.seats, plain: (s.seats || []).join('\n'), multi: true, placeholder: 'Optional — leave blank if no seat booked' })}</div>
                         </div>
                         <div class="grid grid-cols-2 gap-2" style="gap:8px;margin-top:6px;">
                             <div><label class="form-label" style="font-size:11px;">Meal / SSR Notes</label>${this._richFieldBox({ cls: 'etkt-s-meals', richHtml: srf.meals, plain: [...(s.meals || []), ...(s.ssrNotes || [])].join('\n'), multi: true })}</div>
@@ -18707,10 +19199,11 @@
                         continue;
                     }
 
-                    if (isIndented && unfolded.length > 0 && !lastAddedWasHeader && !/^(?:SEE\s+RT|BOOKING\s*[-:#]?\s*\d)/i.test(trimmed)) {
+                    if (isIndented && unfolded.length > 0 && !lastAddedWasHeader && !/^(?:SEE\s+RT|BOOKING\s*[-:#]?\s*\d|\*?SSR\b|FREQUENT\s+TRAVELLER\b)/i.test(trimmed)) {
                         const prev = unfolded[unfolded.length - 1];
                         if (/^\d{1,2}(?:\s|\.)/.test(prev)) {
-                            const noSpaceJoin = prev.endsWith('/') || trimmed.startsWith('/') || (/\bF[AB]\s+PAX\b/i.test(prev) && /\d$/.test(prev) && /^\d/.test(trimmed));
+                            const isDocsSurnameWrap = /\bSSR\s+DOCS\b/i.test(prev) && (prev.match(/\//g) || []).length === 7;
+                            const noSpaceJoin = isDocsSurnameWrap || prev.endsWith('/') || trimmed.startsWith('/') || (/\bF[AB]\s+PAX\b/i.test(prev) && /\d$/.test(prev) && /^\d/.test(trimmed));
                             unfolded[unfolded.length - 1] = prev + (noSpaceJoin ? '' : ' ') + trimmed;
                             continue;
                         }
@@ -18827,6 +19320,8 @@
                     }
                 }
 
+                const numberedPaxCount = passengersMap.size;
+
                 const ensurePaxByIndex = idxNum => {
                     const idx = idxNum || (passengersMap.size + 1);
                     if (!passengersMap.has(idx)) {
@@ -18865,6 +19360,7 @@
                 const emergencyContacts = [];
                 const ticketingLimits = [];
                 const feRules = [];
+                let validatingCarrier = '';
                 const rmDateChangeRules = [];
                 const rmCancelRules = [];
                 let baggageFromFe = '';
@@ -18918,28 +19414,44 @@
                         if (segs.length > 1 && segs[segs.length - 1] === 'H') {
                             segs.pop();
                         }
-                        const sur = segs[0] || '';
+                        const surRaw = segs[0] || '';
+                        const surNorm = surRaw.replace(/\s+/g, '');
                         const givenNames = segs.slice(1).join(' ');
+                        const normTok = s => String(s || '').replace(/\s+/g, '').toUpperCase();
 
                         let targetPax = pIdx && passengersMap.has(pIdx) ? passengersMap.get(pIdx) : null;
-                        if (!targetPax && pIdx) {
+                        if (!targetPax && pIdx && pIdx > numberedPaxCount) {
                             targetPax = ensurePaxByIndex(pIdx);
-                            targetPax.name = `${givenNames} ${sur}`.replace(/\s+/g, ' ').trim();
+                            targetPax.name = `${givenNames} ${surRaw}`.replace(/\s+/g, ' ').trim();
                         }
                         if (!targetPax) {
-                            targetPax = Array.from(passengersMap.values()).find(p => p.passport.surname === sur && (!givenNames || p.passport.givenNames.startsWith(givenNames.split(' ')[0])));
+                            const firstGivenTok = normTok(givenNames.split(' ')[0]);
+                            targetPax = Array.from(passengersMap.values()).find(p =>
+                                normTok(p.passport.surname) === surNorm
+                                && (!firstGivenTok || normTok(p.passport.givenNames || p.name).includes(firstGivenTok))
+                            );
+                        }
+                        if (!targetPax) {
+                            targetPax = Array.from(passengersMap.values()).find(p => normTok(p.passport.surname) === surNorm);
+                        }
+                        // Single-passenger source of truth: never clone a 2nd passenger when only 1 numbered passenger exists and no /P2 index was given
+                        if (!targetPax && numberedPaxCount === 1 && !pIdx) {
+                            targetPax = Array.from(passengersMap.values())[0];
                         }
                         if (!targetPax) {
                             targetPax = ensurePaxByIndex(pIdx || (passengersMap.size + 1));
-                            targetPax.name = `${givenNames} ${sur}`.replace(/\s+/g, ' ').trim();
+                            targetPax.name = `${givenNames} ${surRaw}`.replace(/\s+/g, ' ').trim();
                         }
+                        const cleanSur = (targetPax.passport?.surname && normTok(targetPax.passport.surname) === surNorm)
+                            ? targetPax.passport.surname
+                            : surRaw;
                         targetPax.passport = {
                             ...targetPax.passport,
                             number: ppNum,
                             type: ppType,
                             issuingCountry: issCountry,
-                            surname: sur,
-                            givenNames,
+                            surname: cleanSur,
+                            givenNames: givenNames || targetPax.passport.givenNames,
                             nationality: nat,
                             dob,
                             sex,
@@ -19011,6 +19523,21 @@
                                 }
                             });
                         });
+                    }
+
+                    // *SSR FQTV Frequent Flyer (e.g. "*SSR FQTV AI HK/ AI325116644" or "SSR FQTV AI HK/AI325116644/P1")
+                    const fqtvM = /\*?\bSSR\s+FQTV\s+([A-Z0-9]{2})\s+[A-Z]{2}\d*\s*(?:\/\s*|\s+)([A-Z0-9-]{4,24})(.*)$/i.exec(ln);
+                    if (fqtvM) {
+                        const ffAir = fqtvM[1].toUpperCase();
+                        let ffNum = fqtvM[2].trim().toUpperCase().replace(new RegExp(`^${ffAir}-`, 'i'), '');
+                        const ffTail = fqtvM[3] || '';
+                        const targets = resolvePaxIndices(ffTail, 1);
+                        targets.forEach(idx => {
+                            const pax = ensurePaxByIndex(idx);
+                            if (!pax.travelPrefs.ffAirline) pax.travelPrefs.ffAirline = ffAir;
+                            if (!pax.travelPrefs.ffNumber) pax.travelPrefs.ffNumber = ffNum;
+                        });
+                        continue;
                     }
 
                     // SSR Meals & Assistance (all IATA meals AVML/FPML/VGML/BLML/LCML/LSML/NLML/SFML/etc. + WCHR/WCHC/WCHS/MAAS/BLND/DEAF/BSCT/UMNR)
@@ -19093,6 +19620,10 @@
                         if (bagM && !baggageFromFe) {
                             baggageFromFe = bagM[1].replace(/KGS?/i, 'kg').replace(/\s+/g, ' ').trim();
                         }
+                    }
+                    const fvM = /\bFV\s+(?:PAX\s+)?(?:\*[A-Z0-9]+\*)?([A-Z0-9]{2})\b/i.exec(ln);
+                    if (fvM && !validatingCarrier) {
+                        validatingCarrier = fvM[1].toUpperCase();
                     }
                     const seatPairM = /^([A-Z]{3})\s+([A-Z]{3})\s*[-:]\s*(.+)$/i.exec(ln);
                     if (seatPairM) {
@@ -19178,6 +19709,7 @@
                     dateChangeCharges: resolvedDateChange,
                     cancellationCharges: resolvedCancellation,
                     hasExplicitRmPolicy: Boolean(dateChangeFromRm || cancellationFromRm),
+                    validatingCarrier,
                     seatsNotes,
                     eTicketData: null
                 };
@@ -19212,6 +19744,15 @@
                         }
                         if (!baseResult.baggageCheckIn && eTicketData.segments?.[0]?.baggage) {
                             baseResult.baggageCheckIn = eTicketData.segments[0].baggage;
+                        }
+                        if (Array.isArray(eTicketData.frequentFlyers) && eTicketData.frequentFlyers.length && baseResult.passengersList.length) {
+                            eTicketData.frequentFlyers.forEach((ff, fi) => {
+                                const pax = baseResult.passengersList[fi] || baseResult.passengersList[0];
+                                if (pax && pax.travelPrefs) {
+                                    if (!pax.travelPrefs.ffAirline && ff.airline) pax.travelPrefs.ffAirline = ff.airline;
+                                    if (!pax.travelPrefs.ffNumber && ff.number) pax.travelPrefs.ffNumber = ff.number;
+                                }
+                            });
                         }
                         baseResult.isPnrDump = true;
                     }
