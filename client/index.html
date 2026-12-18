@@ -335,6 +335,8 @@
             flex-direction: column;
             min-height: 100vh;
             width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
             background: var(--background);
             position: relative;
         }
@@ -345,6 +347,8 @@
             flex-direction: column;
             min-width: 0;
             width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
             padding-bottom: 110px !important;
         }
 
@@ -545,7 +549,11 @@
 
         .content {
             flex: 1;
+            min-width: 0;
+            width: 100%;
+            max-width: 100%;
             overflow-y: auto;
+            overflow-x: hidden;
             padding: 24px 24px 95px 24px;
         }
 
@@ -843,6 +851,9 @@
             border-radius: 22px;
             box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 14px -4px rgba(59, 130, 246, 0.05), -6px -6px 18px rgba(255, 255, 255, 0.85);
             overflow: hidden;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             opacity: 1;
             transform: translateY(0);
@@ -890,6 +901,10 @@
 
         .card-content {
             padding: 24px;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: hidden;
         }
 
         /* ================= NEUMORPHIC INSET INPUTS ================= */
@@ -936,7 +951,10 @@
 
         /* ================= THICKER, DARKER, SHARPER TABLE BORDERS ================= */
         .table-container {
+            width: 100%;
+            max-width: 100%;
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
             border-radius: 14px;
             box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.04);
             padding: 2px;
@@ -2103,11 +2121,27 @@
         }
 
         .page-split {
-            overflow: auto;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: hidden;
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 16px;
-            align-items: start
+            align-items: start;
+        }
+
+        .page-split > * {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        #bookingsTableArea,
+        #inqTableArea {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: hidden;
         }
 
         .page-split.preview-open {
@@ -4222,6 +4256,9 @@
             border: 1.5px solid #E2E8F0;
             box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.07), -4px -4px 14px rgba(255, 255, 255, 0.9);
             margin-bottom: 18px;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
             overflow: hidden;
             transition: box-shadow 0.25s ease;
         }
@@ -4330,6 +4367,10 @@
         .month-acc-body {
             padding: 14px 18px 18px;
             background: #FFFFFF;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: hidden;
         }
 
         .month-acc-card-collapsed .month-acc-body {
@@ -4354,7 +4395,11 @@
         }
 
         .sheet-table-wrap {
-            overflow: auto;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             max-height: 68vh;
             border-radius: 14px;
             border: 1.5px solid #E2E8F0;
@@ -4893,6 +4938,10 @@
 
         .desktop-sheet-only {
             display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow: hidden;
         }
 
         .mobile-cards-only {
@@ -6136,6 +6185,19 @@
             background: #EFF6FF;
         }
 
+        .etkt-page-import-drop {
+            padding: 9px 12px;
+            border-radius: 12px;
+            border: 1.5px dashed #14B8A6;
+            background: linear-gradient(145deg, #F0FDFA 0%, #FFFFFF 100%);
+            transition: all 0.15s ease;
+        }
+
+        .etkt-page-import-drop.is-dragover {
+            border-color: #0D9488;
+            background: #CCFBF1;
+        }
+
         .etkt-page-bar {
             display: flex;
             flex-wrap: wrap;
@@ -6168,7 +6230,23 @@
             font-size: 11.5px;
             font-weight: 700;
             cursor: pointer;
+            user-select: none;
             transition: all 0.14s ease;
+        }
+
+        .etkt-page-drag-grip {
+            cursor: grab;
+            font-weight: 900;
+            font-size: 13px;
+            line-height: 1;
+            letter-spacing: -1.5px;
+            opacity: 0.6;
+            padding-right: 2px;
+            user-select: none;
+        }
+
+        .etkt-page-tab.is-active .etkt-page-drag-grip {
+            opacity: 0.88;
         }
 
         .etkt-page-tab:hover {
@@ -6188,6 +6266,67 @@
             background: #ECFDF5;
             color: #047857;
             transform: scale(1.03);
+        }
+
+        .etkt-page-tab.is-dragging {
+            opacity: 0.45;
+            transform: scale(0.96);
+            cursor: grabbing;
+        }
+
+        .etkt-page-tab.is-page-drop-target {
+            border-color: #4F46E5 !important;
+            background: #EEF2FF !important;
+            color: #312E81 !important;
+            transform: translateY(-1px);
+        }
+
+        .etkt-page-tab.is-page-drop-target.drop-before {
+            box-shadow: -4px 0 0 0 #4F46E5, 0 0 0 2px rgba(79, 70, 229, 0.24);
+        }
+
+        .etkt-page-tab.is-page-drop-target.drop-after {
+            box-shadow: 4px 0 0 0 #4F46E5, 0 0 0 2px rgba(79, 70, 229, 0.24);
+        }
+
+        .etkt-merge-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 10075;
+        }
+
+        .etkt-merge-card {
+            width: 100%;
+            max-width: 520px;
+            background: #FFFFFF;
+            border: 1.5px solid #C7D2FE;
+            border-radius: 18px;
+            box-shadow: 0 22px 48px rgba(15, 23, 42, 0.24);
+            overflow: hidden;
+        }
+
+        .etkt-merge-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 11px;
+            border-radius: 10px;
+            border: 1.5px solid #E2E8F0;
+            background: #F8FAFC;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .etkt-merge-row.is-checked {
+            border-color: #6366F1;
+            background: #EEF2FF;
         }
 
         .etkt-preview-page-hdr {
@@ -17711,6 +17850,17 @@
                     Storage.saveBooking(this._previewState.bk);
                 }
             },
+            _persistEditorStateForExport() {
+                if (!this._modalState?.tkt) return;
+                const synced = this.syncRootFromPages(this._modalState.tkt);
+                if (this._modalState.isDraft) {
+                    if (typeof MyBookings !== 'undefined') MyBookings._pendingETicketData = synced;
+                    if (document.getElementById('etktBookingBox')) this.refreshBookingETicketBox();
+                } else if (this._modalState.bk) {
+                    this._modalState.bk.eTicketData = synced;
+                    Storage.saveBooking(this._modalState.bk);
+                }
+            },
             _setPreviewFilename(val) {
                 if (!this._previewState?.tkt) return;
                 const clean = this.sanitizeFilenamePart(val);
@@ -17737,12 +17887,19 @@
                 const pages = this.getPages(this._previewState.tkt);
                 const to = idx + delta;
                 if (to < 0 || to >= pages.length) return;
-                const [moved] = pages.splice(idx, 1);
-                pages.splice(to, 0, moved);
+                this.reorderPreviewPage(idx, to);
+            },
+            reorderPreviewPage(fromIdx, toIdx) {
+                if (!this._previewState?.tkt) return;
+                const pages = this.getPages(this._previewState.tkt);
+                if (fromIdx < 0 || fromIdx >= pages.length || toIdx < 0 || toIdx >= pages.length || fromIdx === toIdx) return;
+                const [moved] = pages.splice(fromIdx, 1);
+                pages.splice(toIdx, 0, moved);
                 this._previewState.tkt.pages = pages;
-                this._previewState.activePageIdx = to;
+                this._previewState.activePageIdx = toIdx;
                 this._persistPreviewState();
                 this._renderPreviewModalDialog();
+                Utils.showToast('Pages Reordered', `Moved Page ${fromIdx + 1} to Page ${toIdx + 1} — PDF export order updated.`, 'success');
             },
             addPreviewPage() {
                 if (!this._previewState?.tkt) return;
@@ -17840,10 +17997,22 @@
                     const pCode = pg.airlineCode || 'AIR';
                     const pRef = pg.bookingRef || 'PNR';
                     const sCnt = (pg.segments || []).length;
-                    return `<button type="button" class="etkt-page-tab ${idx === activeIdx ? 'is-active' : ''}" onclick="ETicketEngine.selectPreviewPage(${idx})">
+                    return `<div role="button" tabindex="0"
+                        data-etkt-preview-tab="${idx}"
+                        class="etkt-page-tab ${idx === activeIdx ? 'is-active' : ''}"
+                        draggable="true"
+                        title="Click to jump to Page ${idx + 1} · Drag to reorder pages"
+                        onclick="ETicketEngine.selectPreviewPage(${idx})"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ETicketEngine.selectPreviewPage(${idx});}"
+                        ondragstart="ETicketEngine.handlePageDragStart(event, ${idx}, 'preview')"
+                        ondragend="ETicketEngine.handlePageDragEnd(event)"
+                        ondragover="ETicketEngine.handlePageDragOver(event, ${idx}, 'preview')"
+                        ondragleave="ETicketEngine.handlePageDragLeave(event)"
+                        ondrop="ETicketEngine.handlePageTabDrop(event, ${idx}, 'preview')">
+                        <span class="etkt-page-drag-grip" aria-hidden="true">⋮⋮</span>
                         <span>Page ${idx + 1}: ${Utils.escapeHtml(pCode)}</span>
                         <span style="opacity:0.8;font-weight:600;">(${Utils.escapeHtml(pRef)} · ${sCnt} seg)</span>
-                    </button>`;
+                    </div>`;
                 }).join('')}
                         </div>
                         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
@@ -18031,7 +18200,10 @@
                     bk,
                     tkt,
                     activePageIdx: Math.max(0, Math.min(pages.length - 1, initialPageIdx || 0)),
-                    dragSegIdx: null
+                    dragSegIdx: null,
+                    dragPageIdx: null,
+                    pageImportCollapsed: false,
+                    pageImportRawByPageId: {}
                 };
                 this._renderEditModalDialog();
             },
@@ -18058,6 +18230,7 @@
                 pages.push(blank);
                 this._modalState.tkt.pages = pages;
                 this._modalState.activePageIdx = pages.length - 1;
+                this._modalState.pageImportCollapsed = false;
                 this.syncRootFromPages(this._modalState.tkt);
                 this._renderEditModalDialog();
             },
@@ -18068,12 +18241,296 @@
                 const from = this._modalState.activePageIdx || 0;
                 const to = from + delta;
                 if (to < 0 || to >= pages.length) return;
-                const [moved] = pages.splice(from, 1);
-                pages.splice(to, 0, moved);
+                this.reorderEditorPage(from, to);
+            },
+            reorderEditorPage(fromIdx, toIdx) {
+                if (!this._modalState?.tkt) return;
+                this._collectEditorIntoState();
+                const pages = this.getPages(this._modalState.tkt);
+                if (fromIdx < 0 || fromIdx >= pages.length || toIdx < 0 || toIdx >= pages.length || fromIdx === toIdx) return;
+                const [moved] = pages.splice(fromIdx, 1);
+                pages.splice(toIdx, 0, moved);
                 this._modalState.tkt.pages = pages;
-                this._modalState.activePageIdx = to;
-                this.syncRootFromPages(this._modalState.tkt);
+                this._modalState.activePageIdx = toIdx;
+                this._persistEditorStateForExport();
                 this._renderEditModalDialog();
+                Utils.showToast('Pages Reordered', `Moved Page ${fromIdx + 1} to Page ${toIdx + 1} — PDF export order updated.`, 'success');
+            },
+            _getSegmentSortTimestamp(seg = {}) {
+                let ymd = String(seg.depDateIso || '').trim();
+                if (!ymd && seg.dateHeader) ymd = this._toIsoFromIbdDate(seg.dateHeader);
+                if (!ymd && seg.departureTime) {
+                    const dmY = /(\d{1,2})\s+([A-Z]+)\s+(\d{4})/i.exec(String(seg.departureTime));
+                    if (dmY) ymd = this._toIsoFromIbdDate(`${dmY[1]} ${dmY[2]} ${dmY[3]}`);
+                }
+                const hmM = /(\d{1,2}):(\d{2})/.exec(String(seg.departureTime || ''));
+                const hh = hmM ? parseInt(hmM[1], 10) : 0;
+                const mm = hmM ? parseInt(hmM[2], 10) : 0;
+                if (ymd && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+                    const [y, m, d] = ymd.split('-').map(Number);
+                    return Date.UTC(y, m - 1, d, hh, mm);
+                }
+                const dmOnly = /(\d{1,2})\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/i.exec(String(seg.departureTime || seg.dateHeader || ''));
+                if (dmOnly) {
+                    const monMap = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+                    const y = new Date().getFullYear();
+                    return Date.UTC(y, monMap[dmOnly[2].toUpperCase()], parseInt(dmOnly[1], 10), hh, mm);
+                }
+                return null;
+            },
+            _mergeMultiLineField(pagesToMerge = [], plainKey) {
+                const combined = [];
+                const seen = new Set();
+                const richChunks = [];
+                let hasAnyRich = false;
+                pagesToMerge.forEach(pg => {
+                    const lines = Array.isArray(pg?.[plainKey]) ? pg[plainKey] : [];
+                    const richHtml = pg?.richFields?.[plainKey] ? String(pg.richFields[plainKey]).trim() : '';
+                    const addedFromPage = [];
+                    lines.forEach(ln => {
+                        const clean = String(ln || '').trim();
+                        const key = clean.toUpperCase();
+                        if (clean && !seen.has(key)) {
+                            seen.add(key);
+                            combined.push(clean);
+                            addedFromPage.push(clean);
+                        }
+                    });
+                    if (addedFromPage.length) {
+                        if (richHtml && addedFromPage.length === lines.length) {
+                            hasAnyRich = true;
+                            richChunks.push(richHtml);
+                        } else {
+                            richChunks.push(addedFromPage.map(x => `<div>${Utils.escapeHtml(x)}</div>`).join(''));
+                        }
+                    }
+                });
+                return {
+                    lines: combined,
+                    richHtml: hasAnyRich ? richChunks.join('') : ''
+                };
+            },
+            mergePagesInETicket(tkt, selectedIndices = [], targetIdx = null) {
+                const pages = this.getPages(tkt);
+                const orderedSelected = Array.from(new Set(
+                    selectedIndices.map(n => parseInt(n, 10)).filter(n => !Number.isNaN(n) && n >= 0 && n < pages.length)
+                )).sort((a, b) => a - b);
+                if (orderedSelected.length < 2) return null;
+
+                const resolvedTargetIdx = (targetIdx != null && orderedSelected.includes(targetIdx)) ? targetIdx : orderedSelected[0];
+                const targetPg = pages[resolvedTargetIdx];
+                const sourceIndices = orderedSelected.filter(i => i !== resolvedTargetIdx);
+                const selectedPages = orderedSelected.map(i => pages[i]);
+
+                // 1. Combine all flight segments in chronological order (preserving original order for ties/undated segments)
+                const segEntries = [];
+                orderedSelected.forEach(pIdx => {
+                    const src = pages[pIdx];
+                    (src.segments || []).forEach((seg, sIdx) => {
+                        segEntries.push({
+                            seg: JSON.parse(JSON.stringify(seg)),
+                            srf: JSON.parse(JSON.stringify(src.richFields?.segments?.[sIdx] || {})),
+                            ts: this._getSegmentSortTimestamp(seg),
+                            order: segEntries.length
+                        });
+                    });
+                });
+                let lastKnownTs = 0;
+                segEntries.forEach(entry => {
+                    if (entry.ts != null) {
+                        lastKnownTs = entry.ts;
+                        entry._effTs = entry.ts;
+                    } else {
+                        entry._effTs = lastKnownTs + 1;
+                    }
+                });
+                segEntries.sort((a, b) => (a._effTs - b._effTs) || (a.order - b.order));
+                targetPg.segments = segEntries.map(e => e.seg);
+                targetPg.richFields = targetPg.richFields || {};
+                targetPg.richFields.segments = segEntries.map(e => e.srf);
+
+                // 2. Combine FLIGHT TICKET(S) and Passengers (prioritizing target page first, then sources)
+                const targetFirstPages = [targetPg, ...sourceIndices.map(i => pages[i])];
+                const mergedTickets = this._mergeMultiLineField(targetFirstPages, 'tickets');
+                targetPg.tickets = mergedTickets.lines;
+                targetPg.richFields.tickets = mergedTickets.richHtml;
+
+                const mergedPax = this._mergeMultiLineField(targetFirstPages, 'passengers');
+                targetPg.passengers = mergedPax.lines;
+                targetPg.richFields.passengers = mergedPax.richHtml;
+
+                // 3. Merge emissions, frequent flyers, and fallback header fields
+                const emList = [];
+                const seenEm = new Set();
+                targetFirstPages.forEach(pg => {
+                    String(pg.emissions || '').split('\n').map(x => x.trim()).filter(Boolean).forEach(line => {
+                        const k = line.toUpperCase();
+                        if (!seenEm.has(k)) { seenEm.add(k); emList.push(line); }
+                    });
+                });
+                if (emList.length) {
+                    targetPg.emissions = emList.join('\n');
+                    targetPg.richFields.emissions = '';
+                }
+
+                const ffList = [];
+                const seenFF = new Set();
+                targetFirstPages.forEach(pg => {
+                    (pg.frequentFlyers || []).forEach(ff => {
+                        const num = String(ff?.number || '').trim().toUpperCase();
+                        if (num && !seenFF.has(num)) { seenFF.add(num); ffList.push(ff); }
+                    });
+                });
+                targetPg.frequentFlyers = ffList;
+
+                if (!targetPg.bookingRef) {
+                    const srcRef = targetFirstPages.map(p => p.bookingRef).find(Boolean);
+                    if (srcRef) targetPg.bookingRef = srcRef;
+                }
+                if (!targetPg.airlineCode) {
+                    const srcPg = targetFirstPages.find(p => p.airlineCode);
+                    if (srcPg) {
+                        targetPg.airlineCode = srcPg.airlineCode;
+                        targetPg.airlineName = targetPg.airlineName || srcPg.airlineName;
+                        targetPg.airlineTel = targetPg.airlineTel || srcPg.airlineTel;
+                    }
+                }
+
+                // 4. Delete emptied source pages automatically
+                const removeSet = new Set(sourceIndices);
+                const remaining = pages.filter((_, idx) => !removeSet.has(idx));
+                tkt.pages = remaining;
+                this.syncRootFromPages(tkt);
+
+                return {
+                    newTargetIdx: Math.max(0, remaining.indexOf(targetPg)),
+                    mergedCount: sourceIndices.length,
+                    totalSegments: targetPg.segments.length,
+                    totalTickets: targetPg.tickets.length
+                };
+            },
+            openMergePagesModal() {
+                if (!this._modalState?.tkt) return;
+                this._collectEditorIntoState();
+                const pages = this.getPages(this._modalState.tkt);
+                if (pages.length < 2) return Utils.showToast('Merge Unavailable', 'Add at least 2 pages to merge.', 'info');
+                const ov = document.getElementById('etktModalOverlay');
+                if (!ov) return;
+
+                const activeIdx = Math.max(0, Math.min(pages.length - 1, this._modalState.activePageIdx || 0));
+                const defaultSecond = activeIdx === 0 ? 1 : 0;
+                const defaultChecked = new Set([activeIdx, defaultSecond]);
+
+                const oldPop = document.getElementById('etktMergePopoverOverlay');
+                if (oldPop) oldPop.remove();
+
+                const pop = document.createElement('div');
+                pop.id = 'etktMergePopoverOverlay';
+                pop.className = 'etkt-merge-backdrop';
+                pop.onclick = (e) => { if (e.target === pop) pop.remove(); };
+                pop.innerHTML = `
+                    <div class="etkt-merge-card" onclick="event.stopPropagation()">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:linear-gradient(135deg,#EEF2FF 0%,#F8FAFC 100%);border-bottom:1.5px solid #C7D2FE;">
+                            <div>
+                                <div style="font-size:15px;font-weight:800;color:#1E293B;display:flex;align-items:center;gap:7px;">
+                                    <i class="uil uil-code-branch" style="color:#4F46E5;"></i> Merge E-Ticket Pages
+                                </div>
+                                <div style="font-size:11.5px;color:#475569;margin-top:2px;">Combine segments chronologically, tickets &amp; passengers into one page.</div>
+                            </div>
+                            <button type="button" class="modal-close-x" onclick="document.getElementById('etktMergePopoverOverlay')?.remove()" aria-label="Close">&times;</button>
+                        </div>
+                        <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow-y:auto;">
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                    <label class="form-label" style="font-size:12px;font-weight:800;margin:0;color:#334155;">1. Select Pages to Merge (2 or more)</label>
+                                    <button type="button" class="btn btn-outline btn-sm" style="font-size:10.5px;padding:2px 8px;" onclick="ETicketEngine._selectAllMergePages()">Select All</button>
+                                </div>
+                                <div style="display:flex;flex-direction:column;gap:6px;">
+                                    ${pages.map((p, idx) => {
+                                        const isChk = defaultChecked.has(idx);
+                                        return `
+                                        <label class="etkt-merge-row ${isChk ? 'is-checked' : ''}" data-merge-row="${idx}">
+                                            <div style="display:flex;align-items:center;gap:9px;">
+                                                <input type="checkbox" class="etkt-merge-cb" value="${idx}" ${isChk ? 'checked' : ''} onchange="ETicketEngine._refreshMergeModalPreview()" style="width:16px;height:16px;accent-color:#4F46E5;cursor:pointer;">
+                                                <div>
+                                                    <div style="font-size:12.5px;font-weight:800;color:#0F172A;">Page ${idx + 1}: ${Utils.escapeHtml(p.airlineCode || 'AIR')} — ${Utils.escapeHtml(p.airlineName || 'Airline')}</div>
+                                                    <div style="font-size:11px;color:#475569;">Ref: <span class="font-mono">${Utils.escapeHtml(p.bookingRef || 'PNR')}</span> · ${(p.segments || []).length} segment(s) · ${(p.tickets || []).length} ticket(s) · ${(p.passengers || []).length} pax</div>
+                                                </div>
+                                            </div>
+                                            ${idx === activeIdx ? '<span class="badge" style="background:#EEF2FF;color:#4338CA;font-size:10px;">Active</span>' : ''}
+                                        </label>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label" style="font-size:12px;font-weight:800;color:#334155;">2. Keep / Merge Into Target Page</label>
+                                <select id="etktMergeTargetSelect" class="form-select" onchange="ETicketEngine._refreshMergeModalPreview()"></select>
+                            </div>
+                            <div id="etktMergeSummaryNote" style="padding:9px 12px;border-radius:10px;background:#F0FDF4;border:1px solid #BBF7D0;font-size:11.5px;font-weight:700;color:#166534;"></div>
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;background:#F8FAFC;border-top:1px solid #E2E8F0;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('etktMergePopoverOverlay')?.remove()">Cancel</button>
+                            <button type="button" id="etktMergeConfirmBtn" class="btn btn-primary btn-sm" onclick="ETicketEngine.executeMergeEditorPages()"><i class="uil uil-code-branch"></i> Merge Selected Pages</button>
+                        </div>
+                    </div>`;
+                ov.appendChild(pop);
+                this._refreshMergeModalPreview();
+            },
+            _selectAllMergePages() {
+                document.querySelectorAll('#etktMergePopoverOverlay .etkt-merge-cb').forEach(cb => { cb.checked = true; });
+                this._refreshMergeModalPreview();
+            },
+            _refreshMergeModalPreview() {
+                const pages = this.getPages(this._modalState?.tkt);
+                const cbs = Array.from(document.querySelectorAll('#etktMergePopoverOverlay .etkt-merge-cb'));
+                cbs.forEach(cb => {
+                    cb.closest('.etkt-merge-row')?.classList.toggle('is-checked', cb.checked);
+                });
+                const selected = cbs.filter(cb => cb.checked).map(cb => parseInt(cb.value, 10)).filter(n => !Number.isNaN(n));
+                const selEl = document.getElementById('etktMergeTargetSelect');
+                const noteEl = document.getElementById('etktMergeSummaryNote');
+                const btnEl = document.getElementById('etktMergeConfirmBtn');
+                if (!selEl || !noteEl || !btnEl) return;
+
+                const prevTarget = parseInt(selEl.value, 10);
+                selEl.innerHTML = selected.map(idx => {
+                    const p = pages[idx] || {};
+                    return `<option value="${idx}">Page ${idx + 1}: ${Utils.escapeHtml(p.airlineCode || 'AIR')} (${Utils.escapeHtml(p.bookingRef || 'PNR')} · ${(p.segments || []).length} seg)</option>`;
+                }).join('') || '<option value="">Select at least 2 pages above</option>';
+                if (selected.includes(prevTarget)) selEl.value = String(prevTarget);
+                else if (selected.length) selEl.value = String(Math.min(...selected));
+
+                if (selected.length < 2) {
+                    btnEl.disabled = true;
+                    noteEl.style.background = '#FFFBEB';
+                    noteEl.style.borderColor = '#FDE68A';
+                    noteEl.style.color = '#92400E';
+                    noteEl.textContent = 'Select at least 2 pages to merge together.';
+                    return;
+                }
+                btnEl.disabled = false;
+                const targetIdx = parseInt(selEl.value, 10);
+                const sourceLabels = selected.filter(i => i !== targetIdx).map(i => `Page ${i + 1}`);
+                const totalSegs = selected.reduce((sum, i) => sum + ((pages[i]?.segments || []).length), 0);
+                noteEl.style.background = '#F0FDF4';
+                noteEl.style.borderColor = '#BBF7D0';
+                noteEl.style.color = '#166534';
+                noteEl.textContent = `Merges ${sourceLabels.join(' & ')} into Page ${targetIdx + 1} (${totalSegs} total segment${totalSegs === 1 ? '' : 's'} sorted chronologically) and removes ${sourceLabels.join(' & ')}.`;
+            },
+            executeMergeEditorPages() {
+                if (!this._modalState?.tkt) return;
+                const selected = Array.from(document.querySelectorAll('#etktMergePopoverOverlay .etkt-merge-cb:checked'))
+                    .map(cb => parseInt(cb.value, 10))
+                    .filter(n => !Number.isNaN(n));
+                const targetIdx = parseInt(document.getElementById('etktMergeTargetSelect')?.value || '', 10);
+                if (selected.length < 2) return Utils.showToast('Select 2+ Pages', 'Choose at least two pages to merge.', 'warning');
+                const res = this.mergePagesInETicket(this._modalState.tkt, selected, targetIdx);
+                if (!res) return;
+                document.getElementById('etktMergePopoverOverlay')?.remove();
+                this._modalState.activePageIdx = res.newTargetIdx;
+                this._persistEditorStateForExport();
+                this._renderEditModalDialog();
+                Utils.showToast('Pages Merged', `Merged into Page ${res.newTargetIdx + 1} (${res.totalSegments} flight segment(s), ${res.totalTickets} ticket(s)).`, 'success');
             },
             deleteEditorPage() {
                 if (!this._modalState?.tkt) return;
@@ -18188,18 +18645,84 @@
             handleSegDragStart(e, segIdx) {
                 if (!this._modalState) return;
                 this._modalState.dragSegIdx = segIdx;
+                this._modalState.dragPageIdx = null;
                 if (e.dataTransfer) {
                     e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('application/x-etkt-seg', String(segIdx));
                     e.dataTransfer.setData('text/plain', String(segIdx));
+                }
+            },
+            handlePageDragStart(e, pageIdx, scope = 'editor') {
+                const state = scope === 'preview' ? this._previewState : this._modalState;
+                if (!state) return;
+                state.dragPageIdx = pageIdx;
+                if (this._modalState) this._modalState.dragSegIdx = null;
+                e.currentTarget?.classList.add('is-dragging');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('application/x-etkt-page', String(pageIdx));
+                    e.dataTransfer.setData('text/plain', `page:${pageIdx}`);
+                }
+            },
+            handlePageDragEnd(e) {
+                if (this._modalState) this._modalState.dragPageIdx = null;
+                if (this._previewState) this._previewState.dragPageIdx = null;
+                document.querySelectorAll('.etkt-page-tab').forEach(el => {
+                    el.classList.remove('is-dragging', 'is-dragover', 'is-page-drop-target', 'drop-before', 'drop-after');
+                });
+            },
+            handlePageDragOver(e, targetPageIdx, scope = 'editor') {
+                e.preventDefault();
+                const el = e.currentTarget;
+                if (!el) return;
+                const state = scope === 'preview' ? this._previewState : this._modalState;
+                const dragPageIdx = state?.dragPageIdx;
+                if (dragPageIdx != null) {
+                    if (dragPageIdx !== targetPageIdx) {
+                        el.classList.add('is-page-drop-target');
+                        el.classList.toggle('drop-before', dragPageIdx > targetPageIdx);
+                        el.classList.toggle('drop-after', dragPageIdx < targetPageIdx);
+                    }
+                    return;
+                }
+                if (scope === 'editor' && this._modalState?.dragSegIdx != null) {
+                    el.classList.add('is-dragover');
+                }
+            },
+            handlePageDragLeave(e) {
+                e.currentTarget?.classList.remove('is-dragover', 'is-page-drop-target', 'drop-before', 'drop-after');
+            },
+            handlePageTabDrop(e, targetPageIdx, scope = 'editor') {
+                e.preventDefault();
+                e.currentTarget?.classList.remove('is-dragover', 'is-page-drop-target', 'drop-before', 'drop-after');
+                const state = scope === 'preview' ? this._previewState : this._modalState;
+                const rawPageData = e.dataTransfer?.getData('application/x-etkt-page') || '';
+                const plainData = e.dataTransfer?.getData('text/plain') || '';
+                let fromPageIdx = state?.dragPageIdx;
+                if (fromPageIdx == null && rawPageData !== '') fromPageIdx = parseInt(rawPageData, 10);
+                if (fromPageIdx == null && plainData.startsWith('page:')) fromPageIdx = parseInt(plainData.slice(5), 10);
+                if (state) state.dragPageIdx = null;
+                document.querySelectorAll('.etkt-page-tab').forEach(el => {
+                    el.classList.remove('is-dragging', 'is-dragover', 'is-page-drop-target', 'drop-before', 'drop-after');
+                });
+                if (fromPageIdx != null && !Number.isNaN(fromPageIdx)) {
+                    if (scope === 'preview') this.reorderPreviewPage(fromPageIdx, targetPageIdx);
+                    else this.reorderEditorPage(fromPageIdx, targetPageIdx);
+                    return;
+                }
+                if (scope === 'editor') {
+                    this.handleDropSegOnPage(e, targetPageIdx);
                 }
             },
             handleDropSegOnPage(e, targetPageIdx) {
                 e.preventDefault();
                 e.currentTarget?.classList.remove('is-dragover');
                 if (!this._modalState) return;
+                const rawSeg = e.dataTransfer?.getData('application/x-etkt-seg') || e.dataTransfer?.getData('text/plain') || '';
+                if (String(rawSeg).startsWith('page:')) return;
                 const segIdx = this._modalState.dragSegIdx != null
                     ? this._modalState.dragSegIdx
-                    : parseInt(e.dataTransfer?.getData('text/plain') || '', 10);
+                    : parseInt(rawSeg, 10);
                 this._modalState.dragSegIdx = null;
                 if (!Number.isNaN(segIdx)) this.moveEditorSegmentToPage(segIdx, targetPageIdx);
             },
@@ -18207,9 +18730,12 @@
                 e.preventDefault();
                 e.currentTarget?.classList.remove('is-dragover');
                 if (!this._modalState) return;
+                if (this._modalState.dragPageIdx != null) return;
+                const rawSeg = e.dataTransfer?.getData('application/x-etkt-seg') || e.dataTransfer?.getData('text/plain') || '';
+                if (String(rawSeg).startsWith('page:')) return;
                 const fromSegIdx = this._modalState.dragSegIdx != null
                     ? this._modalState.dragSegIdx
-                    : parseInt(e.dataTransfer?.getData('text/plain') || '', 10);
+                    : parseInt(rawSeg, 10);
                 this._modalState.dragSegIdx = null;
                 if (Number.isNaN(fromSegIdx) || fromSegIdx === targetSegIdx) return;
                 this._collectEditorIntoState();
@@ -18242,14 +18768,27 @@
                     <div class="etkt-page-bar">
                         <div class="etkt-page-tabs">
                             ${pages.map((p, idx) => `
-                            <button type="button" data-etkt-page-tab="${idx}" class="etkt-page-tab ${idx === activeIdx ? 'is-active' : ''}" onclick="ETicketEngine.selectEditorPage(${idx})" ondragover="event.preventDefault();this.classList.add('is-dragover')" ondragleave="this.classList.remove('is-dragover')" ondrop="ETicketEngine.handleDropSegOnPage(event, ${idx})">
+                            <div role="button" tabindex="0"
+                                 data-etkt-page-tab="${idx}"
+                                 class="etkt-page-tab ${idx === activeIdx ? 'is-active' : ''}"
+                                 draggable="true"
+                                 title="Click to edit Page ${idx + 1} · Drag to reorder pages · Or drop a flight segment here"
+                                 onclick="ETicketEngine.selectEditorPage(${idx})"
+                                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ETicketEngine.selectEditorPage(${idx});}"
+                                 ondragstart="ETicketEngine.handlePageDragStart(event, ${idx}, 'editor')"
+                                 ondragend="ETicketEngine.handlePageDragEnd(event)"
+                                 ondragover="ETicketEngine.handlePageDragOver(event, ${idx}, 'editor')"
+                                 ondragleave="ETicketEngine.handlePageDragLeave(event)"
+                                 ondrop="ETicketEngine.handlePageTabDrop(event, ${idx}, 'editor')">
+                                <span class="etkt-page-drag-grip" aria-hidden="true">⋮⋮</span>
                                 <span>Page ${idx + 1}: ${Utils.escapeHtml(p.airlineCode || 'AIR')}</span>
                                 <span style="opacity:0.8;font-weight:600;">(${Utils.escapeHtml(p.bookingRef || 'PNR')} · ${(p.segments || []).length} seg)</span>
-                            </button>`).join('')}
+                            </div>`).join('')}
                         </div>
                         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
                             <button type="button" class="btn btn-outline btn-sm" style="background:#FFFFFF;font-weight:700;font-size:11px;" onclick="ETicketEngine.addEditorPage()"><i class="uil uil-plus"></i> Add New Page</button>
                             <button type="button" class="btn btn-outline btn-sm" style="background:#FFFFFF;font-weight:700;font-size:11px;" title="Auto-split all flights by airline & ticket" onclick="ETicketEngine.autoSplitEditorPages(false)"><i class="uil uil-layers"></i> Auto-Split</button>
+                            ${pages.length > 1 ? `<button type="button" class="btn btn-outline btn-sm" style="background:#FFFFFF;font-weight:700;font-size:11px;color:#4338CA;border-color:#C7D2FE;" title="Merge 2 or more pages together" onclick="ETicketEngine.openMergePagesModal()"><i class="uil uil-code-branch"></i> Merge Pages</button>` : ''}
                             ${(pages.length === 1 && (pg.segments || []).length >= 2) ? `<button type="button" class="btn btn-outline btn-sm" style="background:#FFFFFF;font-weight:700;font-size:11px;" onclick="ETicketEngine.autoSplitEditorPages(true)"><i class="uil uil-split"></i> Split Out/Ret</button>` : ''}
                             ${pages.length > 1 ? `
                             <button type="button" class="btn btn-outline btn-sm" style="background:#FFFFFF;font-size:11px;" ${activeIdx === 0 ? 'disabled' : ''} onclick="ETicketEngine.moveEditorPage(-1)" title="Move Page Up">↑ Move Up</button>
@@ -18325,12 +18864,35 @@
                         <textarea id="etktModalImportRaw" class="form-textarea font-mono" rows="2" style="font-size:11.5px;background:#FFFFFF;" placeholder="Drop an airline E-Ticket .doc/.txt or paste raw IBD / Multi-Airline / PNR text here to auto-split & auto-fill pages..."></textarea>
                     </div>`;
 
+                const isPageImportCollapsed = !!st.pageImportCollapsed;
+                const pageImportDraft = (st.pageImportRawByPageId && st.pageImportRawByPageId[pg.id]) || '';
+                const perPageImportHtml = `
+                    <div class="etkt-import-drop etkt-page-import-drop"
+                         ondragover="event.preventDefault();this.classList.add('is-dragover')"
+                         ondragleave="this.classList.remove('is-dragover')"
+                         ondrop="ETicketEngine.handlePageETktDrop(event)">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="font-size:11.5px;font-weight:800;color:#0F766E;"><i class="uil uil-file-import"></i> Import E-Ticket (.doc / .txt) or Paste Raw IBD for Page ${activeIdx + 1}</span>
+                                <span style="font-size:10.5px;color:#475569;">(Populates Page ${activeIdx + 1} only)</span>
+                            </div>
+                            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                                <input type="file" id="etktPageImportFile" accept=".txt,.doc,.docx,.eml,.log,text/plain,application/msword" style="display:none;" onchange="ETicketEngine.handlePageETktFile(event)">
+                                <button type="button" class="btn btn-outline btn-sm" style="background:#FFFFFF;font-size:11px;font-weight:700;" onclick="document.getElementById('etktPageImportFile').click()"><i class="uil uil-upload"></i> Browse .doc / .txt</button>
+                                <button type="button" class="btn btn-primary btn-sm" style="background:#0D9488 !important;border-color:#0F766E !important;font-size:11px;font-weight:700;" onclick="ETicketEngine.applyPageImportPaste()"><i class="uil uil-magic"></i> Parse &amp; Fill This Page Only</button>
+                                <button type="button" class="btn btn-outline btn-sm" style="background:#FFFFFF;font-size:10.5px;padding:3px 8px;" onclick="ETicketEngine.togglePageImportBox()" title="Collapse / Expand">${isPageImportCollapsed ? 'Show ▾' : 'Hide ▴'}</button>
+                            </div>
+                        </div>
+                        ${isPageImportCollapsed ? '' : `<textarea id="etktPageImportRaw" class="form-textarea font-mono" rows="2" style="font-size:11.5px;background:#FFFFFF;margin-top:6px;" placeholder="Drop a .doc/.txt or paste raw IBD / PNR text specifically for Page ${activeIdx + 1} — other pages will NOT be overwritten..." oninput="ETicketEngine._savePageImportDraftText(this.value)">${Utils.escapeHtml(pageImportDraft)}</textarea>`}
+                    </div>`;
+
                 const html = `<form id="etktEditForm" class="space-y-3">
                     ${importBannerHtml}
                     ${pageTabsHtml}
                     <div style="font-size:11.5px;font-weight:800;color:#312E81;padding:4px 2px;">
-                        Editing Page ${activeIdx + 1} of ${pages.length} — ${Utils.escapeHtml(pg.airlineName || 'Airline')} (${Utils.escapeHtml(pg.airlineCode || 'AIR')}) · Drag any segment onto a Page tab above to move it
+                        Editing Page ${activeIdx + 1} of ${pages.length} — ${Utils.escapeHtml(pg.airlineName || 'Airline')} (${Utils.escapeHtml(pg.airlineCode || 'AIR')}) · Drag Page tabs above to reorder, or drag a segment onto a Page tab
                     </div>
+                    ${perPageImportHtml}
                     ${this.renderLogoControlCard(pg, 'editor')}
                     ${this.renderRichToolbarHtml()}
                     <div class="grid grid-cols-4 gap-2" style="gap:8px;">
@@ -18535,6 +19097,135 @@
                 this._renderEditModalDialog();
                 const pgs = this.getPages(this._modalState.tkt);
                 Utils.showToast('E-Ticket Auto-Filled', `Loaded ${parsed.segments?.length || 0} flight segment(s) across ${pgs.length} page(s).`, 'success');
+            },
+            togglePageImportBox() {
+                if (!this._modalState) return;
+                this._collectEditorIntoState();
+                this._modalState.pageImportCollapsed = !this._modalState.pageImportCollapsed;
+                this._renderEditModalDialog();
+            },
+            _savePageImportDraftText(val) {
+                if (!this._modalState?.tkt) return;
+                const pages = this.getPages(this._modalState.tkt);
+                const pg = pages[this._modalState.activePageIdx || 0];
+                if (!pg) return;
+                this._modalState.pageImportRawByPageId = this._modalState.pageImportRawByPageId || {};
+                this._modalState.pageImportRawByPageId[pg.id] = val;
+            },
+            async handlePageETktFile(e) {
+                const f = e.target?.files?.[0];
+                if (!f) return;
+                const text = await this.readETicketFile(f);
+                if (e.target) e.target.value = '';
+                this._savePageImportDraftText(text);
+                const ta = document.getElementById('etktPageImportRaw');
+                if (ta) ta.value = text;
+                this._applyRawToActivePageOnly(text);
+            },
+            async handlePageETktDrop(e) {
+                e.preventDefault();
+                e.currentTarget?.classList.remove('is-dragover');
+                const f = e.dataTransfer?.files?.[0];
+                if (f) {
+                    const text = await this.readETicketFile(f);
+                    this._savePageImportDraftText(text);
+                    const ta = document.getElementById('etktPageImportRaw');
+                    if (ta) ta.value = text;
+                    this._applyRawToActivePageOnly(text);
+                } else {
+                    const txt = e.dataTransfer?.getData('text/plain') || '';
+                    this._savePageImportDraftText(txt);
+                    const ta = document.getElementById('etktPageImportRaw');
+                    if (ta) ta.value = txt;
+                    this._applyRawToActivePageOnly(txt);
+                }
+            },
+            applyPageImportPaste() {
+                const pages = this.getPages(this._modalState?.tkt);
+                const pg = pages[this._modalState?.activePageIdx || 0];
+                const raw = document.getElementById('etktPageImportRaw')?.value || (pg && this._modalState?.pageImportRawByPageId?.[pg.id]) || '';
+                if (!raw.trim()) return Utils.showToast('Empty Input', 'Drop a .doc/.txt file or paste E-Ticket / IBD text for this page first.', 'warning');
+                this._savePageImportDraftText(raw);
+                this._applyRawToActivePageOnly(raw);
+            },
+            _applyRawToActivePageOnly(raw) {
+                if (!this._modalState?.tkt) return;
+                this._collectEditorIntoState();
+                const pages = this.getPages(this._modalState.tkt);
+                const activeIdx = Math.max(0, Math.min(pages.length - 1, this._modalState.activePageIdx || 0));
+                const targetPg = pages[activeIdx];
+                if (!targetPg) return;
+
+                const parsed = this.parseAnyRawText(raw, { eTicketData: targetPg });
+                if (!parsed) return Utils.showToast('Not Recognized', 'Could not extract E-Ticket segments from this text.', 'warning');
+
+                const parsedPages = this.getPages(parsed);
+                const firstPg = parsedPages[0] || parsed;
+
+                const newSegments = [];
+                parsedPages.forEach(pp => {
+                    (pp.segments || []).forEach(s => newSegments.push(JSON.parse(JSON.stringify(s))));
+                });
+
+                const newTickets = [];
+                const seenTk = new Set();
+                parsedPages.forEach(pp => {
+                    (pp.tickets || []).forEach(tk => {
+                        const clean = String(tk || '').trim();
+                        if (clean && !seenTk.has(clean.toUpperCase())) { seenTk.add(clean.toUpperCase()); newTickets.push(clean); }
+                    });
+                });
+
+                const newPassengers = [];
+                const seenPx = new Set();
+                parsedPages.forEach(pp => {
+                    (pp.passengers || []).forEach(px => {
+                        const clean = String(px || '').trim();
+                        if (clean && !seenPx.has(clean.toUpperCase())) { seenPx.add(clean.toUpperCase()); newPassengers.push(clean); }
+                    });
+                });
+
+                const newEmissions = parsedPages.map(pp => pp.emissions).filter(Boolean).join('\n');
+                const newFF = [];
+                const seenFF = new Set();
+                parsedPages.forEach(pp => {
+                    (pp.frequentFlyers || []).forEach(ff => {
+                        const num = String(ff?.number || '').trim().toUpperCase();
+                        if (num && !seenFF.has(num)) { seenFF.add(num); newFF.push(ff); }
+                    });
+                });
+
+                const prevCode = String(targetPg.airlineCode || '').trim().toUpperCase();
+                const nextCode = String(firstPg.airlineCode || parsed.airlineCode || '').trim().toUpperCase();
+                const nextName = firstPg.airlineName || parsed.airlineName || '';
+                const nextTel = firstPg.airlineTel || parsed.airlineTel || '';
+                const nextRef = String(firstPg.bookingRef || parsed.bookingRef || '').trim().toUpperCase();
+                const nextDate = firstPg.issueDate || parsed.issueDate || '';
+
+                targetPg.richFields = targetPg.richFields || {};
+                if (nextCode) targetPg.airlineCode = nextCode;
+                if (nextName) { targetPg.airlineName = nextName; targetPg.richFields.airlineName = ''; }
+                if (nextTel) { targetPg.airlineTel = nextTel; targetPg.richFields.airlineTel = ''; }
+                if (nextRef) { targetPg.bookingRef = nextRef; targetPg.richFields.bookingRef = ''; }
+                if (nextDate) { targetPg.issueDate = nextDate; targetPg.richFields.issueDate = ''; }
+                if (newPassengers.length) { targetPg.passengers = newPassengers; targetPg.richFields.passengers = ''; }
+                if (newSegments.length) { targetPg.segments = newSegments; targetPg.richFields.segments = []; }
+                if (newTickets.length) { targetPg.tickets = newTickets; targetPg.richFields.tickets = ''; }
+                if (newEmissions) { targetPg.emissions = newEmissions; targetPg.richFields.emissions = ''; }
+                if (firstPg.generalInfo) { targetPg.generalInfo = firstPg.generalInfo; targetPg.richFields.generalInfo = ''; }
+                if (newFF.length) targetPg.frequentFlyers = newFF;
+
+                // Update logo for this page if carrier changed (auto-detect new carrier logo cleanly)
+                if (nextCode && prevCode && nextCode !== prevCode) {
+                    targetPg.customLogoDataUrl = '';
+                    targetPg.logoRemoved = false;
+                }
+
+                this._modalState.tkt.pages = pages;
+                this._modalState.activePageIdx = activeIdx;
+                this.syncRootFromPages(this._modalState.tkt);
+                this._renderEditModalDialog();
+                Utils.showToast('Page Updated', `Filled Page ${activeIdx + 1} (${targetPg.airlineCode || 'AIR'}) with ${targetPg.segments.length} segment(s) — other pages untouched.`, 'success');
             },
             handleEditorLogoFile(e) {
                 const f = e.target?.files?.[0];
