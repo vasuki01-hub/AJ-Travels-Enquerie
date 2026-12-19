@@ -23093,9 +23093,16 @@
                     });
                 }
 
-                for (let i = 0; i < legs.length - 1; i++) {
-                    const cur = legs[i];
-                    const nxt = legs[i + 1];
+                const orderedLegs = (typeof FlightUtil !== 'undefined' && FlightUtil._sortLegsChronologically)
+                    ? FlightUtil._sortLegsChronologically(legs)
+                    : legs;
+                orderedLegs.forEach((l, i) => {
+                    l.legNo = i + 1;
+                    if (!l.isArnk) l.transit = '-';
+                });
+                for (let i = 0; i < orderedLegs.length - 1; i++) {
+                    const cur = orderedLegs[i];
+                    const nxt = orderedLegs[i + 1];
                     if (cur.isArnk || nxt.isArnk) continue;
                     if (cur.destCode === nxt.origCode && cur.arrUtcMs != null && nxt.depUtcMs != null) {
                         const tMins = Math.round((nxt.depUtcMs - cur.arrUtcMs) / 60000);
@@ -23105,7 +23112,7 @@
                     }
                 }
 
-                return { pnr, legs, rawText: text };
+                return { pnr, legs: orderedLegs, rawText: text };
             },
             _parseShortGdsDate(tok, isBirth = false) {
                 const m = /^(\d{2})([A-Z]{3})(\d{2,4})$/i.exec(String(tok || '').trim());
@@ -24005,6 +24012,30 @@
                     cabinFormClass
                 };
             },
+            _syncDepYmdFromDisplay(leg, val) {
+                if (!leg || this._isArnkLeg?.(leg) || leg.isArnk) return;
+                const s = String(val || '').trim();
+                const isoM = /^(\d{4}-\d{2}-\d{2})$/.exec(s);
+                if (isoM) {
+                    leg.depYmd = isoM[1];
+                    leg.date = isoM[1];
+                    return;
+                }
+                const fullM = /(\d{1,2})[-\s]+([A-Za-z]{3})[-\s]+(\d{4})/.exec(s);
+                const shortM = /(\d{1,2})[-\s]+([A-Za-z]{3})\b/.exec(s);
+                const m = fullM || shortM;
+                if (m) {
+                    const mon = this.MONTHS[m[2].toUpperCase()];
+                    const day = parseInt(m[1], 10);
+                    if (mon && day >= 1 && day <= 31) {
+                        const existingYr = /^(\d{4})-/.exec(String(leg.depYmd || leg.date || ''))?.[1];
+                        const yr = fullM ? fullM[3] : (existingYr || String(new Date().getFullYear()));
+                        const ymd = `${yr}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        leg.depYmd = ymd;
+                        leg.date = ymd;
+                    }
+                }
+            },
             _isRowEditing(prefix, idx) {
                 return Boolean(prefix && this._editingRows[prefix] && this._editingRows[prefix].has(idx));
             },
@@ -24030,6 +24061,7 @@
                             leg.dayName = parts[0];
                             leg.dateShort = parts.slice(1).join(' ');
                         }
+                        this._syncDepYmdFromDisplay(leg, el.value);
                     }
                 });
             },
@@ -24151,8 +24183,11 @@
                 return out.length ? out : ['—'];
             },
             async _buildItineraryPngBlob(gdsData) {
-                const legs = Array.isArray(gdsData?.legs) ? gdsData.legs : [];
-                if (!legs.length) return null;
+                const rawLegs = Array.isArray(gdsData?.legs) ? gdsData.legs : [];
+                if (!rawLegs.length) return null;
+                const legs = (typeof FlightUtil !== 'undefined' && FlightUtil._sortLegsChronologically)
+                    ? FlightUtil._sortLegsChronologically(rawLegs)
+                    : rawLegs;
 
                 const uniqueCodes = [...new Set(legs.map(l => String(l.airlineCode || '').toUpperCase()).filter(c => /^[A-Z0-9]{2}$/.test(c)))];
                 const loadedLogos = {};
@@ -24422,7 +24457,9 @@
                 const prefix = opts.prefix || '';
                 const snapKey = prefix || `__pv_${(this._previewSeq = (this._previewSeq + 1) % 50)}`;
                 if (!prefix) {
-                    this._previewSnapshots[snapKey] = JSON.parse(JSON.stringify(gdsData));
+                    const snapCopy = JSON.parse(JSON.stringify(gdsData));
+                    snapCopy.legs = JSON.parse(JSON.stringify(legs));
+                    this._previewSnapshots[snapKey] = snapCopy;
                 }
                 const pnrBadge = gdsData.pnr
                     ? `<span class="badge" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:11px;font-weight:700;">System PNR: ${Utils.escapeHtml(gdsData.pnr)}</span>`
@@ -24568,7 +24605,11 @@
                 const existingItin = record.gdsItinerary && Array.isArray(record.gdsItinerary.legs) && record.gdsItinerary.legs.length
                     ? record.gdsItinerary
                     : null;
-                this._cache[prefix] = existingItin ? JSON.parse(JSON.stringify(existingItin)) : null;
+                const cachedItin = existingItin ? JSON.parse(JSON.stringify(existingItin)) : null;
+                if (cachedItin && Array.isArray(cachedItin.legs) && typeof FlightUtil !== 'undefined' && FlightUtil._sortLegsChronologically) {
+                    cachedItin.legs = FlightUtil._sortLegsChronologically(cachedItin.legs);
+                }
+                this._cache[prefix] = cachedItin;
                 this._editingRows[prefix] = new Set();
                 return `
                     <div class="gds-import-box">
@@ -24590,7 +24631,7 @@
                             </div>
                         </div>
                         <textarea id="${prefix}GdsRaw" class="gds-paste-textarea" placeholder="Paste GDS / PNR lines (e.g. RP/LONU12436/ and 1 BA 139 J 15JAN 5 LHRBOM HK1 0915 2350 T5 T2 ...)" onpaste="setTimeout(() => GdsParser.parseAndApply('${prefix}', { showToast: false }), 20)">${Utils.escapeHtml(rawVal)}</textarea>
-                        <div id="${prefix}GdsTableWrap">${existingItin ? this.renderItineraryTableHtml(existingItin, { editable: true, prefix }) : ''}</div>
+                        <div id="${prefix}GdsTableWrap">${cachedItin ? this.renderItineraryTableHtml(cachedItin, { editable: true, prefix }) : ''}</div>
                     </div>`;
             },
             updateField(prefix, legIdx, field, val) {
@@ -24603,6 +24644,7 @@
                         cur.legs[legIdx].dayName = parts[0];
                         cur.legs[legIdx].dateShort = parts.slice(1).join(' ');
                     }
+                    this._syncDepYmdFromDisplay(cur.legs[legIdx], val);
                 }
             },
             updateAirlineField(prefix, legIdx, val) {
@@ -24692,6 +24734,9 @@
                 }
                 if (parsed.legs.length) {
                     parsed.legs.forEach((l, i) => { if (!l.notes && prevNotes[i] != null) l.notes = prevNotes[i]; });
+                    if (typeof FlightUtil !== 'undefined' && FlightUtil._sortLegsChronologically) {
+                        parsed.legs = FlightUtil._sortLegsChronologically(parsed.legs);
+                    }
                     this._cache[prefix] = parsed;
                     this._editingRows[prefix] = new Set();
                     wrap.innerHTML = this.renderItineraryTableHtml(parsed, { editable: true, prefix });
@@ -24979,18 +25024,163 @@
                 const mm = mins < 1440 ? String(mins % 60).padStart(2, '0') : '00';
                 return new Date(`${d}T${hh}:${mm}:00`).getTime();
             },
+            _isArnkLeg(leg) {
+                if (!leg) return false;
+                return Boolean(
+                    leg.isArnk
+                    || String(leg.airlineCode || '').trim().toUpperCase() === 'ARNK'
+                    || String(leg.flightNo || '').trim().toUpperCase() === 'ARNK'
+                );
+            },
+            _legDateIso(leg) {
+                const raw = String(leg?.depYmd || leg?.date || leg?.depDateIso || '').trim();
+                if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+                const disp = String(leg?.dateDisplay || leg?.dateShort || '').trim();
+                const m = /(\d{1,2})[-\s]+([A-Za-z]{3})[-\s]+(\d{4})/.exec(disp);
+                if (m && typeof GdsParser !== 'undefined' && GdsParser.MONTHS) {
+                    const mon = GdsParser.MONTHS[m[2].toUpperCase()];
+                    if (mon) return `${m[3]}-${String(mon).padStart(2, '0')}-${String(parseInt(m[1], 10)).padStart(2, '0')}`;
+                }
+                return '';
+            },
+            _legSortTimestampMs(leg) {
+                const d = this._legDateIso(leg);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return NaN;
+                const [y, m, day] = d.split('-').map(Number);
+                const mins = this._timeToMinutes(leg?.depTime || leg?.departDisplay || leg?.departureTime);
+                const hh = mins < 1440 ? Math.floor(mins / 60) : 23;
+                const mm = mins < 1440 ? (mins % 60) : 59;
+                const ss = mins < 1440 ? 0 : 59;
+                return Date.UTC(y, m - 1, day, hh, mm, ss);
+            },
             _sortLegsChronologically(arr = []) {
-                return [...(Array.isArray(arr) ? arr : [])].sort((a, b) => {
-                    const da = String(a?.date || a?.depDateIso || '').slice(0, 10);
-                    const db = String(b?.date || b?.depDateIso || '').slice(0, 10);
-                    if (da && db && da !== db) return da.localeCompare(db);
-                    if (da && !db) return -1;
-                    if (!da && db) return 1;
+                const list = Array.isArray(arr) ? arr.filter(Boolean) : [];
+                if (list.length <= 1) return [...list];
+
+                const hasArnk = list.some(l => this._isArnkLeg(l));
+                const compareFlights = (aEntry, bEntry) => {
+                    const a = aEntry.leg;
+                    const b = bEntry.leg;
+                    const tsA = this._legSortTimestampMs(a);
+                    const tsB = this._legSortTimestampMs(b);
+                    const validA = !Number.isNaN(tsA);
+                    const validB = !Number.isNaN(tsB);
+                    if (validA && validB && tsA !== tsB) return tsA - tsB;
+                    if (validA && !validB) return -1;
+                    if (!validA && validB) return 1;
                     const ta = this._timeToMinutes(a?.depTime || a?.departDisplay || a?.departureTime);
                     const tb = this._timeToMinutes(b?.depTime || b?.departDisplay || b?.departureTime);
                     if (ta !== tb) return ta - tb;
-                    return (Number(a?.legIndex) || 0) - (Number(b?.legIndex) || 0);
+                    const idxA = a?.legIndex != null ? Number(a.legIndex) : aEntry.origIdx;
+                    const idxB = b?.legIndex != null ? Number(b.legIndex) : bEntry.origIdx;
+                    if (idxA !== idxB) return idxA - idxB;
+                    return aEntry.origIdx - bEntry.origIdx;
+                };
+
+                const flightEntries = [];
+                const arnkEntries = [];
+                list.forEach((leg, origIdx) => {
+                    if (this._isArnkLeg(leg)) {
+                        let prevFlightOrigIdx = -1;
+                        for (let p = origIdx - 1; p >= 0; p--) {
+                            if (!this._isArnkLeg(list[p])) { prevFlightOrigIdx = p; break; }
+                        }
+                        let nextFlightOrigIdx = -1;
+                        for (let n = origIdx + 1; n < list.length; n++) {
+                            if (!this._isArnkLeg(list[n])) { nextFlightOrigIdx = n; break; }
+                        }
+                        arnkEntries.push({
+                            leg,
+                            origIdx,
+                            prevFlightOrigIdx,
+                            nextFlightOrigIdx,
+                            explicitTs: this._legSortTimestampMs(leg)
+                        });
+                    } else {
+                        flightEntries.push({ leg, origIdx });
+                    }
                 });
+
+                flightEntries.sort(compareFlights);
+                if (!hasArnk || !flightEntries.length) {
+                    return flightEntries.length ? flightEntries.map(e => e.leg) : [...list];
+                }
+
+                const posByOrigIdx = new Map();
+                flightEntries.forEach((e, pos) => posByOrigIdx.set(e.origIdx, pos));
+
+                const slots = Array.from({ length: flightEntries.length + 1 }, () => []);
+                const gapUsed = new Set();
+
+                const findAirportGapAfter = (startPos, endPos) => {
+                    const lo = Math.max(0, startPos);
+                    const hi = Math.min(flightEntries.length - 2, endPos);
+                    for (let k = lo; k <= hi; k++) {
+                        if (gapUsed.has(k)) continue;
+                        const curLeg = flightEntries[k].leg;
+                        const nxtLeg = flightEntries[k + 1].leg;
+                        const curDest = String(curLeg?.destCode || curLeg?.toAirport || '').trim().toUpperCase();
+                        const nxtOrig = String(nxtLeg?.origCode || nxtLeg?.fromAirport || '').trim().toUpperCase();
+                        if (curDest && nxtOrig && curDest !== nxtOrig) return k;
+                    }
+                    return -1;
+                };
+
+                arnkEntries.forEach(ae => {
+                    if (!Number.isNaN(ae.explicitTs)) {
+                        let targetSlot = flightEntries.length;
+                        for (let k = 0; k < flightEntries.length; k++) {
+                            const fTs = this._legSortTimestampMs(flightEntries[k].leg);
+                            if (!Number.isNaN(fTs) && ae.explicitTs < fTs) {
+                                targetSlot = k;
+                                break;
+                            }
+                        }
+                        slots[targetSlot].push(ae.leg);
+                        return;
+                    }
+
+                    const pPos = ae.prevFlightOrigIdx >= 0 ? posByOrigIdx.get(ae.prevFlightOrigIdx) : -1;
+                    const nPos = ae.nextFlightOrigIdx >= 0 ? posByOrigIdx.get(ae.nextFlightOrigIdx) : -1;
+
+                    if (pPos >= 0 && nPos >= 0) {
+                        if (pPos < nPos) {
+                            const gapIdx = findAirportGapAfter(pPos, nPos - 1);
+                            const anchor = gapIdx >= 0 ? gapIdx : pPos;
+                            gapUsed.add(anchor);
+                            slots[anchor + 1].push(ae.leg);
+                        } else {
+                            const gapIdx = findAirportGapAfter(nPos, pPos - 1);
+                            if (gapIdx >= 0) {
+                                gapUsed.add(gapIdx);
+                                slots[gapIdx + 1].push(ae.leg);
+                            } else {
+                                slots[pPos + 1].push(ae.leg);
+                            }
+                        }
+                    } else if (pPos >= 0) {
+                        const pIsGap = pPos < flightEntries.length - 1 && findAirportGapAfter(pPos, pPos) === pPos;
+                        const gapIdx = pIsGap ? pPos : findAirportGapAfter(0, flightEntries.length - 2);
+                        if (gapIdx >= 0) {
+                            gapUsed.add(gapIdx);
+                            slots[gapIdx + 1].push(ae.leg);
+                        } else {
+                            slots[pPos + 1].push(ae.leg);
+                        }
+                    } else if (nPos >= 0) {
+                        slots[nPos].push(ae.leg);
+                    } else {
+                        slots[flightEntries.length].push(ae.leg);
+                    }
+                });
+
+                const result = [];
+                for (let i = 0; i < flightEntries.length; i++) {
+                    slots[i].forEach(l => result.push(l));
+                    result.push(flightEntries[i].leg);
+                }
+                slots[flightEntries.length].forEach(l => result.push(l));
+                return result;
             },
             collectExportItineraryRows(items = []) {
                 const rows = [];
